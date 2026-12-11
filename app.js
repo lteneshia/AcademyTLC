@@ -1328,16 +1328,16 @@ function vToday() {
     h += '      <button type="button" class="btn sm" style="background:var(--card);" onclick="useHeartMoodVerse_(\'card\')">🌿 Card</button>';
     h += '    </div>';
     h += '  </div>';
-  if (typeof renderDailyPlannerSpread === 'function') {
-    h += renderDailyPlannerSpread(t);
-
   }
   h += '</div>';
 
+  if (typeof renderDailyPlannerSpread === 'function') {
+    h += renderDailyPlannerSpread(t);
+  }
+
   h += '<div class="grid g2" style="margin-top:16px">';
 
 
-  h += '<div class="grid g2" style="margin-top:16px">';
 
   // 1. Reading Plan Progress (Moved to the top-left of the grid for immediate access!)
   h += '<div class="card"><div class="hd"><h3>Reading Plan Progress</h3><button class="link" onclick="go(\'adminPlan\')">Full Schedule</button></div>';
