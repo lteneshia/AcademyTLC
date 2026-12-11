@@ -1,4 +1,4 @@
-/* journal-tabs.js — Pop-Out Journal Index Tabs + Dedicated Stickers Tab */
+/* journal-tabs.js — Unified Pop-Out Binder Divider Tabs + Stickers Tab */
 const JOURNAL_INDEX_TABS = [
   { view: "today", label: "Today & Planner", color: "#0f4a53" },
   { view: "bible", label: "Holy Bible", color: "#142b44" },
@@ -18,8 +18,16 @@ function renderSideIndexTabs() {
     rail = document.createElement("nav");
     rail.id = "tlcSideTabsRail";
     rail.className = "side-tabs-rail";
-    rail.setAttribute("aria-label", "Journal Section Tabs");
+    rail.setAttribute("aria-label", "Journal Divider Tabs");
     document.body.appendChild(rail);
+
+    // Tapping anywhere on the tucked rail opens ALL tabs at once on touch screens
+    rail.addEventListener("click", (e) => {
+      if (!rail.classList.contains("is-open") && window.matchMedia("(hover: none)").matches) {
+        e.stopPropagation();
+        rail.classList.add("is-open");
+      }
+    });
 
     document.addEventListener("pointerdown", (e) => {
       if (!rail.contains(e.target)) rail.classList.remove("is-open");
@@ -38,10 +46,9 @@ function renderSideIndexTabs() {
     </button>
   `).join("") + `
     <button type="button"
-      class="side-tab-item sticker-book-tab"
-      style="--tab-color: #b8862d; margin-top: 10px;"
-      data-action="stickers"
-      title="Open Sticker Book">
+      class="side-tab-item"
+      style="--tab-color: #c69c3a; margin-top: 8px;"
+      data-action="stickers">
       <span class="side-tab-pip" style="background: #fff3c4;"></span>
       <span>✨ Stickers</span>
     </button>
@@ -49,18 +56,18 @@ function renderSideIndexTabs() {
 
   rail.querySelectorAll(".side-tab-item").forEach((btn) => {
     btn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      // Dedicated Stickers tab opens the Sticker Book immediately on first tap
-      if (btn.dataset.action === "stickers") {
-        rail.classList.remove("is-open");
-        if (typeof openStickerDrawer === "function") openStickerDrawer();
-        return;
-      }
-      if (!rail.classList.contains("is-open") && window.innerWidth <= 900) {
+      // On touch devices, first tap opens the whole divider set together
+      if (!rail.classList.contains("is-open") && window.matchMedia("(hover: none)").matches) {
+        e.stopPropagation();
         rail.classList.add("is-open");
         return;
       }
+      e.stopPropagation();
       rail.classList.remove("is-open");
+      if (btn.dataset.action === "stickers") {
+        if (typeof openStickerDrawer === "function") openStickerDrawer();
+        return;
+      }
       if (btn.dataset.view && typeof go === "function") {
         go(btn.dataset.view);
       }
