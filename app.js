@@ -1326,6 +1326,8 @@ function vToday() {
     h += '      <button type="button" class="btn sm" style="background:var(--card);" onclick="useHeartMoodVerse_(\'card\')">&#127807; Card</button>';
     h += '    </div>';
     h += '  </div>';
+  if (typeof renderDailyPlannerSpread === 'function') {
+    h += renderDailyPlannerSpread(t);
 
   }
   h += '</div>';
