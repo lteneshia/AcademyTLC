@@ -1325,7 +1325,7 @@ function vToday() {
     h += '    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; padding-top:8px; border-top:1px solid rgba(217,107,39,0.2);">';
     h += '      <button type="button" class="btn sm" style="background:var(--card);" onclick="useHeartMoodVerse_(\'save\')">' + ic('star') + 'Save Verse</button>';
     h += '      <button type="button" class="btn sm" style="background:var(--card);" onclick="useHeartMoodVerse_(\'journal\')">' + ic('edit') + 'SOAP Journal</button>';
-    h += '      <button type="button" class="btn sm" style="background:var(--card);" onclick="useHeartMoodVerse_(\'card\')">&#127807; Card</button>';
+    h += '      <button type="button" class="btn sm" style="background:var(--card);" onclick="useHeartMoodVerse_(\'card\')">🌿 Card</button>';
     h += '    </div>';
     h += '  </div>';
   if (typeof renderDailyPlannerSpread === 'function') {
@@ -1333,6 +1333,9 @@ function vToday() {
 
   }
   h += '</div>';
+
+  h += '<div class="grid g2" style="margin-top:16px">';
+
 
   h += '<div class="grid g2" style="margin-top:16px">';
 
