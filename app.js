@@ -5917,4 +5917,3 @@ function openOurStoryModal() {
   openModal('How Academy T.L.C. Began', html,
     '<button type="button" class="btn pri" style="width:100%;" onclick="closeModal()">Amen · Close</button>'
   );
-}
