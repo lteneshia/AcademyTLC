@@ -1032,6 +1032,8 @@ function render() {
   if (v === 'bible' && typeof renderBibleTabs === 'function') {
     var activeTestament = (typeof BIBLE_BOOKS !== 'undefined' && BIBLE_BOOKS.NT.indexOf(UI.bibleBook || 'Genesis') >= 0) ? 'NT' : 'OT';
     renderBibleTabs('bibleTabsHost', 'b_book', activeTestament);
+  if (typeof renderPlacedStickers === 'function') renderPlacedStickers();
+
   }
 }
 
