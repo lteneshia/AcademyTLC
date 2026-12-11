@@ -1037,7 +1037,6 @@ function render() {
   if (typeof renderSideIndexTabs === 'function') renderSideIndexTabs();
 }
 
-}
 
 
 function showMore() {
