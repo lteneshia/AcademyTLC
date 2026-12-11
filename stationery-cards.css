@@ -1,0 +1,167 @@
+/* stationery-cards.css — Botanical Stationery Cards, Ribbon Headers & Lined Inputs */
+:root {
+  --st-cream: #fdfaf3;
+  --st-navy: #16304b;
+  --st-navy-deep: #0f2338;
+  --st-teal: #245c63;
+  --st-sage-wash: #dce9e6;
+  --st-amber-wash: #f6e4c8;
+  --st-gold: #c69c3a;
+  --st-gold-soft: rgba(198, 156, 58, 0.45);
+  --st-marigold: #df7d36;
+}
+
+/* Base Stationery Card (Double Gold Hairline Frame + Corner Botanicals) */
+.journal-mode .card {
+  position: relative;
+  background: linear-gradient(165deg, #fffdf8 0%, var(--st-cream) 100%);
+  border: 1.5px solid var(--st-gold);
+  border-radius: 18px;
+  box-shadow:
+    inset 0 0 0 4px var(--st-cream),
+    inset 0 0 0 5px var(--st-gold-soft),
+    0 6px 18px rgba(22, 48, 75, 0.08);
+  padding: 20px 22px;
+  overflow: hidden;
+}
+
+/* Subtle Watercolor Corner Rose & Foliage Accents on Cards */
+.journal-mode .card::before,
+.journal-mode .card::after {
+  content: "";
+  position: absolute;
+  width: 68px;
+  height: 68px;
+  pointer-events: none;
+  opacity: 0.22;
+  background-repeat: no-repeat;
+}
+
+.journal-mode .card::before {
+  top: -8px;
+  left: -8px;
+  background-image: radial-gradient(circle at 22px 22px, var(--st-navy) 0 11px, transparent 12px),
+                    radial-gradient(circle at 42px 16px, var(--st-marigold) 0 8px, transparent 9px),
+                    radial-gradient(circle at 18px 44px, var(--st-teal) 0 9px, transparent 10px);
+}
+
+.journal-mode .card::after {
+  bottom: -8px;
+  right: -8px;
+  background-image: radial-gradient(circle at 46px 46px, var(--st-navy) 0 11px, transparent 12px),
+                    radial-gradient(circle at 26px 52px, var(--st-marigold) 0 8px, transparent 9px),
+                    radial-gradient(circle at 50px 24px, var(--st-gold) 0 7px, transparent 8px);
+}
+
+/* Alternating Stationery Palettes (Matches Your 4 Card Styles) */
+/* 1. Deep Navy Night Card (Hero & Featured Prayer Cards) */
+.journal-mode .card.hero,
+.journal-mode .card.st-navy {
+  background: radial-gradient(circle at top right, #23496d 0%, var(--st-navy) 55%, var(--st-navy-deep) 100%);
+  color: #fffaf0;
+  border-color: #e2be6b;
+  box-shadow:
+    inset 0 0 0 4px var(--st-navy),
+    inset 0 0 0 5px rgba(226, 190, 107, 0.55),
+    0 10px 24px rgba(15, 35, 56, 0.22);
+}
+.journal-mode .card.hero .hi,
+.journal-mode .card.hero .verse,
+.journal-mode .card.st-navy h2,
+.journal-mode .card.st-navy h3 {
+  color: #fffaf0;
+}
+.journal-mode .card.hero .dt,
+.journal-mode .card.hero .ref,
+.journal-mode .card.st-navy .mu {
+  color: #f3d899;
+}
+
+/* 2. Soft Sage-Teal Wash (Reading Plan & Scripture Cards) */
+.journal-mode .card.st-sage,
+.journal-mode .grid.g2 > .card:nth-child(4n + 1) {
+  background: linear-gradient(180deg, var(--st-sage-wash) 0%, #f9fbfa 65%);
+}
+
+/* 3. Warm Amber-Gold Wash (Testimonials, Gratitude & Reflection) */
+.journal-mode .card.ans,
+.journal-mode .card.st-amber,
+.journal-mode .grid.g2 > .card:nth-child(4n + 4) {
+  background: linear-gradient(160deg, #fcf5e6 0%, var(--st-amber-wash) 100%);
+}
+
+/* Ribbon-Style Section Headers & Eyebrows */
+.journal-mode .card .hd h2,
+.journal-mode .card .hd h3 {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 700;
+  color: var(--st-navy);
+  letter-spacing: 0.01em;
+}
+
+.journal-mode .ey {
+  display: inline-block;
+  background: linear-gradient(90deg, rgba(226, 190, 107, 0.28), rgba(223, 125, 54, 0.16));
+  border: 1px solid var(--st-gold-soft);
+  color: var(--st-navy);
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+/* Dotted Stationery Writing Lines & Circle Checkboxes */
+.journal-mode input[type="text"],
+.journal-mode textarea.lined {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 27px,
+    rgba(198, 156, 58, 0.42) 28px
+  );
+  line-height: 28px;
+  border-bottom: 1px dashed var(--st-gold);
+}
+
+.journal-mode input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--st-gold);
+  border-radius: 50%;
+  background: #fffdf8;
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+}
+
+.journal-mode input[type="checkbox"]:checked {
+  background: var(--st-teal);
+  border-color: var(--st-teal);
+}
+
+.journal-mode input[type="checkbox"]:checked::before {
+  content: "✓";
+  color: #fffaf0;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Stationery Pill Buttons & Chips */
+.journal-mode .btn.pri {
+  background: linear-gradient(135deg, var(--st-navy) 0%, var(--st-teal) 100%);
+  border: 1px solid var(--st-gold);
+  color: #fffaf0;
+}
+
+.journal-mode .chip {
+  background: #fffdf8;
+  border: 1px solid var(--st-gold-soft);
+  color: var(--st-navy);
+}
+
+.journal-mode .chip.on {
+  background: var(--st-navy);
+  border-color: var(--st-gold);
+  color: #fffaf0;
+}
