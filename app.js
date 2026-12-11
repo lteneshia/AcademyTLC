@@ -1024,11 +1024,17 @@ function render() {
   var V = { today: vToday, prayers: vPrayers, answered: vAnswered, prayerWall: vPrayerWall, journal: vJournal, scripture: vScripture, adminPlan: vAdminPlan, bible: vBible, gratitude: vGratitude, reading: vReading, calendar: vCalendar, reflect: vReflect, game: vGame, settings: vSettings }[v] || vToday;
 
 
-  $('main').innerHTML = V();
+   $('main').innerHTML = V();
+  $('main').classList.toggle('is-lined', ['journal', 'gratitude', 'reflect'].indexOf(v) >= 0);
   var fab = { prayers: 'editPrayer()', journal: 'newEntry()', scripture: 'editVerse()', today: 'quickAdd()' }[v];
   $('fabw').innerHTML = fab ? '<button class="fab" onclick="' + fab + '" aria-label="Add">' + ic('plus') + '</button>' : '';
   if (v === 'today' || v === 'gratitude') wireGratitude();
+  if (v === 'bible' && typeof renderBibleTabs === 'function') {
+    var activeTestament = (typeof BIBLE_BOOKS !== 'undefined' && BIBLE_BOOKS.NT.indexOf(UI.bibleBook || 'Genesis') >= 0) ? 'NT' : 'OT';
+    renderBibleTabs('bibleTabsHost', 'b_book', activeTestament);
+  }
 }
+
 
 function showMore() {
   var m = $('more');
