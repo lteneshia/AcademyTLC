@@ -3481,9 +3481,11 @@ function vBible() {
   h += '  <button type="button" class="btn sm" style="' + audioStyle + '" onclick="toggleBibleAudio()">' + audioLabel + '</button>';
   h += '</div>';
 
+  h += '<div id="bibleTabsHost"></div>';
   h += '<div class="card" style="margin-bottom: 16px; padding: 14px 20px;">';
   h += '  <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin-bottom: 0;">';
   h += '    <div class="f" style="margin-bottom: 0;"><span>Book</span><select id="b_book" onchange="changeBibleBook(this.value)">';
+
   BOOKS.forEach(function(bk) {
     var bName = String(bk.slice(0, 1));
     h += '      <option value="' + bName + '"' + (UI.bibleBook === bName ? ' selected' : '') + '>' + bName + '</option>';
