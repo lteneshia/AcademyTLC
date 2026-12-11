@@ -1,4 +1,4 @@
-/* bible-tabs.js — Auto-slicer for OT (6x7) & NT (5x6) Scalloped Book Tabs */
+/* bible-tabs.js — Side-Mounted OT & NT Bible Book Tabs */
 const BIBLE_BOOKS = {
   OT: [
     "Genesis","Exodus","Leviticus","Numbers","Deuteronomy","Joshua",
@@ -26,48 +26,47 @@ const TAB_SHEETS = {
 
 const slicedTabCache = { OT: null, NT: null };
 
-function loadImage(src) {
+function loadSheetImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
     img.onerror = reject;
     img.src = src;
   });
 }
 
-function removeSheetGray(ctx, w, h) {
-  const imgData = ctx.getImageData(0, 0, w, h);
-  const d = imgData.data;
-  for (let i = 0; i < d.length; i += 4) {
-    const r = d[i], g = d[i + 1], b = d[i + 2];
-    const isNeutralGray = Math.abs(r - g) < 12 && Math.abs(g - b) < 12;
-    if (isNeutralGray && r > 155 && r < 238) d[i + 3] = 0;
-  }
-  ctx.putImageData(imgData, 0, 0);
-}
-
 async function sliceTestamentSheet(testament) {
   if (slicedTabCache[testament]) return slicedTabCache[testament];
   const cfg = TAB_SHEETS[testament];
   const books = BIBLE_BOOKS[testament];
-  const img = await loadImage(cfg.src);
-  const cellW = img.width / cfg.cols;
-  const cellH = img.height / cfg.rows;
-  const lastRowStart = (cfg.rows - 1) * cfg.cols;
+  try {
+    const img = await loadSheetImage(cfg.src);
+    const cellW = img.width / cfg.cols;
+    const cellH = img.height / cfg.rows;
+    const lastRowStart = (cfg.rows - 1) * cfg.cols;
 
-  slicedTabCache[testament] = books.map((book, idx) => {
-    const row = Math.floor(idx / cfg.cols);
-    const colBase = idx % cfg.cols;
-    const col = idx >= lastRowStart ? colBase + cfg.lastRowOffset : colBase;
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(cellW);
-    canvas.height = Math.round(cellH);
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(img, col * cellW, row * cellH, cellW, cellH, 0, 0, canvas.width, canvas.height);
-    removeSheetGray(ctx, canvas.width, canvas.height);
-    return { book, dataUrl: canvas.toDataURL("image/png") };
-  });
+    slicedTabCache[testament] = books.map((book, idx) => {
+      const row = Math.floor(idx / cfg.cols);
+      const colBase = idx % cfg.cols;
+      const col = idx >= lastRowStart ? colBase + cfg.lastRowOffset : colBase;
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(cellW);
+      canvas.height = Math.round(cellH);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, col * cellW, row * cellH, cellW, cellH, 0, 0, canvas.width, canvas.height);
+      const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const d = imgData.data;
+      for (let i = 0; i < d.length; i += 4) {
+        if (Math.abs(d[i] - d[i + 1]) < 12 && Math.abs(d[i + 1] - d[i + 2]) < 12 && d[i] > 155 && d[i] < 238) {
+          d[i + 3] = 0;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+      return { book, dataUrl: canvas.toDataURL("image/png") };
+    });
+  } catch (e) {
+    slicedTabCache[testament] = books.map(book => ({ book, dataUrl: null }));
+  }
   return slicedTabCache[testament];
 }
 
@@ -76,37 +75,38 @@ async function renderBibleTabs(containerId, selectId, activeTestament = "OT") {
   const bookSelect = document.getElementById(selectId);
   if (!host) return;
 
-  host.innerHTML = `
-    <div class="bible-tabs-bar">
-      <div class="bible-testament-switch">
-        <button type="button" data-t="OT" class="${activeTestament === "OT" ? "active" : ""}">Old Testament</button>
-        <button type="button" data-t="NT" class="${activeTestament === "NT" ? "active" : ""}">New Testament</button>
-      </div>
-      <div class="bible-scallop-strip"></div>
-    </div>`;
-
-  const strip = host.querySelector(".bible-scallop-strip");
   const tabs = await sliceTestamentSheet(activeTestament);
-  const currentBook = bookSelect ? bookSelect.value : "";
+  const currentBook = (typeof UI !== "undefined" && UI.bibleBook) ? UI.bibleBook : (bookSelect ? bookSelect.value : "");
 
+  host.innerHTML = `
+    <div style="display:flex;gap:4px;margin-bottom:6px;">
+      <button type="button" data-t="OT" style="flex:1;padding:5px 4px;border-radius:8px;border:1px solid #c69c3a;font-size:0.72rem;font-weight:700;cursor:pointer;background:${activeTestament === "OT" ? "#154c54" : "#fffdf8"};color:${activeTestament === "OT" ? "#fffaf0" : "#142b44"};">OT</button>
+      <button type="button" data-t="NT" style="flex:1;padding:5px 4px;border-radius:8px;border:1px solid #c69c3a;font-size:0.72rem;font-weight:700;cursor:pointer;background:${activeTestament === "NT" ? "#154c54" : "#fffdf8"};color:${activeTestament === "NT" ? "#fffaf0" : "#142b44"};">NT</button>
+    </div>
+    <div class="bible-side-rail-list"></div>
+  `;
+
+  const list = host.querySelector(".bible-side-rail-list");
   tabs.forEach(({ book, dataUrl }) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "bible-scallop-btn" + (book === currentBook ? " active" : "");
     btn.title = book;
-    btn.innerHTML = `<img src="${dataUrl}" alt="${book}">`;
+    btn.innerHTML = dataUrl
+      ? `<img src="${dataUrl}" alt="${book}">`
+      : `<div class="bible-fallback-tab">${book}</div>`;
     btn.onclick = () => {
-      strip.querySelectorAll(".bible-scallop-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      if (bookSelect) {
+      if (typeof changeBibleBook === "function") {
+        changeBibleBook(book);
+      } else if (bookSelect) {
         bookSelect.value = book;
         bookSelect.dispatchEvent(new Event("change", { bubbles: true }));
       }
     };
-    strip.appendChild(btn);
+    list.appendChild(btn);
   });
 
-  host.querySelectorAll(".bible-testament-switch button").forEach(btn => {
+  host.querySelectorAll("button[data-t]").forEach(btn => {
     btn.onclick = () => renderBibleTabs(containerId, selectId, btn.dataset.t);
   });
 }
