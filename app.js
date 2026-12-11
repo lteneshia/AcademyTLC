@@ -1029,12 +1029,14 @@ function render() {
   var fab = { prayers: 'editPrayer()', journal: 'newEntry()', scripture: 'editVerse()', today: 'quickAdd()' }[v];
   $('fabw').innerHTML = fab ? '<button class="fab" onclick="' + fab + '" aria-label="Add">' + ic('plus') + '</button>' : '';
   if (v === 'today' || v === 'gratitude') wireGratitude();
-  if (v === 'bible' && typeof renderBibleTabs === 'function') {
+    if (v === 'bible' && typeof renderBibleTabs === 'function') {
     var activeTestament = (typeof BIBLE_BOOKS !== 'undefined' && BIBLE_BOOKS.NT.indexOf(UI.bibleBook || 'Genesis') >= 0) ? 'NT' : 'OT';
     renderBibleTabs('bibleTabsHost', 'b_book', activeTestament);
-  if (typeof renderPlacedStickers === 'function') renderPlacedStickers();
-
   }
+  if (typeof renderPlacedStickers === 'function') renderPlacedStickers();
+  if (typeof renderSideIndexTabs === 'function') renderSideIndexTabs();
+}
+
 }
 
 
