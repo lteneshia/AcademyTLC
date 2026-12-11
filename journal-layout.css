@@ -1,0 +1,199 @@
+/* journal-layout.css — Heirloom Parchment Book & Pop-Out Side Tabs */
+:root {
+  --desk-bg: #231c18;
+  --leather-edge: #3b2a22;
+  --ink-navy: #142b44;
+  --ink-teal: #0f4a53;
+  --ink-gold: #c69c3a;
+  --ink-marigold: #d97724;
+  --parchment-cream: #faf4e8;
+}
+
+body.journal-mode {
+  background: radial-gradient(circle at top, #352923 0%, var(--desk-bg) 100%);
+  color: var(--ink-navy);
+  min-height: 100vh;
+}
+
+/* Bound Book Frame */
+.journal-book-shell {
+  position: relative;
+  max-width: 1180px;
+  margin: 14px auto;
+  padding: 10px;
+  background: var(--leather-edge);
+  border-radius: 18px;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.journal-page-surface {
+  position: relative;
+  min-height: calc(100vh - 48px);
+  border-radius: 12px;
+  padding: 28px 34px 48px;
+  background-color: var(--parchment-cream);
+  background-image: url('assets/parchment-blank.jpg');
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  box-shadow: inset 14px 0 24px rgba(48, 32, 18, 0.14), inset -4px 0 12px rgba(48, 32, 18, 0.08);
+  overflow-x: hidden;
+}
+
+.journal-page-surface.is-lined {
+  background-image: url('assets/parchment-lined.jpg');
+}
+
+/* Subtle left spine binding rings */
+.journal-page-surface::before {
+  content: "";
+  position: absolute;
+  top: 24px;
+  bottom: 24px;
+  left: 6px;
+  width: 8px;
+  background-image: radial-gradient(circle, #4a3728 38%, transparent 42%);
+  background-size: 8px 34px;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* Transparent journal cards so parchment shows through */
+.journal-mode .card,
+.journal-mode .panel {
+  background: rgba(255, 251, 242, 0.72);
+  backdrop-filter: blur(2px);
+  border: 1px solid rgba(198, 156, 58, 0.42);
+  box-shadow: 0 4px 14px rgba(62, 42, 20, 0.06);
+}
+
+.journal-mode textarea,
+.journal-mode input[type="text"] {
+  background: transparent;
+  border: none;
+  border-bottom: 1px dashed rgba(198, 156, 58, 0.55);
+  color: var(--ink-navy);
+  line-height: 28px;
+}
+
+/* Pop-Out Right Edge Index Tabs */
+.side-tabs-rail {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 950;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.side-tab-item {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transform: translateX(calc(100% - 22px));
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  background: var(--tab-color, var(--ink-teal));
+  color: #fffaf0;
+  border: 1.5px solid rgba(255, 245, 220, 0.65);
+  border-right: none;
+  border-radius: 12px 0 0 12px;
+  padding: 10px 16px 10px 10px;
+  font-weight: 600;
+  font-size: 0.88rem;
+  letter-spacing: 0.02em;
+  box-shadow: -4px 4px 12px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+
+.side-tabs-rail.is-open .side-tab-item,
+.side-tab-item:hover,
+.side-tab-item:focus-visible {
+  transform: translateX(0);
+}
+
+.side-tab-item.active {
+  box-shadow: -6px 4px 16px rgba(0, 0, 0, 0.35), inset 0 0 0 1.5px #f5d77f;
+}
+
+.side-tab-pip {
+  width: 8px;
+  height: 22px;
+  border-radius: 4px;
+  background: rgba(255, 250, 240, 0.85);
+  flex-shrink: 0;
+}
+
+/* Bible Scalloped Tabs Strip */
+.bible-tabs-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.bible-testament-switch {
+  display: inline-flex;
+  gap: 6px;
+  background: rgba(20, 43, 68, 0.08);
+  padding: 4px;
+  border-radius: 999px;
+  width: fit-content;
+}
+
+.bible-testament-switch button {
+  border: none;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.82rem;
+  cursor: pointer;
+  background: transparent;
+  color: var(--ink-navy);
+}
+
+.bible-testament-switch button.active {
+  background: var(--ink-navy);
+  color: #fffaf0;
+}
+
+.bible-scallop-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 4px 2px 8px;
+  scrollbar-width: thin;
+}
+
+.bible-scallop-btn {
+  flex: 0 0 auto;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+
+.bible-scallop-btn img {
+  height: 54px;
+  width: auto;
+  display: block;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.18));
+}
+
+.bible-scallop-btn:hover {
+  transform: translateY(-3px);
+}
+
+.bible-scallop-btn.active img {
+  transform: translateY(-4px) scale(1.06);
+  filter: drop-shadow(0 4px 8px rgba(198, 156, 58, 0.65));
+}
+
+@media (max-width: 768px) {
+  .journal-book-shell { margin: 0; padding: 4px; border-radius: 0; }
+  .journal-page-surface { padding: 18px 18px 64px 22px; border-radius: 8px; }
+  .bible-scallop-btn img { height: 46px; }
+}
