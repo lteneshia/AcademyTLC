@@ -78,14 +78,11 @@ function addSmartCalendarAppointment(dateKey) {
   S.calAppts[dateKey].sort(function(a, b) { return a.time.localeCompare(b.time); });
 
   put('settings', { id: 'calApptsState', data: S.calAppts }, true);
+  UI.calApptFormOpen = false;
   render();
   toast('Scheduled with smart banner!');
 }
 
-function toggleCalApptForm() {
-  UI.calApptFormOpen = !UI.calApptFormOpen;
-  render();
-}
 
 function vCalendar() {
   var st = streaks(), m = UI.month || today().slice(0, 7), first = pd(m + '-01'), y = first.getFullYear(), mo = first.getMonth();
