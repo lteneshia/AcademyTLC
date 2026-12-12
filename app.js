@@ -1271,154 +1271,128 @@ function drawPromiseJar() {
 
 
 
-/* ---------- TODAY ---------- */
+/* ---------- TODAY (MULTI-PAGE DAILY JOURNAL SPREAD) ---------- */
 function vToday() {
-  var c = cfg(), v = verseOfDay(), st = streaks(), t = today();
+  var c = cfg(), st = streaks();
+  var t = (typeof getActiveSpreadDate === 'function') ? getActiveSpreadDate() : today();
+  var page = UI.dayPage || 'morning';
+  var v = verseOfDay(t);
   var nm = c.name ? ', ' + esc(c.name) : '';
   var h = '';
 
-   if (window._groupAnnouncement) {
+  if (window._groupAnnouncement) {
     var isDismissed = (cfg().seenAnnouncement === String(window._groupAnnouncement || '').trim());
     if (isDismissed) {
-      h += '<div style="display:flex; justify-content:flex-end; margin-bottom:12px;">';
-      h += '  <button type="button" class="btn sm" onclick="reopenGroupNoticeBar()" title="View Group Announcement" style="background:var(--gold2); border-color:var(--gold); color:var(--rose-d); font-weight:600; gap:6px; box-shadow:0 2px 8px rgba(212,175,55,0.2);">';
-      h += '    <span style="font-size:15px;">&#128227;</span> Announcement';
-      h += '  </button>';
+      h += '<div style="display:flex; justify-content:flex-end; margin-bottom:10px;">';
+      h += '  <button type="button" class="btn sm" onclick="reopenGroupNoticeBar()" style="background:var(--gold2); border-color:var(--gold); color:var(--rose-d); font-weight:600; gap:6px;">📣 Announcement</button>';
       h += '</div>';
     } else {
-      h += '<div class="card" style="background:var(--gold2); border:1.5px solid var(--gold); margin-bottom:16px; padding:14px 18px; border-radius:16px;">';
+      h += '<div class="card" style="background:var(--gold2); border:1.5px solid var(--gold); margin-bottom:14px; padding:12px 16px;">';
       h += '  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">';
-      h += '    <span style="font-size:11px; font-weight:600; letter-spacing:0.1em; text-transform:uppercase; color:var(--rose-d);">&#128227; Group Announcement</span>';
-      h += '    <button type="button" class="btn sm" onclick="dismissGroupNoticeBar()" style="padding:3px 12px; font-size:12px; border-color:var(--gold); background:var(--card);">Dismiss</button>';
+      h += '    <span style="font-size:11px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--rose-d);">📣 Group Announcement</span>';
+      h += '    <button type="button" class="btn sm" onclick="dismissGroupNoticeBar()">Dismiss</button>';
       h += '  </div>';
-      h += '  <div style="font-family:var(--serif); font-size:17px; line-height:1.45; color:var(--ink); white-space:pre-wrap;">' + nl(window._groupAnnouncement) + '</div>';
+      h += '  <div style="font-family:var(--serif); font-size:16.5px; color:var(--ink); white-space:pre-wrap;">' + nl(window._groupAnnouncement) + '</div>';
       h += '</div>';
     }
   }
 
+  // Date Navigator (< Previous Day | Date | Next Day >) + 4 Sub-Page Tabs
+  if (typeof renderDateNavigatorBar === 'function') h += renderDateNavigatorBar(t);
+  if (typeof renderSubPageTabs === 'function') h += renderSubPageTabs(t, page);
+
+  // PAGE 2: Daily Planner, Water Tracker, Habits & 24-Hour Schedule
+  if (page === 'planner' && typeof renderPlannerSubPage === 'function') {
+    return h + renderPlannerSubPage(t);
+  }
+
+  // PAGE 3: Shared Prayer, Personal Prayer List & Daily Gratitude
+  if (page === 'prayer') {
+    var due = active().filter(function(p) { return dueToday(p, t) && p.id !== 'dummy_potd_log'; });
+    var doneCount = due.filter(function(p) { return prayedOn(p, t); }).length;
+    var groupPotd = prayerOfDay(t);
+    var groupPrayerKey = 'group_pray_' + t;
+    var isGroupDone = cfg()[groupPrayerKey] === '1';
+    var gRec = gratitudeOn(t)[0] || null;
+
+    h += '<div class="grid g2" style="gap:16px;">';
+    h += '  <div class="card">';
+    h += '    <div class="hd"><h3>Pray on ' + fmtD(t) + '</h3><span class="mu sm">' + doneCount + ' of ' + due.length + '</span><button class="link" onclick="go(\'prayers\')">My list</button></div>';
+    h += '    <div class="prompt" style="background:var(--gold2); border-color:var(--gold); margin-bottom:12px; padding:12px;">';
+    h += '      <small style="color:var(--rose-d); font-weight:700;">🙏 SHARED PRAYER OF THE DAY</small>';
+    h += '      <div style="font-weight:600; font-size:17px; margin:4px 0;">' + esc(groupPotd.title) + '</div>';
+    h += '      <p style="font-size:14.5px; margin:4px 0 10px; font-family:var(--serif);">' + esc(groupPotd.details) + '</p>';
+    h += '      <button class="' + (isGroupDone ? 'btn sm sage' : 'btn sm pri') + '" onclick="clickGroupAmenButton(\'' + groupPrayerKey + '\')">' + (isGroupDone ? 'AMEN ' + ic('check') : 'AMEN') + '</button>';
+    h += '    </div>';
+    h += due.map(function(p) {
+      var cArr = cat(p.cat).slice(), cColor = cArr.pop() || '#BDAFA8', cName = cArr.pop() || 'Other';
+      return '<div class="mini"><span class="dot" style="background:' + cColor + '"></span><div class="t"><b>' + esc(p.title) + '</b><span>' + esc(p.who ? 'For ' + p.who : cName) + '</span></div>' + prayBtn(p) + '</div>';
+    }).join('') || '<p class="mu sm">Tap My list to add personal prayer requests.</p>';
+    h += '  </div>';
+
+    h += '  <div class="card">';
+    h += '    <div class="hd"><h3>Daily Gratitude</h3><button class="link" onclick="go(\'gratitude\')">31-Day Vault</button></div>';
+    h += '    <p class="mu sm" style="margin-top:0;">What blessings or mercies are you thanking God for on ' + fmtD(t) + '?</p>';
+    h += '    <textarea class="lined" rows="7" placeholder="Write your gratitude for this day..." onchange="var val=this.value.trim();if(val)put(\'gratitude\',{id:\'' + (gRec ? gRec.id : '') + '\',date:\'' + t + '\',text:val,created:Date.now()},true);toast(\'Gratitude saved.\');">' + esc(gRec ? gRec.text : '') + '</textarea>';
+    h += '  </div>';
+    h += '</div>';
+    return h;
+  }
+
+  // PAGE 4: Daily Study Journal Entry for Selected Date
+  if (page === 'journal') {
+    var dayEntries = entries().filter(function(e) { return e.date === t; });
+    var e = dayEntries[0] || null;
+    h += '<div class="card">';
+    h += '  <div class="hd"><h3>Study Journal · ' + fmtD(t) + '</h3><button class="link" onclick="go(\'journal\')">All entries</button></div>';
+    if (e) {
+      h += '  <div class="tag sage">' + ic('check') + ' ' + esc((METHODS[e.type] || METHODS.free).name) + ' entry</div>';
+      h += '  <h2 style="margin:10px 0 6px;">' + esc(entryTitle(e)) + '</h2>';
+      h += '  <p style="font-family:var(--serif); font-size:17px; line-height:1.6;">' + nl(entryText(e)) + '</p>';
+      h += '  <button class="btn sm pri" style="margin-top:12px;" onclick="editEntry(\'' + e.id + '\')">' + ic('edit') + 'Edit Entry</button>';
+    } else {
+      h += '  <div class="prompt" style="margin-bottom:14px;"><small>Reflection Prompt</small>' + esc(promptOfDay(t)) + '</div>';
+      h += '  <div class="row" style="flex-wrap:wrap; gap:8px;">';
+      h += '    <button class="btn sm pri" onclick="editEntry(null,\'acts\',{type:\'acts\',date:\'' + t + '\'})">ACTS</button>';
+      h += '    <button class="btn sm" onclick="editEntry(null,\'soap\',{type:\'soap\',date:\'' + t + '\'})">SOAP</button>';
+      h += '    <button class="btn sm pri" onclick="editEntry(null,\'guided\',{type:\'guided\',date:\'' + t + '\'})">Guided Prompt</button>';
+      h += '    <button class="btn sm" onclick="editEntry(null,\'free\',{type:\'free\',date:\'' + t + '\'})">Free Write</button>';
+      h += '  </div>';
+    }
+    h += '</div>';
+    return h;
+  }
+
+  // PAGE 1 (DEFAULT): Devotional, Greeting, Heart Check-In, Reading Plan & Streak
   h += '<div class="card hero">' + heroArt() + '<div class="tx"><div class="hi" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span>' + greeting() + nm + '</span><button type="button" class="btn sm ghost" style="padding:2px 9px;font-size:11.5px;border:1px solid var(--line);" onclick="openChangeNameModal()">Edit Name</button></div><div class="dt">' + fmtD(t, true) + '</div>' +
+    '<div class="verse">“' + esc(v[1]) + '”</div><div class="ref">' + esc(v[0]) + ' · KJV</div>' +
+    '<div class="row" style="margin-top:12px; flex-wrap:wrap;"><button class="btn sm" onclick="saveDaily()">' + ic('star') + 'Save verse</button><button class="btn sm" style="border-color:var(--gold); background:var(--gold2);" onclick="drawPromiseJar()">🏺 Promise Jar</button><button class="btn sm ghost" onclick="var v=verseOfDay(\'' + t + '\');openVerseCard(v[0],v[1],\'KJV\')">🌿 Card</button></div></div></div>';
 
-    '<div class="verse">“' + esc(v.slice(1, 2).pop()) + '”</div><div class="ref">' + esc(v.slice(0, 1).pop()) + ' · KJV</div>' +
-    '<div class="row" style="margin-top:12px; flex-wrap:wrap;"><button class="btn sm" onclick="saveDaily()">' + ic('star') + 'Save verse</button><button class="btn sm" style="border-color:var(--gold); background:var(--gold2);" onclick="drawPromiseJar()">&#127994; Promise Jar</button><button class="btn sm ghost" onclick="var v=verseOfDay();openVerseCard(v.slice(0,1).shift(),v.slice(1,2).shift(),\'KJV\')">&#127807; Card</button><button class="btn sm ghost" onclick="copyText(VERSES_TXT())">' + ic('copy') + 'Copy</button></div></div></div>';
-
-  // Gentle Heart Check-In Card (Cycles through multiple verses on each tap)
   h += '<div class="card" style="margin-top:16px; padding:16px 20px;">';
   h += '  <div class="ey" style="margin-bottom:8px;">How is your heart today?</div>';
   h += '  <div class="chips" style="margin-bottom:0;">' + Object.keys(HEART_MOODS).map(function(k) {
-    var m = HEART_MOODS[k];
-    var on = UI.heartMood === k;
-    return '<button type="button" class="chip' + (on ? ' on' : '') + '" onclick="pickHeartMood(\'' + k + '\')">' + m.label + '</button>';
+    return '<button type="button" class="chip' + (UI.heartMood === k ? ' on' : '') + '" onclick="pickHeartMood(\'' + k + '\')">' + HEART_MOODS[k].label + '</button>';
   }).join('') + '</div>';
-
   if (UI.heartMood && HEART_MOODS[UI.heartMood]) {
-    var moodObj = HEART_MOODS[UI.heartMood];
-    var listItems = moodObj.items || [];
-    var idx = ((UI.heartMoodIdx && UI.heartMoodIdx[UI.heartMood]) || 0) % listItems.length;
-    var activeM = listItems.slice(idx, idx + 1).pop();
+    var listItems = HEART_MOODS[UI.heartMood].items || [];
+    var activeM = listItems[((UI.heartMoodIdx && UI.heartMoodIdx[UI.heartMood]) || 0) % listItems.length];
     h += '  <div style="margin-top:12px; padding:12px 14px; border-radius:12px; background:var(--blush); border-left:3px solid #D96B27;">';
-    h += '    <div style="font-family:var(--serif); font-style:italic; font-size:17px; color:var(--ink); margin-bottom:4px;">' + esc(activeM.verse) + '</div>';
-    h += '    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:6px;">';
-    h += '      <div class="mu sm" style="flex:1; min-width:180px;">' + esc(activeM.note) + '</div>';
-    h += '      <button type="button" class="btn sm ghost" style="color:var(--rose-d); font-weight:600;" onclick="pickHeartMood(\'' + UI.heartMood + '\')">↻ Another Verse (' + (idx + 1) + '/' + listItems.length + ')</button>';
-    h += '    </div>';
-    h += '    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; padding-top:8px; border-top:1px solid rgba(217,107,39,0.2);">';
-    h += '      <button type="button" class="btn sm" style="background:var(--card);" onclick="useHeartMoodVerse_(\'save\')">' + ic('star') + 'Save Verse</button>';
-    h += '      <button type="button" class="btn sm" style="background:var(--card);" onclick="useHeartMoodVerse_(\'journal\')">' + ic('edit') + 'SOAP Journal</button>';
-    h += '      <button type="button" class="btn sm" style="background:var(--card);" onclick="useHeartMoodVerse_(\'card\')">🌿 Card</button>';
-    h += '    </div>';
+    h += '    <div style="font-family:var(--serif); font-style:italic; font-size:17px; margin-bottom:4px;">' + esc(activeM.verse) + '</div>';
+    h += '    <div class="mu sm">' + esc(activeM.note) + '</div>';
     h += '  </div>';
   }
   h += '</div>';
 
-  if (typeof renderDailyPlannerSpread === 'function') {
-    h += renderDailyPlannerSpread(t);
-  }
-
-  h += '<div class="grid g2" style="margin-top:16px">';
-
-
-
-  // 1. Reading Plan Progress (Moved to the top-left of the grid for immediate access!)
-  h += '<div class="card"><div class="hd"><h3>Reading Plan Progress</h3><button class="link" onclick="go(\'adminPlan\')">Full Schedule</button></div>';
-  h += renderTodayReadingQuickCard();
   var progress = getAdminPlanProgress();
-  h += '  <div class="prog" style="height:10px; border-radius:10px; background:var(--paper2); overflow:hidden; margin:12px 0 6px;">';
-  h += '    <i style="display:block; height:100%; width:' + progress.pct + '%; background:linear-gradient(90deg, var(--rose), var(--gold)); border-radius:10px; transition: width 0.4s ease;"></i>';
-  h += '  </div>';
-  h += '  <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">';
-  h += '    <span class="mu sm" style="font-weight:500;">' + esc(progress.text) + '</span>';
-  h += '    <span class="tag sage" style="font-weight:600; background:var(--rose2); color:var(--rose-d);">' + progress.pct + '% Complete</span>';
-  h += '  </div>';
-  h += '</div>';
-
-  // 2. Day Streak Card
-  var wk = '';
-  for (var i = 6; i >= 0; i--) {
-    var d = addDays(t, -i);
-    wk += '<span class="' + (st.map[d] ? 'on' : '') + (i === 0 ? ' tdy' : '') + '">' + DOW[pd(d).getDay()].charAt(0) + '<b></b></span>';
-  }
-  h += '<div class="card"><div class="streak"><div><div class="big">' + st.cur + '</div></div><div><div class="ey">Day streak</div><div class="mu sm">' +
-    (st.today ? 'You showed up today. Well done.' : st.cur ? 'Spend a few minutes with Him to keep it going.' : 'Start your streak today.') + '</div></div></div>' +
-    '<div class="week">' + wk + '</div><div class="mu sm" style="margin-top:10px">Longest ' + plural(st.best, 'day') + ' · ' + plural(st.total, 'day') + ' with Him</div></div>';
-
-  // 3. Today's Journal Card
-    var e = entryToday();
-  h += '<div class="card"><div class="hd"><h3>Today\'s journal</h3><button class="link" onclick="go(\'journal\')">All entries</button></div>';
-  if (e) {
-    h += '<div class="tag sage">' + ic('check') + ' ' + esc((METHODS[e.type] || METHODS.free).name) + ' entry written</div><h3 style="margin:10px 0 4px">' + esc(entryTitle(e)) + '</h3><p class="mu sm" style="margin:0 0 12px">' + esc(entryText(e).slice(0, 140)) + '…</p><button class="btn sm" onclick="editEntry(\'' + e.id + '\')">' + ic('edit') + 'Keep writing</button>';
-  } else {
-       h += '<div class="prompt" style="cursor:pointer;transition:transform 0.15s ease,box-shadow 0.15s ease;" title="Tap to write your reflection" onclick="newEntry(\'guided\')"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;"><small style="margin:0;">Today\'s prompt · <span style="color:var(--rose-d);font-weight:600;">Tap to write</span></small><button type="button" class="btn sm ghost" style="padding:2px 8px;font-size:11.5px;color:var(--rose-d);font-weight:600;" onclick="event.stopPropagation();cyclePrompt_()">↻ Another Prompt</button></div>' + esc(promptOfDay()) + '</div><div class="row" style="margin-top:12px;flex-wrap:wrap;gap:8px;"><button class="btn sm pri" onclick="newEntry(\'acts\')">ACTS</button><button class="btn sm" onclick="newEntry(\'soap\')">SOAP</button><button class="btn sm pri" onclick="newEntry(\'guided\')">Guided Prompt</button><button class="btn sm" onclick="newEntry(\'free\')">Free write</button></div>';
-
-  }
-  h += '</div>';
-
-
-  // 4. Pray Today & Shared Prayer of the Day
-  var due = active().filter(function(p) { return dueToday(p) && p.id !== 'dummy_potd_log'; });
-  var doneCount = due.filter(function(p) { return prayedOn(p); }).length;
-  h += '<div class="card">';
-  h += '  <div class="hd"><h3>Pray today</h3><span class="mu sm">' + doneCount + ' of ' + due.length + ' list prayers</span><button class="link" onclick="go(\'prayers\')">My list</button></div>';
-
-  var groupHash = hash('grouppotd' + t);
-  var groupPotd = prayerOfDay(t);
-
-  var groupPrayerKey = 'group_pray_' + t;
-  var isGroupDone = cfg()[groupPrayerKey] === '1';
-
-  h += '  <div class="prompt" style="background:var(--gold2); border-color:var(--gold); margin-bottom:14px; padding:14px; border-radius:12px;">';
-  h += '    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px;"><small style="color:var(--rose-d); font-weight:600; font-size:11px; letter-spacing:0.08em;">🙏 SHARED PRAYER OF THE DAY</small><button type="button" class="btn sm ghost" style="padding:2px 8px;font-size:11.5px;color:var(--rose-d);font-weight:600;" onclick="cyclePrayer_()">↻ Another Prayer</button></div>';
-
-  h += '    <div style="font-weight:600; font-size:18px; color:var(--ink); margin-bottom:4px;">' + esc(groupPotd.title) + '</div>';
-  h += '    <p style="font-size:14.5px; margin:4px 0 10px; color:var(--mu); font-family:var(--serif); line-height:1.45; white-space:pre-wrap;">' + esc(groupPotd.details) + '</p>';
-
-  var amenText = isGroupDone ? 'AMEN ' + ic('check') : 'AMEN';
-  var amenClass = isGroupDone ? 'btn sm sage' : 'btn sm pri';
-  h += '    <button class="' + amenClass + '" style="font-weight:600; padding:6px 22px;" onclick="clickGroupAmenButton(\'' + groupPrayerKey + '\')">' + amenText + '</button>';
-  h += '  </div>';
-
-  if (due.length > 0) {
-    h += due.slice(0, 3).map(function(p) {
-      if (p.id === 'dummy_potd_log') return '';
-      var cArr = cat(p.cat).slice();
-      var cColor = cArr.pop() || '#BDAFA8';
-      var cName = cArr.pop() || 'Other';
-      return '<div class="mini"><span class="dot" style="background:' + cColor + '"></span><div class="t"><b>' + esc(p.title) + '</b><span>' + esc(p.who ? 'For ' + p.who : cName) + '</span></div>' + prayBtn(p) + '</div>';
-    }).join('') + (due.length > 3 ? '<div class="mini"><button class="link" onclick="go(\'prayers\')">+ ' + (due.length - 3) + ' more needs</button></div>' : '');
-  } else {
-    h += '<p class="mu sm" style="margin-top:10px;">Want to track personal requests? Tap My list to add private needs on your heart.</p>';
-  }
-  h += '</div>';
-
-  // 5. Testimonials Card
-  var an = answered().slice(0, 3);
-  h += '<div class="card ans"><div class="hd"><h3>Testimonials</h3><button class="link" onclick="go(\'answered\')">See all ' + answered().length + '</button></div>';
-  h += an.length ? an.map(function(p) { return '<div class="mini"><span class="dot" style="background:var(--gold)"></span><div class="t"><b>' + esc(p.title) + '</b><span>Answered ' + fmtD(p.answeredOn) + '</span></div></div>'; }).join('')
-    : '<p class="mu sm">When God answers, mark the prayer answered. It will be saved here to remember His faithfulness.</p>';
-  h += '</div>';
-
+  h += '<div class="grid g2" style="margin-top:16px">';
+  h += '  <div class="card"><div class="hd"><h3>Reading Plan Progress</h3><button class="link" onclick="go(\'adminPlan\')">Full Schedule</button></div>' + renderTodayReadingQuickCard() +
+       '    <div class="prog" style="height:10px; border-radius:10px; background:var(--paper2); overflow:hidden; margin:12px 0 6px;"><i style="display:block; height:100%; width:' + progress.pct + '%; background:linear-gradient(90deg, var(--rose), var(--gold));"></i></div>' +
+       '    <div style="display:flex; justify-content:space-between;"><span class="mu sm">' + esc(progress.text) + '</span><span class="tag sage">' + progress.pct + '% Complete</span></div></div>';
+  h += '  <div class="card"><div class="streak"><div><div class="big">' + st.cur + '</div></div><div><div class="ey">Day streak</div><div class="mu sm">' + (st.today ? 'You showed up today. Well done.' : 'Spend a few minutes with Him today.') + '</div></div></div><div class="mu sm" style="margin-top:10px">Longest ' + plural(st.best, 'day') + ' · ' + plural(st.total, 'day') + ' with Him</div></div>';
   h += '</div>';
   return h;
 }
+
 
 
 function VERSES_TXT() { var v = verseOfDay(); return '“' + v[1] + '” ' + v[0] + ' (KJV)'; }
