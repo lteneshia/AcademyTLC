@@ -1,9 +1,11 @@
-/* journal-layout.css — Hadarah-Style Teal Leather Planner & Vertical Side Tabs */
+/* journal-layout.css — Stacked-Paper Heirloom Journal & Daily Sub-Pages */
 :root {
-  --desk-cream: #fbf7f0;
-  --teal-cover: #154c54;
-  --teal-cover-dark: #0e383e;
-  --page-cream: #fcf9f2;
+  --desk-cream: #f6f1e7;
+  --cover-teal: #164e57;
+  --cover-teal-deep: #0e373e;
+  --paper-cream: #fcf9f2;
+  --paper-edge: #e8decb;
+  --paper-edge-dark: #d5c7ad;
   --ink-navy: #142b44;
   --ink-teal: #0f4a53;
   --ink-gold: #c69c3a;
@@ -12,108 +14,91 @@
 body.journal-mode {
   background: var(--desk-cream);
   color: var(--ink-navy);
-  min-height: 100vh;
 }
 
-body.journal-mode.evening {
-  background: #171c22;
-}
-
-/* Hide old left sidebar so the full Hadarah-style book spread shines */
 body.journal-mode .side {
   display: none !important;
 }
 
-/* Top Planner Header Bar */
-.hadarah-topbar {
-  max-width: 1220px;
-  margin: 0 auto;
-  padding: 12px 20px 6px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
+/* Force crisp dark-navy text inside light inputs & dropdowns */
+body.journal-mode select,
+body.journal-mode input,
+body.journal-mode textarea {
+  color: var(--ink-navy) !important;
+  background-color: rgba(255, 253, 248, 0.92);
 }
 
-.hadarah-brand-title {
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 1.75rem;
-  font-weight: 700;
-  color: var(--ink-teal);
-  line-height: 1.1;
-}
-
-.hadarah-brand-sub {
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-style: italic;
-  font-size: 0.92rem;
-  color: #6b5d4d;
-}
-
-.hadarah-top-pills {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  flex-wrap: wrap;
-}
-
-.hadarah-pill {
-  padding: 6px 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(198, 156, 58, 0.55);
-  background: #fffdf8;
-  color: var(--ink-navy);
-  font-size: 0.84rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.hadarah-pill.active,
-.hadarah-pill.sticker-pill {
-  background: #c88a36;
-  border-color: #b57724;
-  color: #fffaf0;
-}
-
-/* Teal Leather Planner Cover + Creamy Book Page Insert */
+/* Teal Leather Cover + Thick Stacked Paper Pages */
 .journal-book-shell {
   position: relative;
-  max-width: 1200px;
-  margin: 6px auto 28px;
-  padding: 14px 36px 14px 14px;
-  background: linear-gradient(145deg, var(--teal-cover) 0%, var(--teal-cover-dark) 100%);
+  max-width: 1180px;
+  margin: 8px auto 32px;
+  padding: 12px 38px 18px 14px;
+  background: linear-gradient(150deg, var(--cover-teal) 0%, var(--cover-teal-deep) 100%);
   border-radius: 20px;
-  box-shadow: 0 18px 40px rgba(14, 56, 62, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  box-shadow: 0 20px 44px rgba(14, 55, 62, 0.22);
 }
 
+/* Layered Paper Stack Effect (Right & Bottom Page Thickness) */
 .journal-page-surface {
   position: relative;
-  min-height: calc(100vh - 110px);
-  border-radius: 14px;
-  padding: 26px 32px 48px;
-  background-color: var(--page-cream);
+  min-height: calc(100vh - 115px);
+  border-radius: 12px 6px 6px 12px;
+  padding: 24px 28px 48px;
+  background-color: var(--paper-cream);
   background-image: url('assets/parchment-blank.jpg');
   background-size: 100% 100%;
-  border: 1.5px solid rgba(198, 156, 58, 0.55);
-  box-shadow: inset 12px 0 22px rgba(48, 32, 18, 0.1), 0 4px 14px rgba(0, 0, 0, 0.15);
+  border: 1px solid #cbbba0;
+  box-shadow:
+    3px 0 0 var(--paper-edge),
+    4px 0 0 var(--paper-edge-dark),
+    7px 0 0 var(--paper-cream),
+    8px 0 0 var(--paper-edge-dark),
+    11px 0 0 var(--paper-edge),
+    12px 0 0 var(--paper-edge-dark),
+    0 4px 0 var(--paper-edge),
+    0 5px 0 var(--paper-edge-dark),
+    0 8px 0 var(--paper-cream),
+    0 9px 0 var(--paper-edge-dark),
+    inset 14px 0 24px rgba(48, 32, 18, 0.09);
 }
 
 .journal-page-surface.is-lined {
   background-image: url('assets/parchment-lined.jpg');
 }
 
-body.journal-mode.evening .journal-page-surface {
-  background-image: none;
-  background-color: #212832;
-  color: #f3ede2;
+/* Daily Section Sub-Page Tabs (Top of Today/Date Spread) */
+.day-subpage-bar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  border-bottom: 1.5px solid rgba(198, 156, 58, 0.45);
+  padding-bottom: 10px;
+  margin-bottom: 16px;
 }
 
-/* Hadarah-Style Vertical Cardstock Tabs Attached to Right Cover Edge */
+.day-subpage-tab {
+  padding: 7px 14px;
+  border-radius: 10px 10px 0 0;
+  border: 1px solid rgba(198, 156, 58, 0.5);
+  background: #f3ecde;
+  color: var(--ink-navy);
+  font-weight: 600;
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.day-subpage-tab.active {
+  background: var(--ink-teal);
+  border-color: var(--ink-teal);
+  color: #fffaf0;
+}
+
+/* Right-Edge Vertical Journal Index Tabs */
 .side-tabs-rail {
   position: absolute;
   right: 4px;
-  top: 22px;
+  top: 24px;
   z-index: 40;
   display: flex;
   flex-direction: column;
@@ -122,17 +107,16 @@ body.journal-mode.evening .journal-page-surface {
 
 .side-tab-item {
   writing-mode: vertical-rl;
-  text-orientation: mixed;
   width: 28px;
-  min-height: 62px;
+  min-height: 60px;
   padding: 8px 3px;
   background: #f5efe2;
-  color: #2b3a42;
+  color: var(--ink-navy);
   border: 1px solid #cbb994;
   border-left: none;
   border-radius: 0 8px 8px 0;
   font-family: 'Jost', sans-serif;
-  font-size: 0.68rem;
+  font-size: 0.67rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -140,26 +124,19 @@ body.journal-mode.evening .journal-page-surface {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.18);
-  transition: transform 0.15s ease, background 0.15s ease;
-}
-
-.side-tab-item:hover {
-  background: #fffdf8;
-  transform: translateX(2px);
+  box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.16);
 }
 
 .side-tab-item.active {
   background: #b8dce0;
-  color: #0e383e;
-  border-color: #8ab8be;
+  color: #0e373e;
   transform: translateX(3px);
 }
 
-/* Side-Mounted Scalloped Bible Tabs */
+/* Horizontal Bible Book Tabs Lined Up Vertically on Right Edge */
 .bible-reader-layout {
   display: flex;
-  gap: 12px;
+  gap: 8px;
   align-items: flex-start;
 }
 
@@ -169,50 +146,44 @@ body.journal-mode.evening .journal-page-surface {
 }
 
 .bible-side-rail {
-  width: 78px;
+  width: 96px;
   flex-shrink: 0;
+  max-height: 78vh;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  max-height: 76vh;
-  overflow-y: auto;
-  padding-right: 2px;
+  gap: 2px;
 }
 
-.bible-scallop-btn {
+.bible-horiz-tab {
   width: 100%;
-  background: transparent;
-  border: none;
-  padding: 0;
-  cursor: pointer;
-}
-
-.bible-scallop-btn img {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-.bible-fallback-tab {
-  width: 100%;
-  padding: 6px 4px;
-  border-radius: 0 10px 10px 0;
-  border: 1px solid #c69c3a;
-  background: #f7f1e3;
-  color: #142b44;
-  font-size: 0.72rem;
+  padding: 5px 8px;
+  text-align: left;
+  border: 1px solid #cbb994;
+  border-left: none;
+  border-radius: 0 8px 8px 0;
+  background: var(--tab-bg, #f5efe2);
+  color: var(--tab-fg, #142b44);
+  font-family: 'Jost', sans-serif;
+  font-size: 0.68rem;
   font-weight: 700;
-  text-align: center;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.12);
 }
 
-.bible-scallop-btn.active .bible-fallback-tab,
-.bible-scallop-btn.active img {
+.bible-horiz-tab.active {
   transform: translateX(3px);
-  filter: drop-shadow(0 2px 6px rgba(198, 156, 58, 0.7));
+  box-shadow: 2px 2px 6px rgba(198, 156, 58, 0.55);
+  outline: 1.5px solid #c69c3a;
 }
 
 @media (max-width: 768px) {
-  .journal-book-shell { padding: 8px 30px 8px 8px; border-radius: 12px; margin: 4px; }
+  .journal-book-shell { padding: 8px 30px 12px 6px; margin: 4px; border-radius: 12px; }
   .journal-page-surface { padding: 16px 14px 64px; }
-  .bible-side-rail { width: 62px; }
+  .bible-side-rail { width: 78px; }
 }
