@@ -1,4 +1,4 @@
-/* journal-layout.css — Clean Full-Height Journal & Flush Side Tabs */
+/* journal-layout.css — Balanced Book Width, Wreath Clearance & Full-Height Tabs */
 :root {
   --desk-cream: #f6f1e7;
   --cover-teal: #164e57;
@@ -30,23 +30,24 @@ body.journal-mode textarea {
   background-color: #fffdf8;
 }
 
-/* Top-Left Wreath & Floating Title Header (No Outer Container Box) */
+/* Top-Left Wreath in Its Own Clear Space */
 .hadarah-corner-wreath {
-  position: absolute;
-  top: -12px;
-  left: -12px;
-  width: 280px;
-  max-width: 38vw;
+  position: fixed;
+  top: -10px;
+  left: -10px;
+  width: 265px;
+  max-width: 24vw;
   height: auto;
   z-index: 50;
   pointer-events: none;
 }
 
+/* Header Aligned to the Journal Book */
 .hadarah-topbar {
-  width: 96vw;
-  max-width: 1460px;
-  margin: 10px auto 8px;
-  padding: 12px 24px 10px 260px;
+  width: calc(100vw - 290px);
+  max-width: 1120px;
+  margin: 12px 28px 10px auto;
+  padding: 6px 4px;
   background: transparent;
   border: none;
   box-shadow: none;
@@ -91,28 +92,28 @@ body.journal-mode textarea {
 .hadarah-pill.active { background: var(--ink-teal) !important; border-color: var(--ink-teal) !important; color: #fffaf0 !important; }
 .hadarah-pill.sticker-pill { background: linear-gradient(135deg, #d89b3c 0%, #bd7d24 100%) !important; color: #fffaf0 !important; }
 
-/* Teal Leather Cover (Zero Empty Gap Between Cream Page & Right Tabs) */
+/* Balanced Book Width Clearing the Wreath Completely */
 .journal-book-shell {
   position: relative;
-  width: 96vw;
-  max-width: 1460px;
-  margin: 0 auto 28px;
-  padding: 14px 30px 18px 14px;
+  width: calc(100vw - 290px);
+  max-width: 1120px;
+  margin: 0 28px 28px auto;
+  padding: 14px 32px 18px 14px;
   background: linear-gradient(150deg, var(--cover-teal) 0%, var(--cover-teal-deep) 100%);
   border-radius: 22px;
   box-shadow: 0 20px 44px rgba(14, 55, 62, 0.22);
 }
 
-/* Tall, Consistent Full-Length Cream Journal Page Touching the Right Tabs */
+/* Tall, Consistent Full-Length Cream Journal Page Touching Right Tabs */
 body.journal-mode #main.journal-page-surface,
 body.journal-mode main.main.journal-page-surface {
   position: relative;
   max-width: none !important;
   width: 100% !important;
   margin: 0 !important;
-  min-height: 1120px;
+  min-height: 1140px;
   border-radius: 14px 2px 2px 14px;
-  padding: 28px 34px 48px;
+  padding: 28px 32px 48px;
   background: var(--paper-cream);
   border: 1.5px solid #d8c7a3;
   box-shadow:
@@ -122,7 +123,7 @@ body.journal-mode main.main.journal-page-surface {
     inset 14px 0 24px rgba(48, 32, 18, 0.05);
 }
 
-/* Clean Stationery Cards (No 3-Dot Bubbles & Readable Text Contrast) */
+/* Stationery Cards */
 .journal-mode .card {
   position: relative;
   background: #fffdf8 !important;
@@ -132,17 +133,12 @@ body.journal-mode main.main.journal-page-surface {
 }
 
 .journal-mode .card::before,
-.journal-mode .card::after {
-  content: none !important;
-  background-image: none !important;
-}
-
+.journal-mode .card::after { content: none !important; background-image: none !important; }
 .journal-mode .card.hero .hi,
 .journal-mode .card.hero .verse { color: var(--ink-navy) !important; }
 .journal-mode .card.hero .dt,
 .journal-mode .card.hero .ref { color: var(--ink-teal) !important; }
 
-/* Lined Typable Boxes */
 .journal-mode textarea.lined {
   background-color: #fffdf8;
   background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 29px, rgba(198, 156, 58, 0.35) 30px);
@@ -157,51 +153,89 @@ body.journal-mode main.main.journal-page-surface {
 .day-subpage-tab { padding: 8px 16px; border-radius: 999px; border: 1px solid #d5bc82; background: #f5efe2; color: var(--ink-navy); font-weight: 600; font-size: 0.85rem; cursor: pointer; }
 .day-subpage-tab.active { background: var(--ink-teal); border-color: var(--ink-teal); color: #fffaf0; }
 
-/* Right-Edge Vertical Journal Index Tabs Flush Against the Cream Page */
-.side-tabs-rail { position: absolute; right: 2px; top: 22px; z-index: 40; display: flex; flex-direction: column; gap: 3px; }
-.side-tab-item { writing-mode: vertical-rl; width: 28px; min-height: 62px; padding: 8px 3px; background: #f5efe2; color: var(--ink-navy); border: 1px solid #cbb994; border-left: none; border-radius: 0 8px 8px 0; font-family: 'Jost', sans-serif; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-.side-tab-item.active { background: #b8dce0; color: #0e373e; transform: translateX(2px); }
-
-/* Clean, Unboxed Bible Tabs Fitted Within the Bible Page Height */
-.bible-reader-layout { display: flex; gap: 12px; align-items: stretch; }
-.bible-reader-main { flex: 1; min-width: 0; }
-.bible-side-rail {
-  width: 98px;
-  flex-shrink: 0;
-  max-height: 760px;
-  overflow-y: auto;
+/* Right-Edge Journal Index Tabs Spanning Full Height of the Cover */
+.side-tabs-rail {
+  position: absolute;
+  right: 2px;
+  top: 18px;
+  bottom: 20px;
+  z-index: 40;
   display: flex;
   flex-direction: column;
-  padding-left: 6px;
-  border-left: 1px solid rgba(198, 156, 58, 0.35);
+  gap: 4px;
 }
 
-.bible-book-link {
-  width: 100%;
-  padding: 5px 6px;
-  text-align: left;
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid rgba(198, 156, 58, 0.22);
-  border-radius: 0;
+.side-tab-item {
+  writing-mode: vertical-rl;
+  width: 28px;
+  flex: 1;
+  padding: 6px 3px;
+  background: #f5efe2;
   color: var(--ink-navy);
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 0.88rem;
-  font-weight: 600;
+  border: 1px solid #cbb994;
+  border-left: none;
+  border-radius: 0 8px 8px 0;
+  font-family: 'Jost', sans-serif;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  transition: color 0.15s ease, padding-left 0.15s ease;
 }
 
-.bible-book-link:hover {
-  color: var(--ink-teal);
-  padding-left: 9px;
+.side-tab-item.active { background: #b8dce0; color: #0e373e; transform: translateX(2px); }
+
+/* Real Full-Height Bible Tabs (No Scrollbar) */
+.bible-reader-layout { display: flex; gap: 0; align-items: stretch; }
+.bible-reader-main { flex: 1; min-width: 0; }
+.bible-side-rail {
+  width: 112px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  padding-left: 4px;
 }
 
-.bible-book-link.active {
-  color: var(--ink-teal);
+.bible-books-list {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2px;
+}
+
+.bible-book-tab {
+  width: 100%;
+  flex: 1;
+  padding: 3px 8px;
+  text-align: left;
+  background: var(--tab-bg, #f7f1e3);
+  color: var(--tab-fg, #142b44);
+  border: 1px solid #c69c3a;
+  border-left: none;
+  border-radius: 0 10px 10px 0;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.05;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  box-shadow: 1px 1px 3px rgba(20, 43, 68, 0.1);
+}
+
+.bible-book-tab:hover { transform: translateX(2px); }
+.bible-book-tab.active {
+  background: #d89b3c !important;
+  color: #fffaf0 !important;
+  transform: translateX(4px);
   font-weight: 800;
-  background: rgba(198, 156, 58, 0.16);
-  padding-left: 9px;
 }
 
 @media (min-width: 860px) {
@@ -209,10 +243,10 @@ body.journal-mode main.main.journal-page-surface {
   #bible_text_body p { break-inside: avoid; }
 }
 
-@media (max-width: 768px) {
-  .hadarah-corner-wreath { width: 160px; }
-  .hadarah-topbar { padding: 10px 14px 10px 145px; width: 98vw; }
-  .journal-book-shell { width: 98vw; padding: 8px 28px 12px 6px; }
-  body.journal-mode #main.journal-page-surface { min-height: 920px; padding: 18px 14px 40px; }
-  .bible-side-rail { width: 84px; max-height: 620px; }
+@media (max-width: 960px) {
+  .hadarah-corner-wreath { width: 150px; }
+  .hadarah-topbar { width: 96vw; margin: 10px auto; padding-left: 130px; }
+  .journal-book-shell { width: 96vw; margin: 0 auto 24px; padding: 8px 28px 12px 6px; }
+  body.journal-mode #main.journal-page-surface { min-height: 960px; padding: 18px 14px 40px; }
+  .bible-side-rail { width: 92px; }
 }
