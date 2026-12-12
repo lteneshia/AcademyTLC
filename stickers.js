@@ -1,4 +1,4 @@
-/* stickers.js — Section 1 of 2: Setup, Storage & Auto-Slicer */
+/* stickers.js — Part 1 of 2: Border-Safe Sheet Slicer & Transparency Cleaner */
 const STICKER_CATEGORIES = [
   { id: "faith-and-fellowship", label: "Faith & People", prefix: "people-", max: 16 },
   { id: "scripture", label: "Scripture", prefix: "scripture-", max: 12 },
@@ -51,7 +51,7 @@ function tryLoadImage(basePath) {
 }
 
 function sliceStickerImage(img) {
-  const maxDim = 680;
+  const maxDim = 760;
   const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
   const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
   const cv = document.createElement("canvas");
@@ -59,19 +59,26 @@ function sliceStickerImage(img) {
   const ctx = cv.getContext("2d");
   ctx.drawImage(img, 0, 0, w, h);
 
-  const { data } = ctx.getImageData(0, 0, w, h);
-  const bgR = data[0], bgG = data[1], bgB = data[2], bgA = data[3];
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const { data } = imgData;
   const mask = new Uint8Array(w * h);
 
-  for (let i = 0; i < w * h; i++) {
-    const p = i * 4, a = data[p + 3];
-    if (bgA < 30) { if (a > 35) mask[i] = 1; }
-    else if (a > 35 && (Math.abs(data[p] - bgR) + Math.abs(data[p + 1] - bgG) + Math.abs(data[p + 2] - bgB)) > 48) mask[i] = 1;
+  // Ignore outer 4% margin so sheet borders never merge stickers into one box
+  const padX = Math.round(w * 0.04), padY = Math.round(h * 0.04);
+
+  for (let y = padY; y < h - padY; y++) {
+    for (let x = padX; x < w - padX; x++) {
+      const i = y * w + x, p = i * 4;
+      const r = data[p], g = data[p + 1], b = data[p + 2], a = data[p + 3];
+      const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+      const isNeutralGray = (maxC - minC) < 16 && maxC > 135 && maxC < 245;
+      if (a > 40 && !isNeutralGray) mask[i] = 1;
+    }
   }
 
   const visited = new Uint8Array(w * h), boxes = [];
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
+  for (let y = padY; y < h - padY; y++) {
+    for (let x = padX; x < w - padX; x++) {
       const idx = y * w + x;
       if (!mask[idx] || visited[idx]) continue;
       let minX = x, maxX = x, minY = y, maxY = y, count = 0;
@@ -82,28 +89,32 @@ function sliceStickerImage(img) {
         count++;
         if (cx < minX) minX = cx; if (cx > maxX) maxX = cx;
         if (cy < minY) minY = cy; if (cy > maxY) maxY = cy;
-        for (let dy = -2; dy <= 2; dy++) {
-          for (let dx = -2; dx <= 2; dx++) {
+        for (let dy = -3; dy <= 3; dy++) {
+          for (let dx = -3; dx <= 3; dx++) {
             const nx = cx + dx, ny = cy + dy;
-            if (nx >= 0 && nx < w && ny >= 0 && ny < h) {
+            if (nx >= padX && nx < w - padX && ny >= padY && ny < h - padY) {
               const ni = ny * w + nx;
               if (mask[ni] && !visited[ni]) { visited[ni] = 1; stack.push(ni); }
             }
           }
         }
       }
-      if (count > (w * h) * 0.004 && (maxX - minX) > 18 && (maxY - minY) > 18) boxes.push({ minX, minY, maxX, maxY });
+      const bw = maxX - minX, bh = maxY - minY;
+      // Ignore giant outer-frame boxes (>75% of sheet) and tiny dust specs
+      if (count > 90 && bw > 20 && bh > 20 && bw < w * 0.75 && bh < h * 0.75) {
+        boxes.push({ minX, minY, maxX, maxY });
+      }
     }
   }
 
   if (boxes.length <= 1) return [img.src];
-  boxes.sort((a, b) => Math.abs(a.minY - b.minY) > 28 ? a.minY - b.minY : a.minX - b.minX);
+  boxes.sort((a, b) => Math.abs(a.minY - b.minY) > 30 ? a.minY - b.minY : a.minX - b.minX);
 
   return boxes.map((b) => {
-    const sx = Math.max(0, Math.round(b.minX / scale) - 6);
-    const sy = Math.max(0, Math.round(b.minY / scale) - 6);
-    const sw = Math.min(img.width - sx, Math.round((b.maxX - b.minX) / scale) + 12);
-    const sh = Math.min(img.height - sy, Math.round((b.maxY - b.minY) / scale) + 12);
+    const sx = Math.max(0, Math.round(b.minX / scale) - 8);
+    const sy = Math.max(0, Math.round(b.minY / scale) - 8);
+    const sw = Math.min(img.width - sx, Math.round((b.maxX - b.minX) / scale) + 16);
+    const sh = Math.min(img.height - sy, Math.round((b.maxY - b.minY) / scale) + 16);
     const out = document.createElement("canvas");
     out.width = sw; out.height = sh;
     out.getContext("2d").drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
@@ -111,6 +122,7 @@ function sliceStickerImage(img) {
   });
 }
 
+/* stickers.js — Part 2 of 2: Category Loader, Placement Layer & Drawer */
 async function getCategoryStickers(cat) {
   if (SLICED_CACHE[cat.id]) return SLICED_CACHE[cat.id];
   const results = [];
@@ -121,7 +133,7 @@ async function getCategoryStickers(cat) {
   SLICED_CACHE[cat.id] = results;
   return results;
 }
-/* stickers.js — Section 2 of 2: Placed Stickers & Drawer UI */
+
 function renderPlacedStickers() {
   const main = document.getElementById("main");
   if (!main) return;
@@ -142,7 +154,7 @@ function renderPlacedStickers() {
     const wrap = document.createElement("div");
     wrap.className = "placed-sticker";
     wrap.style.cssText = `position:absolute;left:${st.x}%;top:${st.y}px;width:${st.w}px;transform:translate(-50%,-50%) rotate(${st.rot || 0}deg);pointer-events:auto;cursor:grab;user-select:none;touch-action:none;${isSel ? "outline:1.5px dashed #c69c3a;border-radius:8px;" : ""}`;
-    wrap.innerHTML = `<img src="${st.src}" alt="" draggable="false" style="width:100%;height:auto;display:block;pointer-events:none;">` +
+    wrap.innerHTML = `<img src="${st.src}" alt="" draggable="false" style="width:100%;height:auto;display:block;pointer-events:none;mix-blend-mode:multiply;">` +
       (isSel ? `<div style="position:absolute;top:-30px;left:50%;transform:translateX(-50%);display:flex;gap:4px;background:#142b44;padding:3px 6px;border-radius:999px;">
         <button type="button" data-act="smaller" style="color:#fff;background:none;border:none;cursor:pointer;">−</button>
         <button type="button" data-act="bigger" style="color:#fff;background:none;border:none;cursor:pointer;">+</button>
@@ -195,7 +207,7 @@ async function openStickerDrawer() {
 
   const urls = await getCategoryStickers(cat);
   const grid = drawer.querySelector("#stickerDrawerGrid");
-  grid.innerHTML = urls.map(src => `<button type="button" style="background:rgba(255,255,255,.78);border:1px solid rgba(198,156,58,.4);border-radius:12px;padding:6px;cursor:pointer;"><img src="${src}" style="width:100%;height:64px;object-fit:contain;display:block;"></button>`).join("") || `<p class="mu sm">No stickers found in ${cat.label}.</p>`;
+  grid.innerHTML = urls.map(src => `<button type="button" style="background:rgba(255,255,255,.78);border:1px solid rgba(198,156,58,.4);border-radius:12px;padding:6px;cursor:pointer;"><img src="${src}" style="width:100%;height:64px;object-fit:contain;display:block;mix-blend-mode:multiply;"></button>`).join("") || `<p class="mu sm">No stickers found in ${cat.label}.</p>`;
   grid.querySelectorAll("button").forEach((btn, idx) => {
     btn.onclick = () => {
       const list = loadPageStickers(), uid = "st_" + Date.now();
