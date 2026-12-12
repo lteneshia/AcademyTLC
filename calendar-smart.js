@@ -217,7 +217,7 @@ window.vCalendar = function() {
   if (apptList.length) {
     apptList.forEach(function(ap, idx) {
       var stInfo = ap.icon ? { icon: ap.icon, color: ap.color || '' } : detectCalBannerStyle(ap.desc, 'appt');
-      var mapUrl = ap.location ? 'https://google.com' + encodeURIComponent(ap.location) : '';
+      var mapUrl = buildGoogleMapUrl(ap.location);
       var mapHtml = mapUrl ? ' <a class="cal-map-link" href="' + mapUrl + '" target="_blank" rel="noopener">📍 Map</a>' : '';
       var trvHtml = ap.travel ? ' • ⏱️ ' + esc(ap.travel) : '';
       h += '<div class="cal-banner ' + stInfo.color + '">';
@@ -240,3 +240,4 @@ window.vCalendar = function() {
   h += '</div>';
   return h;
 };
+
