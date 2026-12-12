@@ -501,3 +501,55 @@ body.journal-mode #main.journal-page-surface::after {
   box-shadow: 0 3px 12px rgba(139, 115, 75, 0.06) !important;
   border: 1px solid rgba(197, 155, 72, 0.35) !important;
 }
+/* Smooth, Restful Warm Linen & Wood-Toned Desk Background */
+html,
+body.journal-mode {
+  background-color: #dfd3c0 !important;
+  background-image:
+    radial-gradient(ellipse at 50% 35%, rgba(255, 252, 246, 0.45) 0%, rgba(188, 170, 145, 0.35) 100%),
+    repeating-linear-gradient(
+      90deg,
+      rgba(155, 136, 110, 0.035) 0px,
+      rgba(155, 136, 110, 0.035) 1px,
+      transparent 1px,
+      transparent 6px
+    ) !important;
+}
+
+/* Fix Top Title Clipping & Give Header Breathing Room */
+.hadarah-topbar {
+  margin-top: 18px !important;
+  padding-top: 4px !important;
+}
+
+/* Soften Inner Mat So It Blends Smoothly With the Ivory Sheet */
+body.journal-mode #main.journal-page-surface,
+body.journal-mode main.main.journal-page-surface {
+  background-color: #f6efe3 !important;
+  background-image: none !important;
+  padding: 20px 22px 30px !important;
+}
+
+/* Harmonize Prompt Boxes (Replace Clashing Blue-Grey With Soft Warm Cream/Gold) */
+.journal-mode .prompt {
+  background: #f9f3e7 !important;
+  border: 1px solid rgba(197, 155, 72, 0.45) !important;
+  border-left: 3.5px solid #c59b48 !important;
+  color: #1d3540 !important;
+}
+
+.journal-mode .prompt small {
+  color: #8c6623 !important;
+}
+
+/* Soften Tab & Pill Borders for Smooth Eye Comfort */
+.hadarah-pill,
+.day-subpage-tab {
+  border-color: rgba(197, 155, 72, 0.48) !important;
+  box-shadow: 0 2px 6px rgba(110, 92, 68, 0.06) !important;
+}
+
+/* Hide Floating '+' FAB Globally in Journal Mode */
+body.journal-mode #fabw {
+  display: none !important;
+}
