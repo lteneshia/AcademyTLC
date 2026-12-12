@@ -114,3 +114,56 @@ window.vJournal = function() {
     };
   }
 })();
+window.vIndex = function() {
+  var h = ph('Master Index', 'Academy T.L.C.', 'Tap any section below to step directly into your study and planner pages.');
+  h += '<div class="grid g2" style="gap:16px;margin-top:10px;">';
+
+  var sections = [
+    {
+      title: 'I. Daily Devotional & Word',
+      links: [
+        ['today', '☀️ Today’s Devotional & 24-Hr Schedule'],
+        ['bible', '📖 Holy Bible Reader (KJV & BSB)'],
+        ['adminPlan', '📋 Group Bible Reading Plan'],
+        ['scripture', '⭐ Saved Scriptures & Memory Deck']
+      ]
+    },
+    {
+      title: 'II. Prayer & Spiritual Growth',
+      links: [
+        ['prayers', '🙏 My Personal Prayer List'],
+        ['prayerWall', '🕊️ Community Prayer Wall'],
+        ['answered', '✨ Answered Prayers & Testimonials'],
+        ['journal', '✍️ Personal Journal (ACTS, SOAP & Prompts)']
+      ]
+    },
+    {
+      title: 'III. Reflection & Schedule',
+      links: [
+        ['calendar', '📅 Monthly Calendar & Smart Events'],
+        ['gratitude', '🌸 31-Day Gratitude Matrix'],
+        ['reflect', '🌙 Monthly Reflection Keepsake'],
+        ['game', '🎲 Bible Trivia, Crossword & Games']
+      ]
+    },
+    {
+      title: 'IV. Planner & Home (Coming Next)',
+      links: [
+        ['today', '⏰ Top 3 Priorities & Habit Tracker'],
+        ['settings', '⚙️ Settings, Theme & Backup']
+      ]
+    }
+  ];
+
+  sections.forEach(function(sec) {
+    h += '<div class="card" style="padding:18px 20px;">';
+    h += '  <h3 style="color:#0f4a53;border-bottom:1px solid rgba(197,155,72,0.35);padding-bottom:8px;margin-bottom:10px;">' + esc(sec.title) + '</h3>';
+    sec.links.forEach(function(item) {
+      h += '<div style="padding:7px 4px;border-bottom:1px dashed rgba(197,155,72,0.3);"><button type="button" class="link" style="color:#142b44;font-weight:500;text-align:left;" onclick="go(\'' + item[0] + '\')">' + esc(item[1]) + ' &rarr;</button></div>';
+    });
+    h += '</div>';
+  });
+
+  h += '</div>';
+  return h;
+};
