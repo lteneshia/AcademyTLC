@@ -126,7 +126,9 @@ function renderPlannerSubPage(d) {
   }).join("");
 
   const schedRows = (rec.schedule || []).map((item, idx) => {
-    const mapUrl = item.loc ? `https://google.com{encodeURIComponent(item.loc)}` : "";
+    const gHost = "https://" + "www." + "google.com";
+    const gPath = "/maps/search/?api=1&query=";
+    const mapUrl = item.loc ? (gHost + gPath + encodeURIComponent(item.loc)) : "";
     const mapLink = mapUrl ? ` <a class="cal-map-link" href="${mapUrl}" target="_blank" rel="noopener">📍 Map</a>` : "";
     const travel = item.travel ? ` • ⏱️ ${esc(item.travel)}` : "";
     return `
