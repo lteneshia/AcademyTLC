@@ -250,3 +250,36 @@ body.journal-mode main.main.journal-page-surface {
   body.journal-mode #main.journal-page-surface { min-height: 960px; padding: 18px 14px 40px; }
   .bible-side-rail { width: 92px; }
 }
+/* === PROPORTION & BIBLE TAB HEIGHT ADJUSTMENT === */
+.hadarah-corner-wreath {
+  width: 315px !important;
+  max-width: 28vw !important;
+  top: -14px !important;
+  left: -14px !important;
+}
+
+.hadarah-topbar,
+.journal-book-shell {
+  width: calc(100vw - 230px) !important;
+  max-width: 1260px !important;
+  margin-left: auto !important;
+  margin-right: 26px !important;
+}
+
+.bible-books-list {
+  justify-content: flex-start !important;
+  gap: 2px !important;
+}
+
+.bible-book-tab {
+  flex: none !important;
+  height: 22px !important;
+  padding: 0 8px !important;
+  font-size: 0.72rem !important;
+}
+
+@media (max-width: 960px) {
+  .hadarah-corner-wreath { width: 155px !important; }
+  .hadarah-topbar { width: 96vw !important; margin: 10px auto !important; padding-left: 130px !important; }
+  .journal-book-shell { width: 96vw !important; margin: 0 auto 24px !important; }
+}
