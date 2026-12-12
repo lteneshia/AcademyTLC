@@ -19,6 +19,7 @@ window.saveInlineJournalSheet = function(methodKey) {
   put('entries', rec, true);
   setPill('Saved');
 };
+
 window.stepJournalDate = function(delta) {
   var cur = (typeof getActiveSpreadDate === 'function') ? getActiveSpreadDate() : today();
   UI.activeDate = (typeof addDays === 'function') ? addDays(cur, delta) : cur;
@@ -32,6 +33,7 @@ window.vJournal = function() {
   var d = (typeof getActiveSpreadDate === 'function') ? getActiveSpreadDate() : today();
   var todayRec = entries().filter(function(e) { return e.date === d && e.type === UI.jMode; })[0] || {};
   var dateLabel = fmtD(d, true);
+  var isToday = (d === today());
 
   var h = ph('Personal Journal', 'My Daily', 'Write on today’s lined stationery page—your reflections save automatically.');
 
@@ -42,8 +44,11 @@ window.vJournal = function() {
       return '<button type="button" class="journal-method-pill ' + (UI.jMode === t[0] ? 'active' : '') + '" onclick="UI.jMode=\'' + t[0] + '\';render()">' + t[1] + '</button>';
     }).join('') + '</div>';
   h += '  <div style="display:flex;gap:6px;align-items:center;margin-bottom:18px;">';
-  h += '    <button type="button" class="btn sm" onclick="stepSpreadDate(-1)">‹ Prev Day</button>';
-  h += '    <button type="button" class="btn sm" onclick="stepSpreadDate(1)">Next Day ›</button>';
+  h += '    <button type="button" class="btn sm" onclick="stepJournalDate(-1)">‹ Prev Day</button>';
+  if (!isToday) {
+    h += '  <button type="button" class="btn sm" style="border-color:#c59b48;" onclick="UI.activeDate=today();render()">Today</button>';
+  }
+  h += '    <button type="button" class="btn sm" onclick="stepJournalDate(1)">Next Day ›</button>';
   h += '  </div>';
   h += '</div>';
 
