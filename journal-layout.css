@@ -421,3 +421,27 @@ body.journal-mode #main.is-lined ~ #fabw { display: none !important; }
   body.journal-mode #main.journal-page-surface::after { width: 145px; height: 145px; }
   .journal-sheet-card { padding: 18px 16px; }
 }
+/* Warm Creamy Parchment Background (Replaces Cool Grey-Blue Wash) */
+html,
+body.journal-mode {
+  background-color: #efe5d5 !important;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(197, 155, 72, 0.14), transparent 44%),
+    radial-gradient(circle at 88% 88%, rgba(201, 110, 61, 0.10), transparent 46%),
+    linear-gradient(180deg, #f3eadb 0%, #e9decb 100%) !important;
+}
+
+body.journal-mode::before {
+  display: none !important;
+}
+
+body.journal-mode .shell,
+body.journal-mode #main.journal-page-surface,
+body.journal-mode main.main.journal-page-surface {
+  background-color: #faf5ec !important;
+  background-image: radial-gradient(circle at 18% 15%, rgba(197, 155, 72, 0.08), transparent 55%) !important;
+}
+
+body.journal-mode .shell {
+  background: transparent !important;
+}
