@@ -29,14 +29,18 @@ window.searchCalPlaces = function(query, boxId, inputId) {
   const targetInputId = inputId || 'appt_loc';
   const box = document.getElementById(targetBoxId);
   if (!box) return;
-  if (query.trim().length < 3) {
+  const trimmed = query.trim();
+  if (trimmed.length < 3) {
     box.style.display = 'none';
     return;
   }
+  const typedNumMatch = trimmed.match(/^(\d+[A-Za-z\-]*)\s+/);
+  const typedHouseNum = typedNumMatch ? typedNumMatch[1] : '';
+
   _calLocTimer = setTimeout(async () => {
     try {
       const host = 'https://' + 'photon.' + 'komoot.io';
-      const path = '/api/?limit=5&q=' + encodeURIComponent(query);
+      const path = '/api/?limit=5&q=' + encodeURIComponent(trimmed);
       const res = await fetch(host + path);
       const data = await res.json();
       if (!data.features || !data.features.length) {
@@ -45,8 +49,10 @@ window.searchCalPlaces = function(query, boxId, inputId) {
       }
       box.innerHTML = data.features.map(f => {
         const p = f.properties;
-        const street = [p.housenumber, p.street].filter(Boolean).join(' ');
-        const label = [p.name, street, p.city, p.state].filter(Boolean).join(', ');
+        const houseNum = p.housenumber || (p.street ? typedHouseNum : '');
+        const street = [houseNum, p.street].filter(Boolean).join(' ');
+        const parts = [p.name, street, p.city, p.state, p.postcode].filter(Boolean);
+        const label = parts.filter((v, idx) => parts.indexOf(v) === idx).join(', ');
         const safe = label.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
         return `<div class="cal-loc-item" onclick="pickCalPlace('${safe}','${targetInputId}','${targetBoxId}')">📍 ${label}</div>`;
       }).join('');
@@ -56,6 +62,7 @@ window.searchCalPlaces = function(query, boxId, inputId) {
     }
   }, 350);
 };
+
 
 window.pickCalPlace = function(val, inputId, boxId) {
   const inp = document.getElementById(inputId || 'appt_loc');
