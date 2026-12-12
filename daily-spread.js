@@ -125,11 +125,10 @@ function renderPlannerSubPage(d) {
     return `<button type="button" onclick="setSpreadWater('${d}',${i + 1})" title="${i + 1} cup(s)" style="width:30px;height:34px;border-radius:6px 6px 10px 10px;border:1.5px solid #1b6b78;background:${filled ? "#1b6b78" : "#fffdf8"};color:${filled ? "#fff" : "#1b6b78"};font-size:0.75rem;font-weight:700;cursor:pointer;">💧</button>`;
   }).join("");
 
-  const schedRows = (rec.schedule || []).map((item, idx) => {
+    const schedRows = (rec.schedule || []).map((item, idx) => {
     const gHost = "https://" + "www." + "google.com";
-    const gPath = "/maps/search/?api=1&query=";
-    const mapUrl = item.loc ? (gHost + gPath + encodeURIComponent(item.loc)) : "";
-    const mapLink = mapUrl ? ` <a class="cal-map-link" href="${mapUrl}" target="_blank" rel="noopener">📍 Map</a>` : "";
+    const gPath = "/maps/search/?api=1&query=" + encodeURIComponent(item.loc || "");
+    const mapLink = item.loc ? ` <a class="cal-map-link" href="${gHost + gPath}" target="_blank" rel="noopener">📍 Map</a>` : "";
     const travel = item.travel ? ` • ⏱️ ${esc(item.travel)}` : "";
     return `
       <div class="cal-banner ${item.color || ""}">
@@ -141,6 +140,7 @@ function renderPlannerSubPage(d) {
       </div>
     `;
   }).join("") || `<p class="mu sm">No timed events added yet for this date.</p>`;
+
 
   return `
     <div class="grid g2" style="gap:16px;">
