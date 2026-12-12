@@ -1,4 +1,4 @@
-/* calendar-smart.js — Smart Banners, Location Autocomplete, Maps & Collapsible Streaks */
+/* calendar-smart.js — Smart Banners, Dual-API Location Autocomplete, Maps & 24-Hr Sync */
 var _calLocTimer = null;
 
 function detectCalBannerStyle(title, category) {
@@ -16,39 +16,67 @@ function detectCalBannerStyle(title, category) {
   return { icon: '🌿', color: '' };
 }
 
-function searchCalPlaces(query) {
-  clearTimeout(_calLocTimer);
-  var box = document.getElementById('calLocDropdown');
-  if (!box) return;
-  if (!query || query.trim().length < 3) {
-    box.style.display = 'none';
-    return;
-  }
-  _calLocTimer = setTimeout(function() {
-    var url = 'https://komoot.io' + encodeURIComponent(query.trim());
-    fetch(url).then(function(r) { return r.json(); }).then(function(data) {
-      if (!data.features || !data.features.length) { box.style.display = 'none'; return; }
-      box.innerHTML = data.features.map(function(f) {
-        var p = f.properties || {};
-        var label = [p.name, p.street, p.city, p.state].filter(Boolean).join(', ');
-        return '<div class="cal-loc-item" onclick="pickCalPlace(\'' + esc(label).replace(/'/g, "\\'") + '\')">📍 ' + esc(label) + '</div>';
-      }).join('');
-      box.style.display = 'block';
-    }).catch(function() { box.style.display = 'none'; });
-  }, 320);
+function buildGoogleMapUrl(loc) {
+  return loc ? 'https://google.com' + encodeURIComponent(loc) : '';
 }
 
-function pickCalPlace(val) {
-  var inp = document.getElementById('appt_loc');
-  var box = document.getElementById('calLocDropdown');
+function renderLocDropdownItems(box, labels, rawQuery) {
+  var items = labels.map(function(lbl) {
+    return '<div class="cal-loc-item" onclick="pickCalPlace(\'' + esc(lbl).replace(/'/g, "\\'") + '\')">📍 ' + esc(lbl) + '</div>';
+  });
+  items.push('<div class="cal-loc-item" style="font-style:italic;color:var(--rose-d);" onclick="pickCalPlace(\'' + esc(rawQuery).replace(/'/g, "\\'") + '\')">✓ Use “' + esc(rawQuery) + '”</div>');
+  box.innerHTML = items.join('');
+  box.style.display = 'block';
+}
+
+window.searchCalPlaces = function(query, boxId, inputId) {
+  clearTimeout(_calLocTimer);
+  var box = document.getElementById(boxId || 'calLocDropdown');
+  window._activeLocInput = inputId || 'appt_loc';
+  window._activeLocBox = boxId || 'calLocDropdown';
+  if (!box) return;
+  var q = String(query || '').trim();
+  if (q.length < 3) { box.style.display = 'none'; return; }
+
+  _calLocTimer = setTimeout(function() {
+    var nomUrl = 'https://openstreetmap.org' + encodeURIComponent(q);
+    fetch(nomUrl, { headers: { 'Accept': 'application/json' } })
+      .then(function(r) { return r.json(); })
+      .then(function(rows) {
+        if (Array.isArray(rows) && rows.length) {
+          var labels = rows.map(function(r) {
+            var parts = String(r.display_name || '').split(',').map(function(s) { return s.trim(); });
+            return parts.slice(0, 4).join(', ');
+          }).filter(Boolean);
+          renderLocDropdownItems(box, labels, q);
+          return;
+        }
+        return fetch('https://komoot.io' + encodeURIComponent(q))
+          .then(function(r2) { return r2.json(); })
+          .then(function(data) {
+            var labels2 = (data.features || []).map(function(f) {
+              var p = f.properties || {};
+              return [p.name, p.street, p.city, p.state].filter(Boolean).join(', ');
+            }).filter(Boolean);
+            renderLocDropdownItems(box, labels2, q);
+          });
+      })
+      .catch(function() { renderLocDropdownItems(box, [], q); });
+  }, 300);
+};
+
+window.pickCalPlace = function(val) {
+  var inp = document.getElementById(window._activeLocInput || 'appt_loc');
+  var box = document.getElementById(window._activeLocBox || 'calLocDropdown');
   if (inp) inp.value = val;
   if (box) box.style.display = 'none';
-}
+};
 
-function toggleCalStreakDrawer() {
+window.toggleCalStreakDrawer = function() {
   UI.calStreaksOpen = !UI.calStreaksOpen;
   render();
-}
+};
+
 window.toggleCalApptForm = function(e) {
   if (e && e.stopPropagation) e.stopPropagation();
   UI.calApptFormOpen = !UI.calApptFormOpen;
@@ -60,6 +88,27 @@ window.selectCalendarDate = function(dateStr) {
   render();
 };
 
+function syncApptTo24HrSpread_(dateKey, item) {
+  if (typeof getSpreadRecord !== 'function' || typeof saveSpreadRecord !== 'function') return;
+  var rec = getSpreadRecord(dateKey);
+  rec.schedule = rec.schedule || [];
+  var exists = rec.schedule.some(function(s) {
+    return s.time === item.time && s.title === item.desc && (s.loc || '') === (item.location || '');
+  });
+  if (!exists) {
+    rec.schedule.push({
+      time: item.time,
+      title: item.desc,
+      loc: item.location || '',
+      travel: item.travel || '',
+      icon: item.icon || '🌿',
+      color: item.color || ''
+    });
+    rec.schedule.sort(function(a, b) { return a.time.localeCompare(b.time); });
+    saveSpreadRecord(dateKey, rec);
+  }
+}
+
 window.addSmartCalendarAppointment = function(dateKey) {
   var timeVal = val('appt_time') || '09:00';
   var catVal = val('appt_cat') || 'appt';
@@ -69,54 +118,27 @@ window.addSmartCalendarAppointment = function(dateKey) {
 
   if (!titleVal) { toast('Please enter an appointment or event title.'); return; }
   var style = detectCalBannerStyle(titleVal, catVal);
-
-  S.calAppts = S.calAppts || {};
-  S.calAppts[dateKey] = S.calAppts[dateKey] || [];
-  S.calAppts[dateKey].push({
+  var entry = {
     time: timeVal,
     desc: titleVal,
     location: locVal,
     travel: travelVal,
     icon: style.icon,
     color: style.color
-  });
+  };
+
+  S.calAppts = S.calAppts || {};
+  S.calAppts[dateKey] = S.calAppts[dateKey] || [];
+  S.calAppts[dateKey].push(entry);
   S.calAppts[dateKey].sort(function(a, b) { return a.time.localeCompare(b.time); });
 
   put('settings', { id: 'calApptsState', data: S.calAppts }, true);
+  syncApptTo24HrSpread_(dateKey, entry);
   UI.calApptFormOpen = false;
   render();
-  toast('Scheduled with smart banner!');
+  toast('Added to Calendar & 24-Hr Schedule!');
 };
 
-function renderCalAssignedReadings_(dateStr) {
-  var rows = window._rawAdminPlan || [];
-  var r1 = '', r2 = '', found = false;
-  for (var i = 1; i < rows.length; i++) {
-    var row = rows[i];
-    if (row && String(row[0] || '').trim() === dateStr) {
-      found = true;
-      r1 = String(row[1] || '').trim();
-      r2 = String(row[2] || '').trim();
-      break;
-    }
-  }
-  var out = '<div style="background:rgba(220,233,230,0.45);border:1px solid rgba(27,107,120,0.25);border-radius:12px;padding:10px 12px;margin-bottom:12px;">';
-  out += '<div class="ey" style="font-size:10.5px;margin-bottom:4px;color:var(--rose-d);">📖 Assigned Readings</div>';
-  if (!found || (!r1 && !r2)) {
-    out += '<div class="mu sm" style="font-style:italic;">No reading scheduled for this date.</div></div>';
-    return out;
-  }
-  var formatLink = function(label, ref) {
-    if (!ref) return '';
-    var isRest = (ref === 'Rest Day' || ref === 'None Assigned');
-    var valHtml = isRest
-      ? '<span class="mu sm">' + esc(ref) + '</span>'
-      : '<span style="color:var(--rose);text-decoration:underline;font-weight:600;cursor:pointer;" onclick="routeToBiblePassage(\'' + esc(ref).replace(/'/g, "\\'") + '\')">' + esc(ref) + '</span>';
-    return '<div style="font-size:13.5px;margin-top:3px;"><b>' + label + ':</b> ' + valHtml + '</div>';
-  };
-  out += formatLink('Reading 1', r1) + formatLink('Reading 2', r2) + '</div>';
-  return out;
-}
 window.vCalendar = function() {
   var st = streaks(), m = UI.month || today().slice(0, 7), first = pd(m + '-01'), y = first.getFullYear(), mo = first.getMonth();
   var nDays = new Date(y, mo + 1, 0).getDate(), pad = first.getDay();
