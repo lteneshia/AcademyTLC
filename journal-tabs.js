@@ -59,6 +59,7 @@ function renderSideIndexTabs() {
 
   const currentView = (typeof UI !== "undefined" && UI.view) ? UI.view : "today";
   const quickPills = [
+    { view: "index", label: "Index" }
     { view: "today", label: "Today" },
     { view: "journal", label: "Journal" },
     { view: "prayers", label: "Prayers" },
