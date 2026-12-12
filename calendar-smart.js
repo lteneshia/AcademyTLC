@@ -138,6 +138,35 @@ window.addSmartCalendarAppointment = function(dateKey) {
   render();
   toast('Added to Calendar & 24-Hr Schedule!');
 };
+function renderCalAssignedReadings_(dateStr) {
+  var rows = window._rawAdminPlan || [];
+  var r1 = '', r2 = '', found = false;
+  for (var i = 1; i < rows.length; i++) {
+    var row = rows[i];
+    if (row && String(row[0] || '').trim() === dateStr) {
+      found = true;
+      r1 = String(row[1] || '').trim();
+      r2 = String(row[2] || '').trim();
+      break;
+    }
+  }
+  var out = '<div style="background:rgba(220,233,230,0.45);border:1px solid rgba(27,107,120,0.25);border-radius:12px;padding:10px 12px;margin-bottom:12px;">';
+  out += '<div class="ey" style="font-size:10.5px;margin-bottom:4px;color:var(--rose-d);">📖 Assigned Readings</div>';
+  if (!found || (!r1 && !r2)) {
+    out += '<div class="mu sm" style="font-style:italic;">No reading scheduled for this date.</div></div>';
+    return out;
+  }
+  var formatLink = function(label, ref) {
+    if (!ref) return '';
+    var isRest = (ref === 'Rest Day' || ref === 'None Assigned');
+    var valHtml = isRest
+      ? '<span class="mu sm">' + esc(ref) + '</span>'
+      : '<span style="color:var(--rose);text-decoration:underline;font-weight:600;cursor:pointer;" onclick="routeToBiblePassage(\'' + esc(ref).replace(/'/g, "\\'") + '\')">' + esc(ref) + '</span>';
+    return '<div style="font-size:13.5px;margin-top:3px;"><b>' + label + ':</b> ' + valHtml + '</div>';
+  };
+  out += formatLink('Reading 1', r1) + formatLink('Reading 2', r2) + '</div>';
+  return out;
+}
 
 window.vCalendar = function() {
   var st = streaks(), m = UI.month || today().slice(0, 7), first = pd(m + '-01'), y = first.getFullYear(), mo = first.getMonth();
@@ -202,6 +231,23 @@ window.vCalendar = function() {
   h += '    </div>';
 
   h += renderCalAssignedReadings_(sDate);
+  window.deleteCalendarAppointment = function(dateKey, index) {
+  if (!S.calAppts || !S.calAppts[dateKey]) return;
+  var removed = S.calAppts[dateKey][index];
+  S.calAppts[dateKey].splice(index, 1);
+  put('settings', { id: 'calApptsState', data: S.calAppts }, true);
+
+  if (removed && typeof getSpreadRecord === 'function' && typeof saveSpreadRecord === 'function') {
+    var rec = getSpreadRecord(dateKey);
+    rec.schedule = (rec.schedule || []).filter(function(s) {
+      return !(s.time === removed.time && s.title === removed.desc);
+    });
+    saveSpreadRecord(dateKey, rec);
+  }
+  render();
+  toast('Appointment removed from Calendar & 24-Hr Schedule.');
+};
+
 
   if (UI.calApptFormOpen) {
     h += '  <div class="cal-smart-form" style="background:rgba(245,239,226,0.65);padding:12px;border-radius:14px;border:1px solid rgba(198,156,58,0.4);">';
