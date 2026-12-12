@@ -1,11 +1,11 @@
-/* journal-layout.css — Stacked-Paper Heirloom Journal & Daily Sub-Pages */
+/* journal-layout.css — Clean Hadarah-Style Cream Pages & Watercolor Florals */
 :root {
   --desk-cream: #f6f1e7;
   --cover-teal: #164e57;
   --cover-teal-deep: #0e373e;
-  --paper-cream: #fcf9f2;
-  --paper-edge: #e8decb;
-  --paper-edge-dark: #d5c7ad;
+  --paper-cream: #fdfaf3;
+  --paper-edge: #ebe2d0;
+  --paper-edge-dark: #d4c6ab;
   --ink-navy: #142b44;
   --ink-teal: #0f4a53;
   --ink-gold: #c69c3a;
@@ -20,15 +20,14 @@ body.journal-mode .side {
   display: none !important;
 }
 
-/* Force crisp dark-navy text inside light inputs & dropdowns */
 body.journal-mode select,
 body.journal-mode input,
 body.journal-mode textarea {
   color: var(--ink-navy) !important;
-  background-color: rgba(255, 253, 248, 0.92);
+  background-color: #fffdf8;
 }
 
-/* Teal Leather Cover + Thick Stacked Paper Pages */
+/* Teal Leather Cover + Stacked Cream Paper Pages */
 .journal-book-shell {
   position: relative;
   max-width: 1180px;
@@ -36,19 +35,17 @@ body.journal-mode textarea {
   padding: 12px 38px 18px 14px;
   background: linear-gradient(150deg, var(--cover-teal) 0%, var(--cover-teal-deep) 100%);
   border-radius: 20px;
-  box-shadow: 0 20px 44px rgba(14, 55, 62, 0.22);
+  box-shadow: 0 20px 44px rgba(14, 55, 62, 0.2);
 }
 
-/* Layered Paper Stack Effect (Right & Bottom Page Thickness) */
+/* Clean Cream Insert (No Full-Page Background Image) */
 .journal-page-surface {
   position: relative;
   min-height: calc(100vh - 115px);
   border-radius: 12px 6px 6px 12px;
-  padding: 24px 28px 48px;
-  background-color: var(--paper-cream);
-  background-image: url('assets/parchment-blank.jpg');
-  background-size: 100% 100%;
-  border: 1px solid #cbbba0;
+  padding: 26px 30px 48px;
+  background: var(--paper-cream);
+  border: 1.5px solid rgba(198, 156, 58, 0.55);
   box-shadow:
     3px 0 0 var(--paper-edge),
     4px 0 0 var(--paper-edge-dark),
@@ -60,14 +57,40 @@ body.journal-mode textarea {
     0 5px 0 var(--paper-edge-dark),
     0 8px 0 var(--paper-cream),
     0 9px 0 var(--paper-edge-dark),
-    inset 14px 0 24px rgba(48, 32, 18, 0.09);
+    inset 12px 0 20px rgba(48, 32, 18, 0.06);
 }
 
+/* Lined writing pages use clean ruled lines instead of an image */
 .journal-page-surface.is-lined {
-  background-image: url('assets/parchment-lined.jpg');
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 31px,
+    rgba(198, 156, 58, 0.28) 32px
+  );
 }
 
-/* Daily Section Sub-Page Tabs (Top of Today/Date Spread) */
+/* Top-Left Watercolor Corner Floral Accent */
+.journal-page-surface::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 210px;
+  height: 210px;
+  background: url('assets/corner-floral.png') no-repeat top left / contain;
+  mix-blend-mode: multiply;
+  opacity: 0.9;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.journal-page-surface > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Daily Section Sub-Page Tabs */
 .day-subpage-bar {
   display: flex;
   gap: 6px;
@@ -133,68 +156,19 @@ body.journal-mode textarea {
   transform: translateX(3px);
 }
 
-/* Horizontal Bible Book Tabs Lined Up Vertically on Right Edge */
-.bible-reader-layout {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-}
-
-.bible-reader-main {
-  flex: 1;
-  min-width: 0;
-}
-
-.bible-side-rail {
-  width: 96px;
-  flex-shrink: 0;
-  max-height: 78vh;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
+/* Horizontal Bible Book Tabs */
+.bible-reader-layout { display: flex; gap: 8px; align-items: flex-start; }
+.bible-reader-main { flex: 1; min-width: 0; }
+.bible-side-rail { width: 96px; flex-shrink: 0; max-height: 78vh; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
 .bible-horiz-tab {
-  width: 100%;
-  padding: 5px 8px;
-  text-align: left;
-  border: 1px solid #cbb994;
-  border-left: none;
-  border-radius: 0 8px 8px 0;
-  background: var(--tab-bg, #f5efe2);
-  color: var(--tab-fg, #142b44);
-  font-family: 'Jost', sans-serif;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  cursor: pointer;
-  box-shadow: 1px 1px 3px rgba(0, 0, 0, 0.12);
+  width: 100%; padding: 5px 8px; text-align: left; border: 1px solid #cbb994; border-left: none;
+  border-radius: 0 8px 8px 0; background: var(--tab-bg, #f5efe2); color: var(--tab-fg, #142b44);
+  font-family: 'Jost', sans-serif; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em;
+  text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
 }
+.bible-horiz-tab.active { transform: translateX(3px); outline: 1.5px solid #c69c3a; }
 
-.bible-horiz-tab.active {
-  transform: translateX(3px);
-  box-shadow: 2px 2px 6px rgba(198, 156, 58, 0.55);
-  outline: 1.5px solid #c69c3a;
-}
-
-@media (max-width: 768px) {
-  .journal-book-shell { padding: 8px 30px 12px 6px; margin: 4px; border-radius: 12px; }
-  .journal-page-surface { padding: 16px 14px 64px; }
-  .bible-side-rail { width: 78px; }
-}
-/* Two-Column Study Bible Text Spread */
 @media (min-width: 820px) {
-  #bible_text_body {
-    column-count: 2;
-    column-gap: 32px;
-    column-rule: 1px solid rgba(198, 156, 58, 0.38);
-  }
-  #bible_text_body p {
-    break-inside: avoid;
-  }
+  #bible_text_body { column-count: 2; column-gap: 32px; column-rule: 1px solid rgba(198, 156, 58, 0.38); }
+  #bible_text_body p { break-inside: avoid; }
 }
