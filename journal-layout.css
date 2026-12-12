@@ -258,3 +258,84 @@ body.journal-mode main.main.journal-page-surface {
     grid-template-columns: 1fr;
   }
 }
+/* Hadarah Stationery Frame & Lined Journal Sheet for Bible Journal Tab */
+.stationery-frame {
+  position: relative;
+  background-color: #f3eadb;
+  background-image: radial-gradient(circle at 20% 20%, rgba(197, 155, 72, 0.14), transparent 55%);
+  border: 1.5px solid #c59b48;
+  border-radius: 22px;
+  padding: 22px;
+  box-shadow: 0 8px 24px rgba(15, 74, 83, 0.08);
+  overflow: hidden;
+  margin-bottom: 18px;
+}
+
+.stationery-frame::before,
+.stationery-frame::after {
+  content: "";
+  position: absolute;
+  width: 195px;
+  height: 195px;
+  background: url('./assets/floral-tl.png') top left / contain no-repeat;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.stationery-frame::before { top: -6px; left: -6px; }
+.stationery-frame::after { bottom: -6px; right: -6px; transform: rotate(180deg); }
+
+.stationery-inner {
+  position: relative;
+  z-index: 2;
+  background: #fffdf8;
+  border: 1px solid rgba(197, 155, 72, 0.55);
+  border-radius: 16px;
+  padding: 24px 30px 30px;
+}
+
+.journal-mode textarea.hadarah-lined {
+  display: block !important;
+  width: 100% !important;
+  min-height: 192px;
+  padding: 0 6px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  font-family: 'Cormorant Garamond', Georgia, serif !important;
+  font-size: 1.08rem !important;
+  line-height: 32px !important;
+  color: #142b44 !important;
+  background-color: transparent !important;
+  background-attachment: local !important;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 31px,
+    rgba(197, 155, 72, 0.45) 31px,
+    rgba(197, 155, 72, 0.45) 32px
+  ) !important;
+  resize: vertical;
+}
+
+.journal-mode textarea.hadarah-lined:focus { outline: none; box-shadow: none; }
+
+.st-pill-teal, .st-pill-gold {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.st-pill-teal { background: rgba(15, 74, 83, 0.11); color: #0f4a53; border: 1px solid rgba(15, 74, 83, 0.28); }
+.st-pill-gold { background: rgba(197, 155, 72, 0.18); color: #7c5819; border: 1px solid #c59b48; }
+
+@media (max-width: 650px) {
+  .stationery-frame { padding: 12px; }
+  .stationery-frame::before, .stationery-frame::after { width: 135px; height: 135px; }
+  .stationery-inner { padding: 18px 14px 22px; }
+}
