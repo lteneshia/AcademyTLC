@@ -6,7 +6,7 @@ const ASSETS = [
   './app.js',
   './manifest.json',
   './data/kjv.json',
-  './data/bsb.json'
+  './data/bsb.json',
   './calendar-smart.js'
 ];
 
