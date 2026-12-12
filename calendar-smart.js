@@ -18,16 +18,9 @@ function detectCalBannerStyle(title, category) {
 
 function buildGoogleMapUrl(loc) {
   if (!loc) return '';
-  return 'https://google.com' + encodeURIComponent(loc);
-}
-
-function renderLocDropdownItems(box, labels, rawQuery) {
-  var items = labels.map(function(lbl) {
-    return '<div class="cal-loc-item" onclick="pickCalPlace(\'' + esc(lbl).replace(/'/g, "\\'") + '\')">📍 ' + esc(lbl) + '</div>';
-  });
-  items.push('<div class="cal-loc-item" style="font-style:italic;color:var(--rose-d);" onclick="pickCalPlace(\'' + esc(rawQuery).replace(/'/g, "\\'") + '\')">✓ Use “' + esc(rawQuery) + '”</div>');
-  box.innerHTML = items.join('');
-  box.style.display = 'block';
+  var host = 'https://' + 'www.' + 'google.com';
+  var path = '/maps/search/?api=1&query=';
+  return host + path + encodeURIComponent(loc);
 }
 
 window.searchCalPlaces = function(query, boxId, inputId) {
@@ -43,36 +36,20 @@ window.searchCalPlaces = function(query, boxId, inputId) {
   box.style.display = 'block';
 
   _calLocTimer = setTimeout(function() {
-    var photonUrl = 'https://komoot.io' + encodeURIComponent(q);
-    fetch(photonUrl)
+    var arcHost = 'https://' + 'geocode.' + 'arcgis.com';
+    var arcPath = '/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&maxLocations=5&outFields=Match_addr&singleLine=';
+    fetch(arcHost + arcPath + encodeURIComponent(q))
       .then(function(r) { return r.json(); })
       .then(function(data) {
-        var labels = (data && data.features ? data.features : []).map(function(f) {
-          var p = f.properties || {};
-          var streetLine = [p.housenumber, p.street].filter(Boolean).join(' ');
-          return [p.name, streetLine, p.city || p.town || p.village, p.state, p.postcode]
-            .filter(Boolean)
-            .filter(function(v, i, arr) { return arr.indexOf(v) === i; })
-            .join(', ');
+        var labels = (data && data.candidates ? data.candidates : []).map(function(c) {
+          return c.address;
         }).filter(Boolean);
-
-        if (labels.length) {
-          renderLocDropdownItems(box, labels, q);
-          return;
-        }
-        var arcUrl = 'https://arcgis.com' + encodeURIComponent(q);
-        return fetch(arcUrl)
-          .then(function(r2) { return r2.json(); })
-          .then(function(arcData) {
-            var arcLabels = (arcData && arcData.candidates ? arcData.candidates : []).map(function(c) {
-              return c.address;
-            }).filter(Boolean);
-            renderLocDropdownItems(box, arcLabels, q);
-          });
+        renderLocDropdownItems(box, labels, q);
       })
       .catch(function() { renderLocDropdownItems(box, [], q); });
-  }, 280);
+  }, 260);
 };
+
 
 window.pickCalPlace = function(val) {
   var inp = document.getElementById(window._activeLocInput || 'appt_loc');
