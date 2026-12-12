@@ -82,6 +82,11 @@ function addSmartCalendarAppointment(dateKey) {
   toast('Scheduled with smart banner!');
 }
 
+function toggleCalApptForm() {
+  UI.calApptFormOpen = !UI.calApptFormOpen;
+  render();
+}
+
 function vCalendar() {
   var st = streaks(), m = UI.month || today().slice(0, 7), first = pd(m + '-01'), y = first.getFullYear(), mo = first.getMonth();
   var nDays = new Date(y, mo + 1, 0).getDate(), pad = first.getDay();
@@ -89,10 +94,10 @@ function vCalendar() {
   S.calNotes = S.calNotes || {};
   S.calAppts = S.calAppts || {};
 
-  var h = ph('Calendar Matrix', 'My Journey', 'Tap any date to schedule smart appointments with maps, check readings, or write notes.');
+  var h = ph('Calendar Matrix', 'My Journey', 'Select any day to view or add smart appointments, maps, and study notes.');
 
   // Compact Click-to-Expand Streak & Milestones Bar
-  h += '<div class="card" style="padding:12px 16px; margin-bottom:16px; cursor:pointer;" onclick="toggleCalStreakDrawer()">';
+  h += '<div class="card" style="padding:10px 16px; margin-bottom:14px; cursor:pointer;" onclick="toggleCalStreakDrawer()">';
   h += '  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">';
   h += '    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">';
   h += '      <span class="tag gold" style="font-weight:700;">🔥 ' + st.cur + 'd Streak</span>';
@@ -101,17 +106,20 @@ function vCalendar() {
   h += '    <span class="link" style="font-size:13px;">' + (UI.calStreaksOpen ? 'Hide Rhythm & Badges ▲' : 'View Rhythm & Badges ▼') + '</span>';
   h += '  </div>';
   if (UI.calStreaksOpen) {
-    h += '  <div onclick="event.stopPropagation()" style="margin-top:14px; padding-top:14px; border-top:1px solid var(--line);">';
+    h += '  <div onclick="event.stopPropagation()" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--line);">';
     h += renderWeeklyRhythmCard_() + renderFaithBadges();
     h += '  </div>';
   }
   h += '</div>';
 
-  // Monthly Calendar Grid
+  // Side-by-Side 2-Column Spread
+  h += '<div class="cal-split-spread">';
+
+  // LEFT COLUMN: Monthly Grid
   var prev = iso(new Date(y, mo - 1, 1)).slice(0, 7), next = iso(new Date(y, mo + 1, 1)).slice(0, 7);
-  h += '<div class="card" style="margin-bottom:18px;">';
-  h += '  <div class="hd"><button class="iconbtn" onclick="UI.month=\'' + prev + '\';render()">' + ic('back') + '</button><h2 style="text-align:center;margin:0;flex:1;">' + MONL[mo] + ' ' + y + '</h2><button class="iconbtn" onclick="UI.month=\'' + next + '\';render()">' + ic('next') + '</button></div>';
-  h += '  <div class="cal" style="cursor:pointer;">' + DOW.map(function(d) { return '<div class="dh">' + d.charAt(0) + '</div>'; }).join('');
+  h += '  <div class="card" style="margin-bottom:0;">';
+  h += '    <div class="hd"><button class="iconbtn" onclick="UI.month=\'' + prev + '\';render()">' + ic('back') + '</button><h2 style="text-align:center;margin:0;flex:1;">' + MONL[mo] + ' ' + y + '</h2><button class="iconbtn" onclick="UI.month=\'' + next + '\';render()">' + ic('next') + '</button></div>';
+  h += '    <div class="cal" style="cursor:pointer;">' + DOW.map(function(d) { return '<div class="dh">' + d.charAt(0) + '</div>'; }).join('');
   for (var i = 0; i < pad; i++) h += '<div class="c out"></div>';
 
   var cnt = { journal: 0, prayed: 0, read: 0, thanks: 0 };
@@ -126,55 +134,62 @@ function vCalendar() {
     h += '<span>' + d + '</span>';
     h += '<span class="ds">' + ['journal', 'prayed', 'read', 'thanks'].filter(function(x) { return a[x]; }).map(function(x) { return '<i class="k-' + x + '"></i>'; }).join('') + '</span></div>';
   }
+  h += '    </div>';
+  h += '    <div class="legend" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">';
+  h += '      <div style="display:flex;gap:10px;flex-wrap:wrap;"><span><i class="k-journal"></i>Journal (' + cnt.journal + ')</span><span><i class="k-prayed"></i>Prayed (' + cnt.prayed + ')</span><span><i class="k-read"></i>Read (' + cnt.read + ')</span><span><i class="k-thanks"></i>Thanks (' + cnt.thanks + ')</span></div>';
+  h += '      <span class="mu sm">📌 Saved</span>';
+  h += '    </div>';
   h += '  </div>';
-  h += '  <div class="legend" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;">';
-  h += '    <div style="display:flex;gap:12px;flex-wrap:wrap;"><span><i class="k-journal"></i>Journaled (' + cnt.journal + ')</span><span><i class="k-prayed"></i>Prayed (' + cnt.prayed + ')</span><span><i class="k-read"></i>Read (' + cnt.read + ')</span><span><i class="k-thanks"></i>Gratitude (' + cnt.thanks + ')</span></div>';
-  h += '    <span class="mu sm">📌 Notes / Appointments</span>';
-  h += '  </div></div>';
 
-  // Selected Day Panel with Hadarah Smart Appointment Input Box & Banners
+  // RIGHT COLUMN: Selected Day's Schedule, Collapsible Form & Notes
   var sDate = UI.selectedCalDate;
   var apptList = (S.calAppts[sDate] || []).slice().sort(function(a, b) { return a.time.localeCompare(b.time); });
-  h += '<div class="card" style="border-top:4px solid var(--rose);">';
-  h += '  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:8px;">';
-  h += '    <h2 style="margin:0;color:var(--rose-d);">' + fmtD(sDate, true) + '</h2>';
-  h += '    <button type="button" class="btn sm" onclick="openSpreadDate(\'' + sDate + '\',\'planner\')">Open Full Day Spread &rarr;</button>';
-  h += '  </div>';
+  h += '  <div id="calDayPanel" class="card" style="border-top:4px solid var(--rose); margin-bottom:0;">';
+  h += '    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:8px;">';
+  h += '      <div><div class="ey" style="font-size:10px;">Selected Day</div><h3 style="margin:2px 0 0;color:var(--rose-d);">' + fmtD(sDate, true) + '</h3></div>';
+  h += '      <div style="display:flex;gap:6px;flex-wrap:wrap;">';
+  h += '        <button type="button" class="btn sm pri" onclick="toggleCalApptForm()">' + (UI.calApptFormOpen ? '✕ Close' : '+ Add Event') + '</button>';
+  h += '        <button type="button" class="btn sm" onclick="openSpreadDate(\'' + sDate + '\',\'planner\')">Day Spread &rarr;</button>';
+  h += '      </div>';
+  h += '    </div>';
 
-  // Inline Hadarah-Style Smart Appointment Input Box
-  h += '  <div class="ey" style="margin-bottom:8px;">Hourly Schedule &amp; Smart Banners</div>';
-  h += '  <div class="cal-smart-form">';
-  h += '    <input type="time" id="appt_time" value="09:00">';
-  h += '    <select id="appt_cat"><option value="appt">Appointment / Event</option><option value="work">Work / School</option><option value="important">Important Matter</option><option value="note">Quick Note</option></select>';
-  h += '    <input type="text" id="appt_desc" class="full-span" placeholder="Title (e.g., Dentist, Mom\'s Birthday, Bible Study, Oil Change...)">';
-  h += '    <div class="cal-loc-wrap"><input type="text" id="appt_loc" oninput="searchCalPlaces(this.value)" placeholder="Business name or address..." autocomplete="off"><div id="calLocDropdown" class="cal-loc-dropdown"></div></div>';
-  h += '    <input type="text" id="appt_travel" placeholder="Travel time (e.g., 20 mins)">';
-  h += '    <button type="button" class="btn pri full-span" onclick="addSmartCalendarAppointment(\'' + sDate + '\')">+ Add to Day</button>';
-  h += '  </div>';
+  // Collapsible Smart Appointment Form
+  if (UI.calApptFormOpen) {
+    h += '  <div class="cal-smart-form" style="background:rgba(245,239,226,0.65);padding:12px;border-radius:14px;border:1px solid rgba(198,156,58,0.4);">';
+    h += '    <input type="time" id="appt_time" value="09:00">';
+    h += '    <select id="appt_cat"><option value="appt">Appointment / Event</option><option value="work">Work / School</option><option value="important">Important Matter</option><option value="note">Quick Note</option></select>';
+    h += '    <input type="text" id="appt_desc" class="full-span" placeholder="Title (e.g., Dentist, Birthday, Bible Study...)">';
+    h += '    <div class="cal-loc-wrap"><input type="text" id="appt_loc" oninput="searchCalPlaces(this.value)" placeholder="Business or address..." autocomplete="off"><div id="calLocDropdown" class="cal-loc-dropdown"></div></div>';
+    h += '    <input type="text" id="appt_travel" placeholder="Travel (e.g., 20 mins)">';
+    h += '    <button type="button" class="btn pri full-span" onclick="addSmartCalendarAppointment(\'' + sDate + '\')">Save to ' + fmtD(sDate) + '</button>';
+    h += '  </div>';
+  }
 
-  // Smart Banners Output with Google Maps Link
+  // Smart Banners List
   if (apptList.length) {
     apptList.forEach(function(ap, idx) {
       var stInfo = ap.icon ? { icon: ap.icon, color: ap.color || '' } : detectCalBannerStyle(ap.desc, 'appt');
       var mapUrl = ap.location ? 'https://google.com' + encodeURIComponent(ap.location) : '';
       var mapHtml = mapUrl ? ' <a class="cal-map-link" href="' + mapUrl + '" target="_blank" rel="noopener">📍 Map</a>' : '';
-      var trvHtml = ap.travel ? ' • ⏱️ ' + esc(ap.travel) + ' travel' : '';
+      var trvHtml = ap.travel ? ' • ⏱️ ' + esc(ap.travel) : '';
       h += '<div class="cal-banner ' + stInfo.color + '">';
       h += '  <div><strong>' + esc(ap.time) + ' — ' + stInfo.icon + ' ' + esc(ap.desc) + '</strong>';
       h += '  <div class="mu sm">' + esc(ap.location || '') + mapHtml + trvHtml + '</div></div>';
       h += '  <button type="button" class="iconbtn" onclick="deleteCalendarAppointment(\'' + sDate + '\',' + idx + ')">' + ic('trash') + '</button>';
       h += '</div>';
     });
-  } else {
-    h += '<p class="mu sm" style="margin-bottom:14px;">No scheduled blocks yet. Add an appointment or note above!</p>';
+  } else if (!UI.calApptFormOpen) {
+    h += '<p class="mu sm" style="margin-bottom:12px;">No appointments scheduled. Tap <b>+ Add Event</b> above to add a timed block with maps.</p>';
   }
 
   // Daily Notes Auto-Saver
   var curNote = S.calNotes[sDate] || '';
-  h += '  <div class="fld" style="margin-top:16px;margin-bottom:0;">';
-  h += '    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><label class="ey" style="margin:0;">Daily Notes &amp; Study Highlights</label>';
-  if (curNote.trim()) h += '<button type="button" class="link" style="font-size:12.5px;" onclick="clearCalendarDayNote(\'' + sDate + '\')">Clear Notes</button>';
-  h += '    </div><textarea class="lined" id="cal_day_note" placeholder="Write down what the Holy Spirit is teaching you today..." style="min-height:86px;" onchange="saveCalendarDayNote(\'' + sDate + '\')">' + esc(curNote) + '</textarea>';
-  h += '  </div></div>';
+  h += '    <div class="fld" style="margin-top:12px;margin-bottom:0;">';
+  h += '      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><label class="ey" style="margin:0;">Daily Notes &amp; Highlights</label>';
+  if (curNote.trim()) h += '<button type="button" class="link" style="font-size:12px;" onclick="clearCalendarDayNote(\'' + sDate + '\')">Clear</button>';
+  h += '      </div><textarea class="lined" id="cal_day_note" placeholder="Notes or study highlights for ' + fmtD(sDate) + '..." style="min-height:110px;" onchange="saveCalendarDayNote(\'' + sDate + '\')">' + esc(curNote) + '</textarea>';
+  h += '    </div>';
+  h += '  </div>';
+  h += '</div>';
   return h;
 }
