@@ -1025,7 +1025,8 @@ function render() {
 
 
    $('main').innerHTML = V();
-  $('main').classList.toggle('is-lined', ['journal', 'gratitude', 'reflect'].indexOf(v) >= 0);
+   $('main').classList.toggle('is-lined', ['journal', 'gratitude', 'reflect'].indexOf(v) >= 0 || (v === 'today' && ['prayer', 'journal'].indexOf(UI.dayPage) >= 0));
+
   var fab = { prayers: 'editPrayer()', journal: 'newEntry()', scripture: 'editVerse()', today: 'quickAdd()' }[v];
   $('fabw').innerHTML = fab ? '<button class="fab" onclick="' + fab + '" aria-label="Add">' + ic('plus') + '</button>' : '';
   if (v === 'today' || v === 'gratitude') wireGratitude();
