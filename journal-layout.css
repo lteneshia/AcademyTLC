@@ -180,3 +180,63 @@ body.journal-mode main.main.journal-page-surface {
   body.journal-mode #main.journal-page-surface { min-height: 960px; padding: 18px 14px 40px; }
   .bible-side-rail { width: 92px; }
 }
+/* Hadarah Smart Appointment Box, Location Dropdown & Banners */
+.cal-smart-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.cal-smart-form .full-span { grid-column: span 2; }
+.cal-loc-wrap { position: relative; }
+.cal-loc-dropdown {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: #fffdf8;
+  border: 1.5px solid var(--ink-gold);
+  border-radius: 12px;
+  box-shadow: 0 8px 20px rgba(20, 43, 68, 0.16);
+  z-index: 60;
+  max-height: 180px;
+  overflow-y: auto;
+}
+.cal-loc-item {
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(198, 156, 58, 0.25);
+}
+.cal-loc-item:hover { background: #dce9e6; color: var(--ink-teal); }
+
+.cal-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  margin-bottom: 8px;
+  border-left: 5px solid var(--ink-teal);
+  background: rgba(27, 107, 120, 0.09);
+}
+.cal-banner.banner-orange {
+  border-left-color: #df7d36;
+  background: rgba(223, 125, 54, 0.12);
+}
+.cal-banner.banner-gold {
+  border-left-color: var(--ink-gold);
+  background: rgba(198, 156, 58, 0.16);
+}
+.cal-map-link {
+  color: #df7d36 !important;
+  font-weight: 700;
+  text-decoration: none;
+  margin-left: 6px;
+}
+@media (max-width: 640px) {
+  .cal-smart-form { grid-template-columns: 1fr; }
+  .cal-smart-form .full-span { grid-column: span 1; }
+}
