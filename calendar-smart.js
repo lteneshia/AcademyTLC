@@ -17,7 +17,8 @@ function detectCalBannerStyle(title, category) {
 }
 
 function buildGoogleMapUrl(loc) {
-  return loc ? 'https://google.com' + encodeURIComponent(loc) : '';
+  if (!loc) return '';
+  return 'https://google.com' + encodeURIComponent(loc);
 }
 
 function renderLocDropdownItems(box, labels, rawQuery) {
@@ -38,31 +39,39 @@ window.searchCalPlaces = function(query, boxId, inputId) {
   var q = String(query || '').trim();
   if (q.length < 3) { box.style.display = 'none'; return; }
 
+  box.innerHTML = '<div class="cal-loc-item" style="color:var(--mu);">Searching addresses...</div>';
+  box.style.display = 'block';
+
   _calLocTimer = setTimeout(function() {
-    var nomUrl = 'https://openstreetmap.org' + encodeURIComponent(q);
-    fetch(nomUrl, { headers: { 'Accept': 'application/json' } })
+    var photonUrl = 'https://komoot.io' + encodeURIComponent(q);
+    fetch(photonUrl)
       .then(function(r) { return r.json(); })
-      .then(function(rows) {
-        if (Array.isArray(rows) && rows.length) {
-          var labels = rows.map(function(r) {
-            var parts = String(r.display_name || '').split(',').map(function(s) { return s.trim(); });
-            return parts.slice(0, 4).join(', ');
-          }).filter(Boolean);
+      .then(function(data) {
+        var labels = (data && data.features ? data.features : []).map(function(f) {
+          var p = f.properties || {};
+          var streetLine = [p.housenumber, p.street].filter(Boolean).join(' ');
+          return [p.name, streetLine, p.city || p.town || p.village, p.state, p.postcode]
+            .filter(Boolean)
+            .filter(function(v, i, arr) { return arr.indexOf(v) === i; })
+            .join(', ');
+        }).filter(Boolean);
+
+        if (labels.length) {
           renderLocDropdownItems(box, labels, q);
           return;
         }
-        return fetch('https://komoot.io' + encodeURIComponent(q))
+        var arcUrl = 'https://arcgis.com' + encodeURIComponent(q);
+        return fetch(arcUrl)
           .then(function(r2) { return r2.json(); })
-          .then(function(data) {
-            var labels2 = (data.features || []).map(function(f) {
-              var p = f.properties || {};
-              return [p.name, p.street, p.city, p.state].filter(Boolean).join(', ');
+          .then(function(arcData) {
+            var arcLabels = (arcData && arcData.candidates ? arcData.candidates : []).map(function(c) {
+              return c.address;
             }).filter(Boolean);
-            renderLocDropdownItems(box, labels2, q);
+            renderLocDropdownItems(box, arcLabels, q);
           });
       })
       .catch(function() { renderLocDropdownItems(box, [], q); });
-  }, 300);
+  }, 280);
 };
 
 window.pickCalPlace = function(val) {
