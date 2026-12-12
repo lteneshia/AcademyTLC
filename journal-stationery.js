@@ -19,6 +19,12 @@ window.saveInlineJournalSheet = function(methodKey) {
   put('entries', rec, true);
   setPill('Saved');
 };
+window.stepJournalDate = function(delta) {
+  var cur = (typeof getActiveSpreadDate === 'function') ? getActiveSpreadDate() : today();
+  UI.activeDate = (typeof addDays === 'function') ? addDays(cur, delta) : cur;
+  UI.view = 'journal';
+  render();
+};
 
 window.vJournal = function() {
   UI.jMode = UI.jMode || 'guided';
