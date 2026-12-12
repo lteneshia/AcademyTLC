@@ -43,11 +43,11 @@ body.journal-mode textarea {
   opacity: 0.96;
 }
 
-/* Top Bar Moved ~1 Inch Closer to the Wreath */
+/* Top Bar: Left Edge Pinned Near Wreath, Right Edge Pulled In */
 .hadarah-topbar {
-  width: calc(100vw - 140px) !important;
-  max-width: 1415px !important;
-  margin: 12px 24px 10px auto !important;
+  width: calc(100vw - 192px) !important;
+  max-width: 1360px !important;
+  margin: 12px 76px 10px auto !important;
   padding: 6px 4px;
   background: transparent;
   border: none;
@@ -60,6 +60,7 @@ body.journal-mode textarea {
   position: relative;
   z-index: 48;
 }
+
 
 
 .hadarah-brand-title {
@@ -94,12 +95,12 @@ body.journal-mode textarea {
 .hadarah-pill.active { background: var(--ink-teal) !important; border-color: var(--ink-teal) !important; color: #fffaf0 !important; }
 .hadarah-pill.sticker-pill { background: linear-gradient(135deg, #d89b3c 0%, #bd7d24 100%) !important; color: #fffaf0 !important; }
 
-/* Journal Book Moved ~1 Inch Closer to the Wreath */
+/* Journal Book: Left Edge Pinned Near Wreath, Right Edge Pulled In */
 .journal-book-shell {
   position: relative;
-  width: calc(100vw - 140px) !important;
-  max-width: 1415px !important;
-  margin: 0 24px 28px auto !important;
+  width: calc(100vw - 192px) !important;
+  max-width: 1360px !important;
+  margin: 0 76px 28px auto !important;
   padding: 14px 32px 18px 14px;
   background: linear-gradient(150deg, var(--cover-teal) 0%, var(--cover-teal-deep) 100%);
   border-radius: 22px;
