@@ -1,42 +1,29 @@
-/* stickers.js — Multi-Extension Sticker Drawer & Interactive Placement */
+/* stickers.js — Section 1 of 2: Setup, Storage & Auto-Slicer */
 const STICKER_CATEGORIES = [
-  { id: "faith-and-fellowship", label: "Faith & People", prefix: "people-", count: 13 },
-  { id: "scripture", label: "Scripture", prefix: "scripture-", count: 9 },
-  { id: "florals-and-gold", label: "Florals & Gold", prefix: "gold-", count: 5 },
-  { id: "daily-life", label: "Daily Life", prefix: "life-", count: 16 },
-  { id: "tabs-and-dates", label: "Tabs & Dates", prefix: "tab-", count: 5 },
-  { id: "holidays", label: "Holidays", prefix: "holiday-", count: 3 }
+  { id: "faith-and-fellowship", label: "Faith & People", prefix: "people-", max: 16 },
+  { id: "scripture", label: "Scripture", prefix: "scripture-", max: 12 },
+  { id: "florals-and-gold", label: "Florals & Gold", prefix: "gold-", max: 10 },
+  { id: "daily-life", label: "Daily Life", prefix: "life-", max: 20 },
+  { id: "tabs-and-dates", label: "Tabs & Dates", prefix: "tab-", max: 10 },
+  { id: "holidays", label: "Holidays", prefix: "holiday-", max: 8 }
 ];
 
-const STICKER_STORAGE_KEY = "tlc_placed_stickers_v1";
+const STICKER_STORAGE_KEY = "tlc_placed_stickers_v2";
+const SLICED_CACHE = {};
 let activeStickerCat = STICKER_CATEGORIES[0].id;
 let selectedStickerUid = null;
 
-function resolveStickerImg(imgEl, basePath) {
-  const exts = [".png", ".jpg", ".jpeg", ".webp"];
-  let idx = 0;
-  imgEl.onerror = () => {
-    idx++;
-    if (idx < exts.length) {
-      imgEl.src = basePath + exts[idx];
-    } else if (imgEl.parentElement) {
-      imgEl.parentElement.style.display = "none";
-    }
-  };
-  imgEl.src = basePath + exts[0];
-}
-
 function getStickerPageKey() {
   const view = (typeof UI !== "undefined" && UI.view) ? UI.view : "today";
-  const date = (typeof UI !== "undefined" && UI.selectedCalDate) ? UI.selectedCalDate : (typeof today === "function" ? today() : "default");
+  const date = (typeof getActiveSpreadDate === "function")
+    ? getActiveSpreadDate()
+    : (typeof today === "function" ? today() : "default");
   return `${view}_${date}`;
 }
 
 function loadPageStickers() {
-  try {
-    const all = JSON.parse(localStorage.getItem(STICKER_STORAGE_KEY) || "{}");
-    return all[getStickerPageKey()] || [];
-  } catch { return []; }
+  try { return JSON.parse(localStorage.getItem(STICKER_STORAGE_KEY) || "{}")[getStickerPageKey()] || []; }
+  catch { return []; }
 }
 
 function savePageStickers(list) {
@@ -47,9 +34,97 @@ function savePageStickers(list) {
   } catch (e) {}
 }
 
-function ensureStickerLayer() {
+function tryLoadImage(basePath) {
+  const exts = [".png", ".jpg", ".jpeg", ".webp"];
+  return new Promise((resolve) => {
+    let i = 0;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => {
+      i++;
+      if (i < exts.length) img.src = basePath + exts[i];
+      else resolve(null);
+    };
+    img.src = basePath + exts[0];
+  });
+}
+
+function sliceStickerImage(img) {
+  const maxDim = 680;
+  const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+  const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
+  const cv = document.createElement("canvas");
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext("2d");
+  ctx.drawImage(img, 0, 0, w, h);
+
+  const { data } = ctx.getImageData(0, 0, w, h);
+  const bgR = data[0], bgG = data[1], bgB = data[2], bgA = data[3];
+  const mask = new Uint8Array(w * h);
+
+  for (let i = 0; i < w * h; i++) {
+    const p = i * 4, a = data[p + 3];
+    if (bgA < 30) { if (a > 35) mask[i] = 1; }
+    else if (a > 35 && (Math.abs(data[p] - bgR) + Math.abs(data[p + 1] - bgG) + Math.abs(data[p + 2] - bgB)) > 48) mask[i] = 1;
+  }
+
+  const visited = new Uint8Array(w * h), boxes = [];
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const idx = y * w + x;
+      if (!mask[idx] || visited[idx]) continue;
+      let minX = x, maxX = x, minY = y, maxY = y, count = 0;
+      const stack = [idx];
+      visited[idx] = 1;
+      while (stack.length) {
+        const cur = stack.pop(), cx = cur % w, cy = (cur / w) | 0;
+        count++;
+        if (cx < minX) minX = cx; if (cx > maxX) maxX = cx;
+        if (cy < minY) minY = cy; if (cy > maxY) maxY = cy;
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            const nx = cx + dx, ny = cy + dy;
+            if (nx >= 0 && nx < w && ny >= 0 && ny < h) {
+              const ni = ny * w + nx;
+              if (mask[ni] && !visited[ni]) { visited[ni] = 1; stack.push(ni); }
+            }
+          }
+        }
+      }
+      if (count > (w * h) * 0.004 && (maxX - minX) > 18 && (maxY - minY) > 18) boxes.push({ minX, minY, maxX, maxY });
+    }
+  }
+
+  if (boxes.length <= 1) return [img.src];
+  boxes.sort((a, b) => Math.abs(a.minY - b.minY) > 28 ? a.minY - b.minY : a.minX - b.minX);
+
+  return boxes.map((b) => {
+    const sx = Math.max(0, Math.round(b.minX / scale) - 6);
+    const sy = Math.max(0, Math.round(b.minY / scale) - 6);
+    const sw = Math.min(img.width - sx, Math.round((b.maxX - b.minX) / scale) + 12);
+    const sh = Math.min(img.height - sy, Math.round((b.maxY - b.minY) / scale) + 12);
+    const out = document.createElement("canvas");
+    out.width = sw; out.height = sh;
+    out.getContext("2d").drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+    return out.toDataURL("image/png");
+  });
+}
+
+async function getCategoryStickers(cat) {
+  if (SLICED_CACHE[cat.id]) return SLICED_CACHE[cat.id];
+  const results = [];
+  for (let i = 1; i <= cat.max; i++) {
+    const img = await tryLoadImage(`./assets/stickers/${cat.id}/${cat.prefix}${i}`);
+    if (img) results.push(...sliceStickerImage(img));
+  }
+  SLICED_CACHE[cat.id] = results;
+  return results;
+}
+/* stickers.js — Section 2 of 2: Placed Stickers & Drawer UI */
+function renderPlacedStickers() {
   const main = document.getElementById("main");
-  if (!main) return null;
+  if (!main) return;
   let layer = document.getElementById("journalStickerLayer");
   if (!layer) {
     layer = document.createElement("div");
@@ -57,34 +132,23 @@ function ensureStickerLayer() {
     layer.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:25;overflow:hidden;";
     main.appendChild(layer);
     main.addEventListener("pointerdown", (e) => {
-      if (!e.target.closest(".placed-sticker")) {
-        selectedStickerUid = null;
-        renderPlacedStickers();
-      }
+      if (!e.target.closest(".placed-sticker")) { selectedStickerUid = null; renderPlacedStickers(); }
     });
   }
-  return layer;
-}
-
-function renderPlacedStickers() {
-  const layer = ensureStickerLayer();
-  if (!layer) return;
   const items = loadPageStickers();
   layer.innerHTML = "";
-
   items.forEach((st) => {
     const isSel = st.uid === selectedStickerUid;
     const wrap = document.createElement("div");
     wrap.className = "placed-sticker";
     wrap.style.cssText = `position:absolute;left:${st.x}%;top:${st.y}px;width:${st.w}px;transform:translate(-50%,-50%) rotate(${st.rot || 0}deg);pointer-events:auto;cursor:grab;user-select:none;touch-action:none;${isSel ? "outline:1.5px dashed #c69c3a;border-radius:8px;" : ""}`;
     wrap.innerHTML = `<img src="${st.src}" alt="" draggable="false" style="width:100%;height:auto;display:block;pointer-events:none;">` +
-      (isSel ? `<div style="position:absolute;top:-30px;left:50%;transform:translateX(-50%);display:flex;gap:4px;background:#142b44;padding:3px 6px;border-radius:999px;box-shadow:0 3px 8px rgba(0,0,0,.3);">
-        <button type="button" data-act="smaller" style="color:#fff;background:none;border:none;font-size:12px;cursor:pointer;">−</button>
-        <button type="button" data-act="bigger" style="color:#fff;background:none;border:none;font-size:12px;cursor:pointer;">+</button>
-        <button type="button" data-act="rot" style="color:#f5d77f;background:none;border:none;font-size:12px;cursor:pointer;">↻</button>
-        <button type="button" data-act="del" style="color:#ff8a80;background:none;border:none;font-size:12px;cursor:pointer;">✕</button>
+      (isSel ? `<div style="position:absolute;top:-30px;left:50%;transform:translateX(-50%);display:flex;gap:4px;background:#142b44;padding:3px 6px;border-radius:999px;">
+        <button type="button" data-act="smaller" style="color:#fff;background:none;border:none;cursor:pointer;">−</button>
+        <button type="button" data-act="bigger" style="color:#fff;background:none;border:none;cursor:pointer;">+</button>
+        <button type="button" data-act="rot" style="color:#f5d77f;background:none;border:none;cursor:pointer;">↻</button>
+        <button type="button" data-act="del" style="color:#ff8a80;background:none;border:none;cursor:pointer;">✕</button>
       </div>` : "");
-
     wrap.addEventListener("pointerdown", (e) => {
       e.stopPropagation();
       const act = e.target.dataset && e.target.dataset.act;
@@ -92,83 +156,52 @@ function renderPlacedStickers() {
         if (act === "smaller") st.w = Math.max(36, st.w - 14);
         if (act === "bigger") st.w = Math.min(240, st.w + 14);
         if (act === "rot") st.rot = ((st.rot || 0) + 15) % 360;
-        if (act === "del") {
-          savePageStickers(items.filter(x => x.uid !== st.uid));
-          selectedStickerUid = null;
-          renderPlacedStickers();
-          return;
-        }
-        savePageStickers(items);
-        renderPlacedStickers();
-        return;
+        if (act === "del") { savePageStickers(items.filter(x => x.uid !== st.uid)); selectedStickerUid = null; renderPlacedStickers(); return; }
+        savePageStickers(items); renderPlacedStickers(); return;
       }
-      selectedStickerUid = st.uid;
-      renderPlacedStickers();
-      const rect = layer.getBoundingClientRect();
-      const startX = e.clientX, startY = e.clientY, origX = st.x, origY = st.y;
-      const onMove = (mv) => {
-        st.x = Math.max(4, Math.min(96, origX + ((mv.clientX - startX) / rect.width) * 100));
-        st.y = Math.max(20, origY + (mv.clientY - startY));
-        wrap.style.left = `${st.x}%`;
-        wrap.style.top = `${st.y}px`;
+      selectedStickerUid = st.uid; renderPlacedStickers();
+      const rect = layer.getBoundingClientRect(), sx = e.clientX, sy = e.clientY, ox = st.x, oy = st.y;
+      const move = (mv) => {
+        st.x = Math.max(4, Math.min(96, ox + ((mv.clientX - sx) / rect.width) * 100));
+        st.y = Math.max(20, oy + (mv.clientY - sy));
+        wrap.style.left = `${st.x}%`; wrap.style.top = `${st.y}px`;
       };
-      const onUp = () => {
-        window.removeEventListener("pointermove", onMove);
-        window.removeEventListener("pointerup", onUp);
-        savePageStickers(items);
-      };
-      window.addEventListener("pointermove", onMove);
-      window.addEventListener("pointerup", onUp);
+      const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); savePageStickers(items); };
+      window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
     });
     layer.appendChild(wrap);
   });
 }
 
-function addStickerToPage(src) {
-  const list = loadPageStickers();
-  const uid = "st_" + Date.now();
-  list.push({ uid, src, x: 50, y: Math.round(window.scrollY + 220), w: 92, rot: 0 });
-  savePageStickers(list);
-  selectedStickerUid = uid;
-  renderPlacedStickers();
-  closeStickerDrawer();
-}
-
-function openStickerDrawer() {
+async function openStickerDrawer() {
   let drawer = document.getElementById("tlcStickerDrawer");
   if (!drawer) {
     drawer = document.createElement("div");
     drawer.id = "tlcStickerDrawer";
-    drawer.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:9600;background:#faf4e8;border-top:2px solid #c69c3a;border-radius:20px 20px 0 0;padding:16px;max-height:52vh;display:flex;flex-direction:column;box-shadow:0 -10px 30px rgba(0,0,0,.28);";
+    drawer.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:9600;background:#faf4e8;border-top:2px solid #c69c3a;border-radius:20px 20px 0 0;padding:16px;max-height:54vh;display:flex;flex-direction:column;box-shadow:0 -10px 30px rgba(0,0,0,.28);";
     document.body.appendChild(drawer);
   }
   const cat = STICKER_CATEGORIES.find(c => c.id === activeStickerCat) || STICKER_CATEGORIES[0];
   drawer.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-      <strong style="color:#142b44;font-size:1rem;">Journal Stickers</strong>
-      <button type="button" onclick="closeStickerDrawer()" style="background:none;border:none;font-size:22px;color:#142b44;cursor:pointer;">&times;</button>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <strong style="color:#142b44;">Journal Stickers</strong>
+      <button type="button" onclick="document.getElementById('tlcStickerDrawer').style.display='none'" style="background:none;border:none;font-size:22px;color:#142b44;cursor:pointer;">&times;</button>
     </div>
-    <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:10px;">
-      ${STICKER_CATEGORIES.map(c => `<button type="button" onclick="activeStickerCat='${c.id}';openStickerDrawer();" style="white-space:nowrap;padding:6px 12px;border-radius:999px;border:1px solid #c69c3a;font-size:.8rem;font-weight:600;cursor:pointer;background:${c.id === activeStickerCat ? '#142b44' : '#fffaf0'};color:${c.id === activeStickerCat ? '#fffaf0' : '#142b44'};">${c.label}</button>`).join("")}
+    <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px;">
+      ${STICKER_CATEGORIES.map(c => `<button type="button" onclick="activeStickerCat='${c.id}';openStickerDrawer();" style="white-space:nowrap;padding:5px 12px;border-radius:999px;border:1px solid #c69c3a;font-size:.8rem;font-weight:600;cursor:pointer;background:${c.id === activeStickerCat ? '#142b44' : '#fffaf0'};color:${c.id === activeStickerCat ? '#fffaf0' : '#142b44'};">${c.label}</button>`).join("")}
     </div>
-    <div id="stickerDrawerGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px;overflow-y:auto;"></div>`;
-
-  const grid = drawer.querySelector("#stickerDrawerGrid");
-  for (let i = 1; i <= cat.count; i++) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.style.cssText = "background:rgba(255,255,255,.75);border:1px solid rgba(198,156,58,.4);border-radius:12px;padding:8px;cursor:pointer;";
-    const img = document.createElement("img");
-    img.style.cssText = "width:100%;height:64px;object-fit:contain;display:block;";
-    resolveStickerImg(img, `./assets/stickers/${cat.id}/${cat.prefix}${i}`);
-    btn.onclick = () => addStickerToPage(img.src);
-    btn.appendChild(img);
-    grid.appendChild(btn);
-  }
+    <div id="stickerDrawerGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px;overflow-y:auto;"><p class="mu sm">Slicing stickers...</p></div>`;
   drawer.style.display = "flex";
-}
 
-function closeStickerDrawer() {
-  const drawer = document.getElementById("tlcStickerDrawer");
-  if (drawer) drawer.style.display = "none";
+  const urls = await getCategoryStickers(cat);
+  const grid = drawer.querySelector("#stickerDrawerGrid");
+  grid.innerHTML = urls.map(src => `<button type="button" style="background:rgba(255,255,255,.78);border:1px solid rgba(198,156,58,.4);border-radius:12px;padding:6px;cursor:pointer;"><img src="${src}" style="width:100%;height:64px;object-fit:contain;display:block;"></button>`).join("") || `<p class="mu sm">No stickers found in ${cat.label}.</p>`;
+  grid.querySelectorAll("button").forEach((btn, idx) => {
+    btn.onclick = () => {
+      const list = loadPageStickers(), uid = "st_" + Date.now();
+      list.push({ uid, src: urls[idx], x: 50, y: Math.round(window.scrollY + 220), w: 92, rot: 0 });
+      savePageStickers(list); selectedStickerUid = uid; renderPlacedStickers();
+      drawer.style.display = "none";
+    };
+  });
 }
