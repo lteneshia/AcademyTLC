@@ -1,4 +1,4 @@
-/* journal-layout.css — Balanced Book Width, Wreath Clearance & Full-Height Tabs */
+/* journal-layout.css — Wider Left-Expanded Book & Enlarged Corner Wreath */
 :root {
   --desk-cream: #f6f1e7;
   --cover-teal: #164e57;
@@ -30,24 +30,25 @@ body.journal-mode textarea {
   background-color: #fffdf8;
 }
 
-/* Top-Left Wreath in Its Own Clear Space */
+/* Enlarged Top-Left Corner Wreath (~2.2x Bigger, Visible Framing) */
 .hadarah-corner-wreath {
   position: fixed;
-  top: -10px;
-  left: -10px;
-  width: 265px;
-  max-width: 24vw;
+  top: -32px;
+  left: -32px;
+  width: 620px !important;
+  max-width: 44vw !important;
   height: auto;
-  z-index: 50;
+  z-index: 45;
   pointer-events: none;
+  opacity: 0.96;
 }
 
-/* Header Aligned to the Journal Book */
+/* Top Bar Stretched Left to Fill Empty Space */
 .hadarah-topbar {
-  width: calc(100vw - 290px);
-  max-width: 1120px;
-  margin: 12px 28px 10px auto;
-  padding: 6px 4px;
+  width: calc(100vw - 110px) !important;
+  max-width: 1420px !important;
+  margin: 12px 24px 10px auto !important;
+  padding: 6px 4px 6px 145px;
   background: transparent;
   border: none;
   box-shadow: none;
@@ -57,7 +58,7 @@ body.journal-mode textarea {
   flex-wrap: wrap;
   gap: 12px;
   position: relative;
-  z-index: 40;
+  z-index: 48;
 }
 
 .hadarah-brand-title {
@@ -92,19 +93,20 @@ body.journal-mode textarea {
 .hadarah-pill.active { background: var(--ink-teal) !important; border-color: var(--ink-teal) !important; color: #fffaf0 !important; }
 .hadarah-pill.sticker-pill { background: linear-gradient(135deg, #d89b3c 0%, #bd7d24 100%) !important; color: #fffaf0 !important; }
 
-/* Balanced Book Width Clearing the Wreath Completely */
+/* Journal Book Stretched Left */
 .journal-book-shell {
   position: relative;
-  width: calc(100vw - 290px);
-  max-width: 1120px;
-  margin: 0 28px 28px auto;
+  width: calc(100vw - 110px) !important;
+  max-width: 1420px !important;
+  margin: 0 24px 28px auto !important;
   padding: 14px 32px 18px 14px;
   background: linear-gradient(150deg, var(--cover-teal) 0%, var(--cover-teal-deep) 100%);
   border-radius: 22px;
   box-shadow: 0 20px 44px rgba(14, 55, 62, 0.22);
+  z-index: 46;
 }
 
-/* Tall, Consistent Full-Length Cream Journal Page Touching Right Tabs */
+/* Full-Length Cream Journal Page */
 body.journal-mode #main.journal-page-surface,
 body.journal-mode main.main.journal-page-surface {
   position: relative;
@@ -114,7 +116,7 @@ body.journal-mode main.main.journal-page-surface {
   min-height: 1140px;
   border-radius: 14px 2px 2px 14px;
   padding: 28px 32px 48px;
-  background: var(--paper-cream);
+  background: rgba(253, 250, 243, 0.96);
   border: 1.5px solid #d8c7a3;
   box-shadow:
     3px 0 0 var(--paper-edge), 4px 0 0 var(--paper-edge-dark),
@@ -123,7 +125,7 @@ body.journal-mode main.main.journal-page-surface {
     inset 14px 0 24px rgba(48, 32, 18, 0.05);
 }
 
-/* Stationery Cards */
+/* Stationery Cards & Lined Inputs */
 .journal-mode .card {
   position: relative;
   background: #fffdf8 !important;
@@ -153,90 +155,18 @@ body.journal-mode main.main.journal-page-surface {
 .day-subpage-tab { padding: 8px 16px; border-radius: 999px; border: 1px solid #d5bc82; background: #f5efe2; color: var(--ink-navy); font-weight: 600; font-size: 0.85rem; cursor: pointer; }
 .day-subpage-tab.active { background: var(--ink-teal); border-color: var(--ink-teal); color: #fffaf0; }
 
-/* Right-Edge Journal Index Tabs Spanning Full Height of the Cover */
-.side-tabs-rail {
-  position: absolute;
-  right: 2px;
-  top: 18px;
-  bottom: 20px;
-  z-index: 40;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.side-tab-item {
-  writing-mode: vertical-rl;
-  width: 28px;
-  flex: 1;
-  padding: 6px 3px;
-  background: #f5efe2;
-  color: var(--ink-navy);
-  border: 1px solid #cbb994;
-  border-left: none;
-  border-radius: 0 8px 8px 0;
-  font-family: 'Jost', sans-serif;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
+/* Right-Edge Index Tabs & Bible Tabs */
+.side-tabs-rail { position: absolute; right: 2px; top: 18px; bottom: 20px; z-index: 40; display: flex; flex-direction: column; gap: 4px; }
+.side-tab-item { writing-mode: vertical-rl; width: 28px; flex: 1; padding: 6px 3px; background: #f5efe2; color: var(--ink-navy); border: 1px solid #cbb994; border-left: none; border-radius: 0 8px 8px 0; font-family: 'Jost', sans-serif; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .side-tab-item.active { background: #b8dce0; color: #0e373e; transform: translateX(2px); }
 
-/* Real Full-Height Bible Tabs (No Scrollbar) */
 .bible-reader-layout { display: flex; gap: 0; align-items: stretch; }
 .bible-reader-main { flex: 1; min-width: 0; }
-.bible-side-rail {
-  width: 112px;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  padding-left: 4px;
-}
-
-.bible-books-list {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 2px;
-}
-
-.bible-book-tab {
-  width: 100%;
-  flex: 1;
-  padding: 3px 8px;
-  text-align: left;
-  background: var(--tab-bg, #f7f1e3);
-  color: var(--tab-fg, #142b44);
-  border: 1px solid #c69c3a;
-  border-left: none;
-  border-radius: 0 10px 10px 0;
-  font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 0.78rem;
-  font-weight: 700;
-  line-height: 1.05;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  box-shadow: 1px 1px 3px rgba(20, 43, 68, 0.1);
-}
-
+.bible-side-rail { width: 112px; flex-shrink: 0; display: flex; flex-direction: column; padding-left: 4px; }
+.bible-books-list { flex: 1; display: flex; flex-direction: column; justify-content: flex-start; gap: 2px; }
+.bible-book-tab { width: 100%; flex: none; height: 22px; padding: 0 8px; text-align: left; background: var(--tab-bg, #f7f1e3); color: var(--tab-fg, #142b44); border: 1px solid #c69c3a; border-left: none; border-radius: 0 10px 10px 0; font-family: 'Cormorant Garamond', Georgia, serif; font-size: 0.72rem; font-weight: 700; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; cursor: pointer; box-shadow: 1px 1px 3px rgba(20, 43, 68, 0.1); }
 .bible-book-tab:hover { transform: translateX(2px); }
-.bible-book-tab.active {
-  background: #d89b3c !important;
-  color: #fffaf0 !important;
-  transform: translateX(4px);
-  font-weight: 800;
-}
+.bible-book-tab.active { background: #d89b3c !important; color: #fffaf0 !important; transform: translateX(4px); font-weight: 800; }
 
 @media (min-width: 860px) {
   #bible_text_body { column-count: 2; column-gap: 36px; column-rule: 1px solid rgba(198, 156, 58, 0.38); }
@@ -244,42 +174,9 @@ body.journal-mode main.main.journal-page-surface {
 }
 
 @media (max-width: 960px) {
-  .hadarah-corner-wreath { width: 150px; }
-  .hadarah-topbar { width: 96vw; margin: 10px auto; padding-left: 130px; }
-  .journal-book-shell { width: 96vw; margin: 0 auto 24px; padding: 8px 28px 12px 6px; }
+  .hadarah-corner-wreath { width: 280px !important; top: -18px; left: -18px; }
+  .hadarah-topbar { width: 96vw !important; margin: 10px auto !important; padding-left: 145px; }
+  .journal-book-shell { width: 96vw !important; margin: 0 auto 24px !important; padding: 8px 28px 12px 6px; }
   body.journal-mode #main.journal-page-surface { min-height: 960px; padding: 18px 14px 40px; }
   .bible-side-rail { width: 92px; }
-}
-/* === PROPORTION & BIBLE TAB HEIGHT ADJUSTMENT === */
-.hadarah-corner-wreath {
-  width: 315px !important;
-  max-width: 28vw !important;
-  top: -14px !important;
-  left: -14px !important;
-}
-
-.hadarah-topbar,
-.journal-book-shell {
-  width: calc(100vw - 230px) !important;
-  max-width: 1260px !important;
-  margin-left: auto !important;
-  margin-right: 26px !important;
-}
-
-.bible-books-list {
-  justify-content: flex-start !important;
-  gap: 2px !important;
-}
-
-.bible-book-tab {
-  flex: none !important;
-  height: 22px !important;
-  padding: 0 8px !important;
-  font-size: 0.72rem !important;
-}
-
-@media (max-width: 960px) {
-  .hadarah-corner-wreath { width: 155px !important; }
-  .hadarah-topbar { width: 96vw !important; margin: 10px auto !important; padding-left: 130px !important; }
-  .journal-book-shell { width: 96vw !important; margin: 0 auto 24px !important; }
 }
