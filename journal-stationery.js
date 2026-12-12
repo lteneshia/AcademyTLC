@@ -95,3 +95,22 @@ window.vJournal = function() {
   }
   return h;
 };
+/* Automatically wrap every rendered view inside the Bright Ivory Page Sheet */
+(function() {
+  var origRender = window.render;
+  if (typeof origRender === 'function') {
+    window.render = function() {
+      origRender.apply(this, arguments);
+      var mainEl = document.getElementById('main');
+      if (mainEl && !mainEl.querySelector('.hadarah-bright-page')) {
+        var sheet = document.createElement('div');
+        sheet.className = 'hadarah-bright-page';
+        while (mainEl.firstChild) {
+          if (mainEl.firstChild.id === 'journalStickerLayer') break;
+          sheet.appendChild(mainEl.firstChild);
+        }
+        mainEl.insertBefore(sheet, mainEl.firstChild);
+      }
+    };
+  }
+})();
