@@ -1,4 +1,4 @@
-/* bible-tabs.js — Full-Height Scalloped Bible Book Tabs from OT & NT Sheets */
+/* bible-tabs.js — Exact Slicer for Sideways 6x7 OT & 6x5 NT Scalloped Tabs */
 const BIBLE_BOOKS = {
   OT: [
     "Genesis","Exodus","Leviticus","Numbers","Deuteronomy","Joshua",
@@ -10,18 +10,17 @@ const BIBLE_BOOKS = {
     "Haggai","Zechariah","Malachi"
   ],
   NT: [
-    "Matthew","Mark","Luke","John","Acts",
-    "Romans","1 Corinthians","2 Corinthians","Galatians","Ephesians",
-    "Philippians","Colossians","1 Thessalonians","2 Thessalonians","1 Timothy",
-    "2 Timothy","Titus","Philemon","Hebrews","James",
-    "1 Peter","2 Peter","1 John","2 John","3 John",
-    "Jude","Revelation"
+    "Matthew","Mark","Luke","John","Acts","Romans",
+    "1 Corinthians","2 Corinthians","Galatians","Ephesians","Philippians","Colossians",
+    "1 Thessalonians","2 Thessalonians","1 Timothy","2 Timothy","Titus","Philemon",
+    "Hebrews","James","1 Peter","2 Peter","1 John","2 John",
+    "3 John","Jude","Revelation"
   ]
 };
 
 const TAB_SHEETS = {
-  OT: { src: "./assets/bible-tabs/ot-tabs.png", cols: 6, rows: 7, lastRowOffset: 0 },
-  NT: { src: "./assets/bible-tabs/nt-tabs.png", cols: 5, rows: 6, lastRowOffset: 1.5 }
+  OT: { src: "./assets/bible-tabs/ot-tabs.png", cols: 6, rows: 7 },
+  NT: { src: "./assets/bible-tabs/nt-tabs.png", cols: 6, rows: 5 }
 };
 
 const slicedBibleCache = { OT: null, NT: null };
@@ -37,13 +36,11 @@ function loadBibleSheet(src) {
 }
 
 function clearEdgeGray(ctx, w, h) {
-  const imgData = ctx.getImageData(0, 0, w, h);
-  const d = imgData.data;
-  const vis = new Uint8Array(w * h);
-  const stack = [];
+  const imgData = ctx.getImageData(0, 0, w, h), d = imgData.data;
+  const vis = new Uint8Array(w * h), stack = [];
   const isGray = (i) => {
     const p = i * 4, r = d[p], g = d[p + 1], b = d[p + 2];
-    return Math.abs(r - g) < 18 && Math.abs(g - b) < 18 && r > 90 && r < 225;
+    return Math.abs(r - g) < 18 && Math.abs(g - b) < 18 && r > 85 && r < 230;
   };
   for (let x = 0; x < w; x++) {
     if (isGray(x)) { vis[x] = 1; stack.push(x); }
@@ -72,20 +69,19 @@ function clearEdgeGray(ctx, w, h) {
 
 async function getSlicedBibleTabs(testament) {
   if (slicedBibleCache[testament]) return slicedBibleCache[testament];
-  const cfg = TAB_SHEETS[testament];
-  const books = BIBLE_BOOKS[testament];
+  const cfg = TAB_SHEETS[testament], books = BIBLE_BOOKS[testament];
   const img = await loadBibleSheet(cfg.src);
-  const cellW = img.width / cfg.cols, cellH = img.height / cfg.rows;
-  const lastRowStart = (cfg.rows - 1) * cfg.cols;
+  const padX = img.width * 0.035, padY = img.height * 0.025;
+  const usableW = img.width - padX * 2, usableH = img.height - padY * 2;
+  const cellW = usableW / cfg.cols, cellH = usableH / cfg.rows;
 
   slicedBibleCache[testament] = books.map((book, idx) => {
     const row = Math.floor(idx / cfg.cols);
-    const colBase = idx % cfg.cols;
-    const col = idx >= lastRowStart ? colBase + cfg.lastRowOffset : colBase;
+    const col = idx % cfg.cols;
     const cv = document.createElement("canvas");
     cv.width = Math.round(cellW); cv.height = Math.round(cellH);
     const ctx = cv.getContext("2d");
-    ctx.drawImage(img, col * cellW, row * cellH, cellW, cellH, 0, 0, cv.width, cv.height);
+    ctx.drawImage(img, padX + col * cellW, padY + row * cellH, cellW, cellH, 0, 0, cv.width, cv.height);
     clearEdgeGray(ctx, cv.width, cv.height);
     return { book, dataUrl: cv.toDataURL("image/png") };
   });
@@ -105,7 +101,7 @@ async function renderBibleTabs(containerId, selectId, activeTestament) {
       <button type="button" data-t="OT" style="flex:1;padding:4px 2px;border-radius:7px;border:1px solid #c69c3a;font-size:0.68rem;font-weight:700;cursor:pointer;background:${testament === "OT" ? "#154c54" : "#fffdf8"};color:${testament === "OT" ? "#fffaf0" : "#142b44"};">OT</button>
       <button type="button" data-t="NT" style="flex:1;padding:4px 2px;border-radius:7px;border:1px solid #c69c3a;font-size:0.68rem;font-weight:700;cursor:pointer;background:${testament === "NT" ? "#154c54" : "#fffdf8"};color:${testament === "NT" ? "#fffaf0" : "#142b44"};">NT</button>
     </div>
-    <div class="bible-scallop-list" style="flex:1;display:flex;flex-direction:column;justify-content:space-between;gap:1px;"></div>
+    <div class="bible-scallop-list"></div>
   `;
 
   const list = host.querySelector(".bible-scallop-list");
