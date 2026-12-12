@@ -187,3 +187,14 @@ body.journal-mode textarea {
   .journal-page-surface { padding: 16px 14px 64px; }
   .bible-side-rail { width: 78px; }
 }
+/* Two-Column Study Bible Text Spread */
+@media (min-width: 820px) {
+  #bible_text_body {
+    column-count: 2;
+    column-gap: 32px;
+    column-rule: 1px solid rgba(198, 156, 58, 0.38);
+  }
+  #bible_text_body p {
+    break-inside: avoid;
+  }
+}
