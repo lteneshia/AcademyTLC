@@ -1,4 +1,4 @@
-/* bible-tabs.js — Clean, Unboxed Bible Book List Fitted to Page Height */
+/* bible-tabs.js — Real Full-Height Cardstock Bible Book Tabs (Zero Scrollbar) */
 const BIBLE_BOOKS = {
   OT: [
     "Genesis","Exodus","Leviticus","Numbers","Deuteronomy","Joshua",
@@ -18,6 +18,13 @@ const BIBLE_BOOKS = {
   ]
 };
 
+const TAB_TONES = [
+  { bg: "#fdfaf3", fg: "#142b44" },
+  { bg: "#142b44", fg: "#f7e7c4" },
+  { bg: "#cfe2df", fg: "#0f4a53" },
+  { bg: "#f4ead5", fg: "#142b44" }
+];
+
 function renderBibleTabs(containerId, selectId, activeTestament) {
   const host = document.getElementById(containerId);
   const bookSelect = document.getElementById(selectId);
@@ -31,21 +38,22 @@ function renderBibleTabs(containerId, selectId, activeTestament) {
   const books = BIBLE_BOOKS[testament] || BIBLE_BOOKS.OT;
 
   host.innerHTML = `
-    <div style="display:flex;gap:4px;margin-bottom:6px;position:sticky;top:0;background:#fdfaf3;padding-bottom:4px;z-index:5;">
-      <button type="button" data-t="OT" style="flex:1;padding:5px 2px;border-radius:6px;border:1px solid #c69c3a;font-size:0.72rem;font-weight:700;cursor:pointer;background:${testament === "OT" ? "#154c54" : "#fffdf8"};color:${testament === "OT" ? "#fffaf0" : "#142b44"};">OT</button>
-      <button type="button" data-t="NT" style="flex:1;padding:5px 2px;border-radius:6px;border:1px solid #c69c3a;font-size:0.72rem;font-weight:700;cursor:pointer;background:${testament === "NT" ? "#154c54" : "#fffdf8"};color:${testament === "NT" ? "#fffaf0" : "#142b44"};">NT</button>
+    <div style="display:flex;gap:4px;margin-bottom:5px;">
+      <button type="button" data-t="OT" style="flex:1;padding:5px 2px;border-radius:7px;border:1px solid #c69c3a;font-size:0.72rem;font-weight:700;cursor:pointer;background:${testament === "OT" ? "#154c54" : "#fffdf8"};color:${testament === "OT" ? "#fffaf0" : "#142b44"};">OT</button>
+      <button type="button" data-t="NT" style="flex:1;padding:5px 2px;border-radius:7px;border:1px solid #c69c3a;font-size:0.72rem;font-weight:700;cursor:pointer;background:${testament === "NT" ? "#154c54" : "#fffdf8"};color:${testament === "NT" ? "#fffaf0" : "#142b44"};">NT</button>
     </div>
     <div class="bible-books-list"></div>
   `;
 
   const list = host.querySelector(".bible-books-list");
-  let activeEl = null;
-
-  books.forEach((book) => {
+  books.forEach((book, idx) => {
+    const tone = TAB_TONES[idx % TAB_TONES.length];
     const isActive = book === currentBook;
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = "bible-book-link" + (isActive ? " active" : "");
+    btn.className = "bible-book-tab" + (isActive ? " active" : "");
+    btn.style.setProperty("--tab-bg", tone.bg);
+    btn.style.setProperty("--tab-fg", tone.fg);
     btn.textContent = book;
 
     btn.onclick = () => {
@@ -56,16 +64,10 @@ function renderBibleTabs(containerId, selectId, activeTestament) {
         bookSelect.dispatchEvent(new Event("change", { bubbles: true }));
       }
     };
-
-    if (isActive) activeEl = btn;
     list.appendChild(btn);
   });
 
   host.querySelectorAll("button[data-t]").forEach(btn => {
     btn.onclick = () => renderBibleTabs(containerId, selectId, btn.dataset.t);
   });
-
-  if (activeEl) {
-    setTimeout(() => activeEl.scrollIntoView({ block: "nearest" }), 20);
-  }
 }
