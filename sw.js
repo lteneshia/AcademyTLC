@@ -7,7 +7,8 @@ const ASSETS = [
   './manifest.json',
   './data/kjv.json',
   './data/bsb.json',
-  './calendar-smart.js'
+  './calendar-smart.js',
+  './assets/desk-bg.png'
 ];
 
 self.addEventListener('install', (event) => {
