@@ -182,10 +182,13 @@ function renderPlacedStickers() {
   if (!layer) {
     layer = document.createElement("div");
     layer.id = "journalStickerLayer";
-    layer.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:25;overflow:hidden;";
+    layer.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:55;overflow:hidden;";
     main.appendChild(layer);
     main.addEventListener("pointerdown", (e) => {
-      if (!e.target.closest(".placed-sticker")) { selectedStickerUid = null; renderPlacedStickers(); }
+      if (!e.target.closest(".placed-sticker") && selectedStickerUid) {
+        selectedStickerUid = null;
+        renderPlacedStickers();
+      }
     });
   }
   const items = loadPageStickers(), favs = getFavoriteStickers();
@@ -225,15 +228,27 @@ function renderPlacedStickers() {
         return;
       }
 
-      renderPlacedStickers();
+      wrap.style.cursor = "grabbing";
+      wrap.style.outline = "1.5px dashed #c69c3a";
+      wrap.style.borderRadius = "8px";
       const rect = layer.getBoundingClientRect(), sx = e.clientX, sy = e.clientY, ox = st.x, oy = st.y;
+      let moved = false;
       const move = (mv) => {
+        moved = true;
         st.x = Math.max(2, Math.min(98, ox + ((mv.clientX - sx) / rect.width) * 100));
         st.y = Math.max(16, oy + (mv.clientY - sy));
-        wrap.style.left = `${st.x}%`; wrap.style.top = `${st.y}px`;
+        wrap.style.left = `${st.x}%`;
+        wrap.style.top = `${st.y}px`;
       };
-      const up = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); savePageStickers(items); };
-      window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
+      const up = () => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        wrap.style.cursor = "grab";
+        if (moved) savePageStickers(items);
+        renderPlacedStickers();
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
     });
     layer.appendChild(wrap);
   });
