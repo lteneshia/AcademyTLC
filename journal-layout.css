@@ -478,3 +478,26 @@ body.journal-mode main.main.journal-page-surface {
   body.journal-mode #main.journal-page-surface { padding: 12px 12px 28px !important; }
   .hadarah-bright-page { padding: 18px 14px 24px; }
 }
+/* Fix Corner Florals Draping Cleanly OVER the Bright Ivory Page */
+body.journal-mode #main.journal-page-surface::before,
+body.journal-mode #main.journal-page-surface::after {
+  z-index: 12 !important;
+  width: 245px !important;
+  height: 245px !important;
+  top: 6px;
+  left: 8px;
+}
+
+body.journal-mode #main.journal-page-surface::after {
+  top: auto !important;
+  left: auto !important;
+  bottom: 12px !important;
+  right: 8px !important;
+}
+
+/* Remove Double-Inset Hairline Inside Cards for a Cleaner, Softer Look */
+.hadarah-bright-page .card,
+.hadarah-bright-page .journal-sheet-card {
+  box-shadow: 0 3px 12px rgba(139, 115, 75, 0.06) !important;
+  border: 1px solid rgba(197, 155, 72, 0.35) !important;
+}
