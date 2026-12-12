@@ -18,45 +18,52 @@ function detectCalBannerStyle(title, category) {
 
 function buildGoogleMapUrl(loc) {
   if (!loc) return '';
-  var host = 'https://' + 'www.' + 'google.com';
-  var path = '/maps/search/?api=1&query=';
-  return host + path + encodeURIComponent(loc);
+  const gHost = 'https://' + 'www.' + 'google.com';
+  const gPath = '/maps/search/?api=1&query=' + encodeURIComponent(loc);
+  return gHost + gPath;
 }
 
 window.searchCalPlaces = function(query, boxId, inputId) {
   clearTimeout(_calLocTimer);
-  var box = document.getElementById(boxId || 'calLocDropdown');
-  window._activeLocInput = inputId || 'appt_loc';
-  window._activeLocBox = boxId || 'calLocDropdown';
+  const targetBoxId = boxId || 'calLocDropdown';
+  const targetInputId = inputId || 'appt_loc';
+  const box = document.getElementById(targetBoxId);
   if (!box) return;
-  var q = String(query || '').trim();
-  if (q.length < 3) { box.style.display = 'none'; return; }
-
-  box.innerHTML = '<div class="cal-loc-item" style="color:var(--mu);">Searching addresses...</div>';
-  box.style.display = 'block';
-
-  _calLocTimer = setTimeout(function() {
-    var arcHost = 'https://' + 'geocode.' + 'arcgis.com';
-    var arcPath = '/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&maxLocations=5&outFields=Match_addr&singleLine=';
-    fetch(arcHost + arcPath + encodeURIComponent(q))
-      .then(function(r) { return r.json(); })
-      .then(function(data) {
-        var labels = (data && data.candidates ? data.candidates : []).map(function(c) {
-          return c.address;
-        }).filter(Boolean);
-        renderLocDropdownItems(box, labels, q);
-      })
-      .catch(function() { renderLocDropdownItems(box, [], q); });
-  }, 260);
+  if (query.trim().length < 3) {
+    box.style.display = 'none';
+    return;
+  }
+  _calLocTimer = setTimeout(async () => {
+    try {
+      const host = 'https://' + 'photon.' + 'komoot.io';
+      const path = '/api/?limit=5&q=' + encodeURIComponent(query);
+      const res = await fetch(host + path);
+      const data = await res.json();
+      if (!data.features || !data.features.length) {
+        box.style.display = 'none';
+        return;
+      }
+      box.innerHTML = data.features.map(f => {
+        const p = f.properties;
+        const street = [p.housenumber, p.street].filter(Boolean).join(' ');
+        const label = [p.name, street, p.city, p.state].filter(Boolean).join(', ');
+        const safe = label.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        return `<div class="cal-loc-item" onclick="pickCalPlace('${safe}','${targetInputId}','${targetBoxId}')">📍 ${label}</div>`;
+      }).join('');
+      box.style.display = 'block';
+    } catch (e) {
+      box.style.display = 'none';
+    }
+  }, 350);
 };
 
-
-window.pickCalPlace = function(val) {
-  var inp = document.getElementById(window._activeLocInput || 'appt_loc');
-  var box = document.getElementById(window._activeLocBox || 'calLocDropdown');
+window.pickCalPlace = function(val, inputId, boxId) {
+  const inp = document.getElementById(inputId || 'appt_loc');
+  const box = document.getElementById(boxId || 'calLocDropdown');
   if (inp) inp.value = val;
   if (box) box.style.display = 'none';
 };
+
 
 window.toggleCalStreakDrawer = function() {
   UI.calStreaksOpen = !UI.calStreaksOpen;
