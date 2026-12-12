@@ -1,4 +1,4 @@
-/* journal-tabs.js — Hadarah Header, Transparent Corner Wreath & Side Index Tabs */
+/* journal-tabs.js — Floating Header Pills, Corner Wreath & Vertical Side Index Tabs */
 const JOURNAL_INDEX_TABS = [
   { view: "today", label: "TODAY" },
   { view: "bible", label: "BIBLE" },
