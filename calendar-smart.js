@@ -49,13 +49,18 @@ function toggleCalStreakDrawer() {
   UI.calStreaksOpen = !UI.calStreaksOpen;
   render();
 }
-/* Upgraded Calendar View with Collapsible Streaks & Inline Smart Appointment Box */
-function selectCalendarDate(dateStr) {
+window.toggleCalApptForm = function(e) {
+  if (e && e.stopPropagation) e.stopPropagation();
+  UI.calApptFormOpen = !UI.calApptFormOpen;
+  render();
+};
+
+window.selectCalendarDate = function(dateStr) {
   UI.selectedCalDate = dateStr;
   render();
-}
+};
 
-function addSmartCalendarAppointment(dateKey) {
+window.addSmartCalendarAppointment = function(dateKey) {
   var timeVal = val('appt_time') || '09:00';
   var catVal = val('appt_cat') || 'appt';
   var titleVal = val('appt_desc');
@@ -81,19 +86,46 @@ function addSmartCalendarAppointment(dateKey) {
   UI.calApptFormOpen = false;
   render();
   toast('Scheduled with smart banner!');
+};
+
+function renderCalAssignedReadings_(dateStr) {
+  var rows = window._rawAdminPlan || [];
+  var r1 = '', r2 = '', found = false;
+  for (var i = 1; i < rows.length; i++) {
+    var row = rows[i];
+    if (row && String(row[0] || '').trim() === dateStr) {
+      found = true;
+      r1 = String(row[1] || '').trim();
+      r2 = String(row[2] || '').trim();
+      break;
+    }
+  }
+  var out = '<div style="background:rgba(220,233,230,0.45);border:1px solid rgba(27,107,120,0.25);border-radius:12px;padding:10px 12px;margin-bottom:12px;">';
+  out += '<div class="ey" style="font-size:10.5px;margin-bottom:4px;color:var(--rose-d);">📖 Assigned Readings</div>';
+  if (!found || (!r1 && !r2)) {
+    out += '<div class="mu sm" style="font-style:italic;">No reading scheduled for this date.</div></div>';
+    return out;
+  }
+  var formatLink = function(label, ref) {
+    if (!ref) return '';
+    var isRest = (ref === 'Rest Day' || ref === 'None Assigned');
+    var valHtml = isRest
+      ? '<span class="mu sm">' + esc(ref) + '</span>'
+      : '<span style="color:var(--rose);text-decoration:underline;font-weight:600;cursor:pointer;" onclick="routeToBiblePassage(\'' + esc(ref).replace(/'/g, "\\'") + '\')">' + esc(ref) + '</span>';
+    return '<div style="font-size:13.5px;margin-top:3px;"><b>' + label + ':</b> ' + valHtml + '</div>';
+  };
+  out += formatLink('Reading 1', r1) + formatLink('Reading 2', r2) + '</div>';
+  return out;
 }
-
-
-function vCalendar() {
+window.vCalendar = function() {
   var st = streaks(), m = UI.month || today().slice(0, 7), first = pd(m + '-01'), y = first.getFullYear(), mo = first.getMonth();
   var nDays = new Date(y, mo + 1, 0).getDate(), pad = first.getDay();
   UI.selectedCalDate = UI.selectedCalDate || today();
   S.calNotes = S.calNotes || {};
   S.calAppts = S.calAppts || {};
 
-  var h = ph('Calendar Matrix', 'My Journey', 'Select any day to view or add smart appointments, maps, and study notes.');
+  var h = ph('Calendar Matrix', 'My Journey', 'Select any day to view assigned readings, smart appointments, maps, and study notes.');
 
-  // Compact Click-to-Expand Streak & Milestones Bar
   h += '<div class="card" style="padding:10px 16px; margin-bottom:14px; cursor:pointer;" onclick="toggleCalStreakDrawer()">';
   h += '  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">';
   h += '    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">';
@@ -109,13 +141,11 @@ function vCalendar() {
   }
   h += '</div>';
 
-  // Side-by-Side 2-Column Spread
   h += '<div class="cal-split-spread">';
 
-  // LEFT COLUMN: Monthly Grid
   var prev = iso(new Date(y, mo - 1, 1)).slice(0, 7), next = iso(new Date(y, mo + 1, 1)).slice(0, 7);
   h += '  <div class="card" style="margin-bottom:0;">';
-  h += '    <div class="hd"><button class="iconbtn" onclick="UI.month=\'' + prev + '\';render()">' + ic('back') + '</button><h2 style="text-align:center;margin:0;flex:1;">' + MONL[mo] + ' ' + y + '</h2><button class="iconbtn" onclick="UI.month=\'' + next + '\';render()">' + ic('next') + '</button></div>';
+  h += '    <div class="hd"><button type="button" class="iconbtn" onclick="UI.month=\'' + prev + '\';render()">' + ic('back') + '</button><h2 style="text-align:center;margin:0;flex:1;">' + MONL[mo] + ' ' + y + '</h2><button type="button" class="iconbtn" onclick="UI.month=\'' + next + '\';render()">' + ic('next') + '</button></div>';
   h += '    <div class="cal" style="cursor:pointer;">' + DOW.map(function(d) { return '<div class="dh">' + d.charAt(0) + '</div>'; }).join('');
   for (var i = 0; i < pad; i++) h += '<div class="c out"></div>';
 
@@ -138,19 +168,19 @@ function vCalendar() {
   h += '    </div>';
   h += '  </div>';
 
-  // RIGHT COLUMN: Selected Day's Schedule, Collapsible Form & Notes
   var sDate = UI.selectedCalDate;
   var apptList = (S.calAppts[sDate] || []).slice().sort(function(a, b) { return a.time.localeCompare(b.time); });
-  h += '  <div id="calDayPanel" class="card" style="border-top:4px solid var(--rose); margin-bottom:0;">';
+  h += '  <div id="calDayPanel" class="card" style="border-top:4px solid var(--rose); margin-bottom:0; position:relative; z-index:30;">';
   h += '    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;border-bottom:1px solid var(--line);padding-bottom:8px;">';
   h += '      <div><div class="ey" style="font-size:10px;">Selected Day</div><h3 style="margin:2px 0 0;color:var(--rose-d);">' + fmtD(sDate, true) + '</h3></div>';
   h += '      <div style="display:flex;gap:6px;flex-wrap:wrap;">';
-  h += '        <button type="button" class="btn sm pri" onclick="toggleCalApptForm()">' + (UI.calApptFormOpen ? '✕ Close' : '+ Add Event') + '</button>';
+  h += '        <button type="button" class="btn sm pri" onclick="toggleCalApptForm(event)">' + (UI.calApptFormOpen ? '✕ Close' : '+ Add Event') + '</button>';
   h += '        <button type="button" class="btn sm" onclick="openSpreadDate(\'' + sDate + '\',\'planner\')">Day Spread &rarr;</button>';
   h += '      </div>';
   h += '    </div>';
 
-  // Collapsible Smart Appointment Form
+  h += renderCalAssignedReadings_(sDate);
+
   if (UI.calApptFormOpen) {
     h += '  <div class="cal-smart-form" style="background:rgba(245,239,226,0.65);padding:12px;border-radius:14px;border:1px solid rgba(198,156,58,0.4);">';
     h += '    <input type="time" id="appt_time" value="09:00">';
@@ -162,7 +192,6 @@ function vCalendar() {
     h += '  </div>';
   }
 
-  // Smart Banners List
   if (apptList.length) {
     apptList.forEach(function(ap, idx) {
       var stInfo = ap.icon ? { icon: ap.icon, color: ap.color || '' } : detectCalBannerStyle(ap.desc, 'appt');
@@ -179,7 +208,6 @@ function vCalendar() {
     h += '<p class="mu sm" style="margin-bottom:12px;">No appointments scheduled. Tap <b>+ Add Event</b> above to add a timed block with maps.</p>';
   }
 
-  // Daily Notes Auto-Saver
   var curNote = S.calNotes[sDate] || '';
   h += '    <div class="fld" style="margin-top:12px;margin-bottom:0;">';
   h += '      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><label class="ey" style="margin:0;">Daily Notes &amp; Highlights</label>';
@@ -189,4 +217,4 @@ function vCalendar() {
   h += '  </div>';
   h += '</div>';
   return h;
-}
+};
