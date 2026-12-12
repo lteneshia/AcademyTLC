@@ -54,21 +54,37 @@ function addSpreadScheduleItem(dateStr) {
   const titleEl = document.getElementById("sp_sched_title");
   const locEl = document.getElementById("sp_sched_loc");
   if (!timeEl || !titleEl || !titleEl.value.trim()) return;
+
+  const timeVal = timeEl.value || "09:00";
+  const titleVal = titleEl.value.trim();
+  const locVal = locEl ? locEl.value.trim() : "";
+  const style = typeof detectCalBannerStyle === "function" ? detectCalBannerStyle(titleVal, "appt") : { icon: "🌿", color: "" };
+
   const rec = getSpreadRecord(dateStr);
-  rec.schedule.push({
-    time: timeEl.value || "08:00",
-    title: titleEl.value.trim(),
-    loc: locEl ? locEl.value.trim() : ""
-  });
+  rec.schedule.push({ time: timeVal, title: titleVal, loc: locVal, icon: style.icon, color: style.color });
   rec.schedule.sort((a, b) => a.time.localeCompare(b.time));
   saveSpreadRecord(dateStr, rec);
+
+  if (typeof S !== "undefined" && typeof put === "function") {
+    S.calAppts = S.calAppts || {};
+    S.calAppts[dateStr] = S.calAppts[dateStr] || [];
+    S.calAppts[dateStr].push({ time: timeVal, desc: titleVal, location: locVal, icon: style.icon, color: style.color });
+    S.calAppts[dateStr].sort((a, b) => a.time.localeCompare(b.time));
+    put("settings", { id: "calApptsState", data: S.calAppts }, true);
+  }
   if (typeof render === "function") render();
 }
 
 function removeSpreadScheduleItem(dateStr, idx) {
   const rec = getSpreadRecord(dateStr);
+  const removed = rec.schedule[idx];
   rec.schedule.splice(idx, 1);
   saveSpreadRecord(dateStr, rec);
+
+  if (removed && typeof S !== "undefined" && S.calAppts && S.calAppts[dateStr]) {
+    S.calAppts[dateStr] = S.calAppts[dateStr].filter(a => !(a.time === removed.time && a.desc === removed.title));
+    if (typeof put === "function") put("settings", { id: "calApptsState", data: S.calAppts }, true);
+  }
   if (typeof render === "function") render();
 }
 
@@ -109,16 +125,20 @@ function renderPlannerSubPage(d) {
     return `<button type="button" onclick="setSpreadWater('${d}',${i + 1})" title="${i + 1} cup(s)" style="width:30px;height:34px;border-radius:6px 6px 10px 10px;border:1.5px solid #1b6b78;background:${filled ? "#1b6b78" : "#fffdf8"};color:${filled ? "#fff" : "#1b6b78"};font-size:0.75rem;font-weight:700;cursor:pointer;">💧</button>`;
   }).join("");
 
-  const schedRows = (rec.schedule || []).map((item, idx) => `
-    <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:rgba(255,253,248,0.85);border-left:3px solid #c69c3a;margin-bottom:6px;">
-      <strong style="color:#0f4a53;min-width:58px;">${esc(item.time)}</strong>
-      <div style="flex:1;">
-        <div style="font-weight:600;color:#142b44;">${esc(item.title)}</div>
-        ${item.loc ? `<div class="mu sm">📍 ${esc(item.loc)}</div>` : ""}
+  const schedRows = (rec.schedule || []).map((item, idx) => {
+    const mapUrl = item.loc ? `https://google.com{encodeURIComponent(item.loc)}` : "";
+    const mapLink = mapUrl ? ` <a class="cal-map-link" href="${mapUrl}" target="_blank" rel="noopener">📍 Map</a>` : "";
+    const travel = item.travel ? ` • ⏱️ ${esc(item.travel)}` : "";
+    return `
+      <div class="cal-banner ${item.color || ""}">
+        <div>
+          <strong>${esc(item.time)} — ${item.icon || "🌿"} ${esc(item.title)}</strong>
+          <div class="mu sm">${esc(item.loc || "")}${mapLink}${travel}</div>
+        </div>
+        <button type="button" class="iconbtn" onclick="removeSpreadScheduleItem('${d}',${idx})">✕</button>
       </div>
-      <button type="button" class="iconbtn" onclick="removeSpreadScheduleItem('${d}',${idx})">✕</button>
-    </div>
-  `).join("") || `<p class="mu sm">No timed events added yet for this date.</p>`;
+    `;
+  }).join("") || `<p class="mu sm">No timed events added yet for this date.</p>`;
 
   return `
     <div class="grid g2" style="gap:16px;">
@@ -145,11 +165,14 @@ function renderPlannerSubPage(d) {
 
       <div class="card">
         <div class="hd"><h3>24-Hour Daily Schedule</h3><span class="tag">Time &amp; Location</span></div>
-        <div style="display:grid;grid-template-columns:95px 1fr 1fr auto;gap:6px;margin-bottom:12px;">
+        <div class="cal-smart-form" style="margin-bottom:12px;">
           <input type="time" id="sp_sched_time" value="09:00">
           <input type="text" id="sp_sched_title" placeholder="Event or task...">
-          <input type="text" id="sp_sched_loc" placeholder="Location...">
-          <button type="button" class="btn sm pri" onclick="addSpreadScheduleItem('${d}')">Add</button>
+          <div class="cal-loc-wrap full-span">
+            <input type="text" id="sp_sched_loc" oninput="searchCalPlaces(this.value,'spLocDropdown','sp_sched_loc')" placeholder="Business name or address..." autocomplete="off">
+            <div id="spLocDropdown" class="cal-loc-dropdown"></div>
+          </div>
+          <button type="button" class="btn sm pri full-span" onclick="addSpreadScheduleItem('${d}')">+ Add to 24-Hr Schedule</button>
         </div>
         <div style="max-height:310px;overflow-y:auto;">${schedRows}</div>
       </div>
