@@ -445,3 +445,36 @@ body.journal-mode main.main.journal-page-surface {
 body.journal-mode .shell {
   background: transparent !important;
 }
+/* Layer 1: Beige Parchment Mat Inside the Teal Book Cover */
+body.journal-mode #main.journal-page-surface,
+body.journal-mode main.main.journal-page-surface {
+  background-color: #f3eadb !important;
+  background-image: radial-gradient(circle at 20% 20%, rgba(197, 155, 72, 0.14), transparent 50%) !important;
+  padding: 24px 26px 36px !important;
+}
+
+/* Layer 2: Bright Ivory Page Sheet Sitting Inside the Beige Mat */
+.hadarah-bright-page {
+  position: relative;
+  z-index: 5;
+  background: #fffdf8;
+  border: 1px solid rgba(197, 155, 72, 0.6);
+  border-radius: 18px;
+  padding: 26px 30px 34px;
+  min-height: 1060px;
+  box-shadow: 0 4px 20px rgba(139, 115, 75, 0.08);
+}
+
+/* Layer 3: Crisp Journal Cards Inside the Bright Page */
+.hadarah-bright-page .journal-sheet-card,
+.hadarah-bright-page .card {
+  background: #fffdf9 !important;
+  border: 1px solid rgba(197, 155, 72, 0.38) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 4px 16px rgba(197, 155, 72, 0.08) !important;
+}
+
+@media (max-width: 760px) {
+  body.journal-mode #main.journal-page-surface { padding: 12px 12px 28px !important; }
+  .hadarah-bright-page { padding: 18px 14px 24px; }
+}
