@@ -7,6 +7,7 @@ const ASSETS = [
   './manifest.json',
   './data/kjv.json',
   './data/bsb.json'
+  './calendar-smart.js'
 ];
 
 self.addEventListener('install', (event) => {
