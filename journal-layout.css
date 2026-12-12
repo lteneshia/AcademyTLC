@@ -94,11 +94,11 @@ body.journal-mode textarea {
 .hadarah-pill.active { background: var(--ink-teal) !important; border-color: var(--ink-teal) !important; color: #fffaf0 !important; }
 .hadarah-pill.sticker-pill { background: linear-gradient(135deg, #d89b3c 0%, #bd7d24 100%) !important; color: #fffaf0 !important; }
 
-/* Journal Book Stretched Left While Clearing the Wreath */
+/* Journal Book Moved ~1 Inch Closer to the Wreath */
 .journal-book-shell {
   position: relative;
-  width: calc(100vw - 235px) !important;
-  max-width: 1320px !important;
+  width: calc(100vw - 140px) !important;
+  max-width: 1415px !important;
   margin: 0 24px 28px auto !important;
   padding: 14px 32px 18px 14px;
   background: linear-gradient(150deg, var(--cover-teal) 0%, var(--cover-teal-deep) 100%);
@@ -106,6 +106,7 @@ body.journal-mode textarea {
   box-shadow: 0 20px 44px rgba(14, 55, 62, 0.22);
   z-index: 46;
 }
+
 
 /* Full-Length Cream Journal Page */
 body.journal-mode #main.journal-page-surface,
