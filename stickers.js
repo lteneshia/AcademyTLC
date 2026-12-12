@@ -1,4 +1,4 @@
-/* stickers.js — Categorized Sticker Drawer & Interactive Journal Placement */
+/* stickers.js — Multi-Extension Sticker Drawer & Interactive Placement */
 const STICKER_CATEGORIES = [
   { id: "faith-and-fellowship", label: "Faith & People", prefix: "people-", count: 13 },
   { id: "scripture", label: "Scripture", prefix: "scripture-", count: 9 },
@@ -11,6 +11,20 @@ const STICKER_CATEGORIES = [
 const STICKER_STORAGE_KEY = "tlc_placed_stickers_v1";
 let activeStickerCat = STICKER_CATEGORIES[0].id;
 let selectedStickerUid = null;
+
+function resolveStickerImg(imgEl, basePath) {
+  const exts = [".png", ".jpg", ".jpeg", ".webp"];
+  let idx = 0;
+  imgEl.onerror = () => {
+    idx++;
+    if (idx < exts.length) {
+      imgEl.src = basePath + exts[idx];
+    } else if (imgEl.parentElement) {
+      imgEl.parentElement.style.display = "none";
+    }
+  };
+  imgEl.src = basePath + exts[0];
+}
 
 function getStickerPageKey() {
   const view = (typeof UI !== "undefined" && UI.view) ? UI.view : "today";
@@ -30,7 +44,7 @@ function savePageStickers(list) {
     const all = JSON.parse(localStorage.getItem(STICKER_STORAGE_KEY) || "{}");
     all[getStickerPageKey()] = list;
     localStorage.setItem(STICKER_STORAGE_KEY, JSON.stringify(all));
-  } catch (e) { console.warn("Sticker save error", e); }
+  } catch (e) {}
 }
 
 function ensureStickerLayer() {
@@ -125,17 +139,10 @@ function openStickerDrawer() {
   if (!drawer) {
     drawer = document.createElement("div");
     drawer.id = "tlcStickerDrawer";
-    drawer.style.cssText = "position:fixed;inset:x 0 bottom 0;left:0;right:0;bottom:0;z-index:9600;background:#faf4e8;border-top:2px solid #c69c3a;border-radius:20px 20px 0 0;padding:16px;max-height:52vh;display:flex;flex-direction:column;box-shadow:0 -10px 30px rgba(0,0,0,.28);";
+    drawer.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:9600;background:#faf4e8;border-top:2px solid #c69c3a;border-radius:20px 20px 0 0;padding:16px;max-height:52vh;display:flex;flex-direction:column;box-shadow:0 -10px 30px rgba(0,0,0,.28);";
     document.body.appendChild(drawer);
   }
   const cat = STICKER_CATEGORIES.find(c => c.id === activeStickerCat) || STICKER_CATEGORIES[0];
-  let gridHtml = "";
-  for (let i = 1; i <= cat.count; i++) {
-    const src = `./assets/stickers/${cat.id}/${cat.prefix}${i}.png`;
-    gridHtml += `<button type="button" onclick="addStickerToPage('${src}')" style="background:rgba(255,255,255,.7);border:1px solid rgba(198,156,58,.4);border-radius:12px;padding:8px;cursor:pointer;">
-      <img src="${src}" loading="lazy" style="width:100%;height:64px;object-fit:contain;display:block;">
-    </button>`;
-  }
   drawer.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
       <strong style="color:#142b44;font-size:1rem;">Journal Stickers</strong>
@@ -144,7 +151,20 @@ function openStickerDrawer() {
     <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:10px;">
       ${STICKER_CATEGORIES.map(c => `<button type="button" onclick="activeStickerCat='${c.id}';openStickerDrawer();" style="white-space:nowrap;padding:6px 12px;border-radius:999px;border:1px solid #c69c3a;font-size:.8rem;font-weight:600;cursor:pointer;background:${c.id === activeStickerCat ? '#142b44' : '#fffaf0'};color:${c.id === activeStickerCat ? '#fffaf0' : '#142b44'};">${c.label}</button>`).join("")}
     </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px;overflow-y:auto;">${gridHtml}</div>`;
+    <div id="stickerDrawerGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:10px;overflow-y:auto;"></div>`;
+
+  const grid = drawer.querySelector("#stickerDrawerGrid");
+  for (let i = 1; i <= cat.count; i++) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.style.cssText = "background:rgba(255,255,255,.75);border:1px solid rgba(198,156,58,.4);border-radius:12px;padding:8px;cursor:pointer;";
+    const img = document.createElement("img");
+    img.style.cssText = "width:100%;height:64px;object-fit:contain;display:block;";
+    resolveStickerImg(img, `./assets/stickers/${cat.id}/${cat.prefix}${i}`);
+    btn.onclick = () => addStickerToPage(img.src);
+    btn.appendChild(img);
+    grid.appendChild(btn);
+  }
   drawer.style.display = "flex";
 }
 
