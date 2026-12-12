@@ -1,4 +1,4 @@
-/* journal-tabs.js — Hadarah Top Bar & Vertical Cover Divider Tabs */
+/* journal-tabs.js — Hadarah Header, Transparent Corner Wreath & Side Index Tabs */
 const JOURNAL_INDEX_TABS = [
   { view: "today", label: "TODAY" },
   { view: "bible", label: "BIBLE" },
@@ -12,11 +12,41 @@ const JOURNAL_INDEX_TABS = [
   { view: "game", label: "GAME" }
 ];
 
+function stripCheckerboardToDataUrl(src, callback) {
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = () => {
+    const cv = document.createElement("canvas");
+    cv.width = img.width; cv.height = img.height;
+    const ctx = cv.getContext("2d");
+    ctx.drawImage(img, 0, 0);
+    const imgData = ctx.getImageData(0, 0, cv.width, cv.height);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+      if ((maxC - minC) < 14 && maxC > 180) d[i + 3] = 0;
+    }
+    ctx.putImageData(imgData, 0, 0);
+    callback(cv.toDataURL("image/png"));
+  };
+  img.onerror = () => callback(src);
+  img.src = src;
+}
+
 function renderSideIndexTabs() {
   const shell = document.querySelector(".journal-book-shell");
   if (!shell) return;
 
-  // 1. Top Hadarah-style Header Bar above the Teal Leather Cover
+  if (!document.getElementById("hadarahCornerWreath")) {
+    const wreath = document.createElement("img");
+    wreath.id = "hadarahCornerWreath";
+    wreath.className = "hadarah-corner-wreath";
+    wreath.alt = "Academy T.L.C. Emblem";
+    document.body.appendChild(wreath);
+    stripCheckerboardToDataUrl("./assets/header-wreath.png", (cleanUrl) => { wreath.src = cleanUrl; });
+  }
+
   let topbar = document.getElementById("hadarahTopbar");
   if (!topbar) {
     topbar = document.createElement("div");
@@ -34,13 +64,10 @@ function renderSideIndexTabs() {
     { view: "adminPlan", label: "Plan" }
   ];
 
-    topbar.innerHTML = `
-    <div style="display:flex;align-items:center;gap:12px;">
-      <img src="./assets/header-wreath.png" alt="Academy T.L.C." style="width:58px;height:58px;object-fit:contain;mix-blend-mode:multiply;">
-      <div>
-        <div class="hadarah-brand-title">Academy T.L.C.</div>
-        <div class="hadarah-brand-sub">Where Jesus is the cornerstone · Study Journal &amp; Planner</div>
-      </div>
+  topbar.innerHTML = `
+    <div>
+      <div class="hadarah-brand-title">Academy T.L.C.</div>
+      <div class="hadarah-brand-sub">Where Jesus is the cornerstone · Study Journal &amp; Planner</div>
     </div>
     <div class="hadarah-top-pills">
       ${quickPills.map(p => `<button type="button" class="hadarah-pill ${currentView === p.view ? "active" : ""}" onclick="go('${p.view}')">${p.label}</button>`).join("")}
@@ -48,8 +75,6 @@ function renderSideIndexTabs() {
     </div>
   `;
 
-
-  // 2. Vertical Cardstock Divider Tabs attached inside the right teal leather edge
   let rail = document.getElementById("tlcSideTabsRail");
   if (!rail) {
     rail = document.createElement("nav");
@@ -59,8 +84,6 @@ function renderSideIndexTabs() {
   }
 
   rail.innerHTML = JOURNAL_INDEX_TABS.map(t => `
-    <button type="button"
-      class="side-tab-item ${currentView === t.view ? "active" : ""}"
-      onclick="go('${t.view}')">${t.label}</button>
+    <button type="button" class="side-tab-item ${currentView === t.view ? "active" : ""}" onclick="go('${t.view}')">${t.label}</button>
   `).join("");
 }
