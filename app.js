@@ -3,7 +3,7 @@ var VERSES = [
   ['Philippians 4:6', 'Be careful for nothing; but in every thing by prayer and supplication with thanksgiving let your requests be made known unto God.'],
   ['Jeremiah 29:11', 'For I know the thoughts that I think toward you, saith the LORD, thoughts of peace, and not of evil, to give you an expected end.'],
   ['Proverbs 3:5–6', 'Trust in the LORD with all thine heart; and lean not unto thine own understanding. In all thy ways acknowledge him, and he shall direct thy paths.'],
-  ['Isaiah 40:31', 'But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint.'],
+  ['Isaiah 40:31', 'But they that wait upon the LORD shvbiball renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint.'],
   ['1 Thessalonians 5:16–18', 'Rejoice evermore. Pray without ceasing. In every thing give thanks: for this is the will of God in Christ Jesus concerning you.'],
   ['Lamentations 3:22–23', 'It is of the LORD\'s mercies that we are not consumed, because his compassions fail not. They are new every morning: great is thy faithfulness.'],
   ['Psalm 46:1', 'God is our refuge and strength, a very present help in trouble.'],
@@ -3476,7 +3476,6 @@ function vBible() {
   h += '  <button type="button" class="btn sm" style="' + evStyle + '" onclick="toggleEveningTheme()">' + (isEv ? '🕯️ Evening' : '☀️ Day') + '</button>';
   h += '  <button type="button" class="btn sm" style="border-color:var(--gold);background:var(--gold2);color:var(--ink);" onclick="openBibleHighlightsModal()">✨ Highlights</button>';
   h += '  <button type="button" class="btn sm" style="border-color:var(--rose);background:var(--card);color:var(--rose-d);" onclick="openBibleSearchModal()">🔍 Search</button>';
-
   h += '  <div style="display:flex; gap:4px; margin-left:auto;">';
   h += '    <button type="button" class="btn sm" style="padding:6px 10px;" aria-label="Decrease text size" onclick="stepBibleFont(-2)">A-</button>';
   h += '    <button type="button" class="btn sm" style="padding:6px 10px;" aria-label="Increase text size" onclick="stepBibleFont(2)">A+</button>';
@@ -3489,46 +3488,49 @@ function vBible() {
   h += '  <button type="button" class="btn sm" style="' + audioStyle + '" onclick="toggleBibleAudio()">' + audioLabel + '</button>';
   h += '</div>';
 
-  h += '<div id="bibleTabsHost"></div>';
-  h += '<div class="card" style="margin-bottom: 16px; padding: 14px 20px;">';
-  h += '  <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin-bottom: 0;">';
-  h += '    <div class="f" style="margin-bottom: 0;"><span>Book</span><select id="b_book" onchange="changeBibleBook(this.value)">';
+  h += '<div class="bible-reader-layout">';
+  h += '  <div class="bible-reader-main">';
+  h += '    <div class="card" style="margin-bottom: 16px; padding: 14px 20px;">';
+  h += '      <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin-bottom: 0;">';
+  h += '        <div class="f" style="margin-bottom: 0;"><span>Book</span><select id="b_book" onchange="changeBibleBook(this.value)">';
 
   BOOKS.forEach(function(bk) {
     var bName = String(bk.slice(0, 1));
-    h += '      <option value="' + bName + '"' + (UI.bibleBook === bName ? ' selected' : '') + '>' + bName + '</option>';
+    h += '          <option value="' + bName + '"' + (UI.bibleBook === bName ? ' selected' : '') + '>' + bName + '</option>';
   });
-  h += '    </select></div>';
+  h += '        </select></div>';
 
   var currentBookDef = BOOKS.filter(function(b) { return String(b.slice(0, 1)) === UI.bibleBook; }).shift() || BOOKS.slice(0, 1).shift();
   var totalChapters = parseInt(currentBookDef.slice(1, 2), 10) || 50;
 
-  h += '    <div class="f" style="margin-bottom: 0;"><span>Chapter</span><select id="b_chap" onchange="changeBibleChapter(this.value)">';
+  h += '        <div class="f" style="margin-bottom: 0;"><span>Chapter</span><select id="b_chap" onchange="changeBibleChapter(this.value)">';
   for (var c = 1; c <= totalChapters; c++) {
-    h += '      <option value="' + c + '"' + (String(UI.bibleChapter) === String(c) ? ' selected' : '') + '>' + c + '</option>';
+    h += '          <option value="' + c + '"' + (String(UI.bibleChapter) === String(c) ? ' selected' : '') + '>' + c + '</option>';
   }
-  h += '    </select></div>';
+  h += '        </select></div>';
 
   var totalVerses = getBibleVerseCount(UI.bibleBook, UI.bibleChapter);
-  h += '    <div class="f" style="margin-bottom: 0;"><span>Verse</span><select id="b_verse" onchange="changeBibleVerse(this.value)">';
-  h += '      <option value="All"' + (UI.bibleVerse === 'All' ? ' selected' : '') + '>All</option>';
+  h += '        <div class="f" style="margin-bottom: 0;"><span>Verse</span><select id="b_verse" onchange="changeBibleVerse(this.value)">';
+  h += '          <option value="All"' + (UI.bibleVerse === 'All' ? ' selected' : '') + '>All</option>';
   for (var v = 1; v <= totalVerses; v++) {
-    h += '      <option value="' + v + '"' + (String(UI.bibleVerse) === String(v) ? ' selected' : '') + '>' + v + '</option>';
+    h += '          <option value="' + v + '"' + (String(UI.bibleVerse) === String(v) ? ' selected' : '') + '>' + v + '</option>';
   }
+  h += '        </select></div>';
+  h += '      </div>';
+  h += '    </div>';
 
-  h += '    </select></div>';
+  h += '    <div class="card" style="min-height: 300px;">';
+  h += '      <div id="bible_text_loading" class="mu" style="display:none;">' + ic('today', 'spin') + ' Loading ' + esc(UI.bibleVersion) + ' scripture text...</div>';
+  h += '      <div id="bible_text_body" class="read" style="font-family: var(--serif); font-size: ' + fontSize + 'px; line-height: 1.65; color: var(--ink);">';
+  h += '        <p class="mu">Select a passage above to load text details.</p>';
+  h += '      </div>';
+  h += '      <div style="display:flex; justify-content:space-between; gap:10px; margin-top:20px; padding-top:14px; border-top:1px solid var(--line);">';
+  h += '        <button type="button" class="btn sm" onclick="stepBibleChapter(-1)">&lsaquo; Previous Chapter</button>';
+  h += '        <button type="button" class="btn sm" onclick="stepBibleChapter(1)">Next Chapter &rsaquo;</button>';
+  h += '      </div>';
+  h += '    </div>';
   h += '  </div>';
-  h += '</div>';
-
-  h += '<div class="card" style="min-height: 300px;">';
-  h += '  <div id="bible_text_loading" class="mu" style="display:none;">' + ic('today', 'spin') + ' Loading ' + esc(UI.bibleVersion) + ' scripture text...</div>';
-  h += '  <div id="bible_text_body" class="read" style="font-family: var(--serif); font-size: ' + fontSize + 'px; line-height: 1.65; color: var(--ink);">';
-  h += '    <p class="mu">Select a passage above to load text details.</p>';
-  h += '  </div>';
-  h += '  <div style="display:flex; justify-content:space-between; gap:10px; margin-top:20px; padding-top:14px; border-top:1px solid var(--line);">';
-  h += '    <button type="button" class="btn sm" onclick="stepBibleChapter(-1)">&lsaquo; Previous Chapter</button>';
-  h += '    <button type="button" class="btn sm" onclick="stepBibleChapter(1)">Next Chapter &rsaquo;</button>';
-  h += '  </div>';
+  h += '  <aside id="bibleTabsHost" class="bible-side-rail"></aside>';
   h += '</div>';
 
   h += '<div id="bible_verse_bar" style="display:none; position:sticky; bottom:74px; z-index:25; margin-top:12px; background:var(--card); border:2px solid var(--gold); border-radius:16px; padding:12px 14px; box-shadow:0 8px 24px rgba(15,74,83,0.18);">';
@@ -3546,6 +3548,8 @@ function vBible() {
   setTimeout(loadActiveBibleText, 50);
   return h;
 }
+
+
 
 function stepBibleFont(delta) {
   var cur = parseInt(cfg().bibleFontSize, 10) || 18;
