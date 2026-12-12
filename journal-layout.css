@@ -553,3 +553,26 @@ body.journal-mode main.main.journal-page-surface {
 body.journal-mode #fabw {
   display: none !important;
 }
+/* Custom Wood Desk Background + Header Readability Polish */
+html,
+body.journal-mode {
+  background: #d5c3ad url('./assets/desk-bg.png') center center / cover no-repeat fixed !important;
+}
+
+/* Soft Warm Halo Behind Top Title & Subtitle for Crisp Contrast on Wood */
+.hadarah-topbar > div:first-child {
+  background: rgba(253, 250, 243, 0.84);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  padding: 6px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(197, 155, 72, 0.45);
+  box-shadow: 0 4px 14px rgba(48, 34, 18, 0.12);
+}
+
+/* Slightly Deeper Cover Shadow to Sit Naturally on the Wood Desk */
+.journal-book-shell {
+  box-shadow:
+    0 24px 50px rgba(28, 20, 10, 0.34),
+    0 4px 12px rgba(28, 20, 10, 0.18) !important;
+}
