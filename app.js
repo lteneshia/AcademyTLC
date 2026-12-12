@@ -2594,8 +2594,13 @@ h += renderFaithBadges();
  */
 function selectCalendarDate(dateStr) {
   UI.selectedCalDate = dateStr;
-  render();
+  if (typeof openSpreadDate === 'function') {
+    openSpreadDate(dateStr, 'morning');
+  } else {
+    render();
+  }
 }
+
 
 /**
  * Quietly stream changes to note lines and forces a full layout refresh to draw the pin.
