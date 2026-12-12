@@ -1,5 +1,6 @@
 /* journal-tabs.js — Floating Header Pills, Corner Wreath & Vertical Side Index Tabs */
 const JOURNAL_INDEX_TABS = [
+  { view: "index", label: "INDEX" },
   { view: "today", label: "TODAY" },
   { view: "bible", label: "BIBLE" },
   { view: "journal", label: "JOURNAL" },
@@ -11,6 +12,7 @@ const JOURNAL_INDEX_TABS = [
   { view: "reflect", label: "REVIEW" },
   { view: "game", label: "GAME" }
 ];
+
 
 function stripCheckerboardToDataUrl(src, callback) {
   const img = new Image();
