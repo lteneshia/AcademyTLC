@@ -1,4 +1,4 @@
-/* journal-layout.css — Wider Left-Expanded Book & Enlarged Corner Wreath */
+/* journal-layout.css — Balanced Book Width, Tucked Wreath & Full-Height Tabs */
 :root {
   --desk-cream: #f6f1e7;
   --cover-teal: #164e57;
@@ -30,25 +30,25 @@ body.journal-mode textarea {
   background-color: #fffdf8;
 }
 
-/* Enlarged Top-Left Corner Wreath (~2.2x Bigger, Visible Framing) */
+/* Enlarged Top-Left Wreath Tucked Left Without Overlapping Journal */
 .hadarah-corner-wreath {
   position: fixed;
-  top: -32px;
-  left: -32px;
-  width: 620px !important;
-  max-width: 44vw !important;
+  top: -26px;
+  left: -75px;
+  width: 450px !important;
+  max-width: 34vw !important;
   height: auto;
   z-index: 45;
   pointer-events: none;
   opacity: 0.96;
 }
 
-/* Top Bar Stretched Left to Fill Empty Space */
+/* Top Bar Aligned to Journal Without Overlap */
 .hadarah-topbar {
-  width: calc(100vw - 110px) !important;
-  max-width: 1420px !important;
+  width: calc(100vw - 235px) !important;
+  max-width: 1320px !important;
   margin: 12px 24px 10px auto !important;
-  padding: 6px 4px 6px 145px;
+  padding: 6px 4px;
   background: transparent;
   border: none;
   box-shadow: none;
@@ -93,11 +93,11 @@ body.journal-mode textarea {
 .hadarah-pill.active { background: var(--ink-teal) !important; border-color: var(--ink-teal) !important; color: #fffaf0 !important; }
 .hadarah-pill.sticker-pill { background: linear-gradient(135deg, #d89b3c 0%, #bd7d24 100%) !important; color: #fffaf0 !important; }
 
-/* Journal Book Stretched Left */
+/* Journal Book Stretched Left While Clearing the Wreath */
 .journal-book-shell {
   position: relative;
-  width: calc(100vw - 110px) !important;
-  max-width: 1420px !important;
+  width: calc(100vw - 235px) !important;
+  max-width: 1320px !important;
   margin: 0 24px 28px auto !important;
   padding: 14px 32px 18px 14px;
   background: linear-gradient(150deg, var(--cover-teal) 0%, var(--cover-teal-deep) 100%);
@@ -174,8 +174,8 @@ body.journal-mode main.main.journal-page-surface {
 }
 
 @media (max-width: 960px) {
-  .hadarah-corner-wreath { width: 280px !important; top: -18px; left: -18px; }
-  .hadarah-topbar { width: 96vw !important; margin: 10px auto !important; padding-left: 145px; }
+  .hadarah-corner-wreath { width: 220px !important; top: -18px; left: -42px; }
+  .hadarah-topbar { width: 96vw !important; margin: 10px auto !important; padding-left: 135px; }
   .journal-book-shell { width: 96vw !important; margin: 0 auto 24px !important; padding: 8px 28px 12px 6px; }
   body.journal-mode #main.journal-page-surface { min-height: 960px; padding: 18px 14px 40px; }
   .bible-side-rail { width: 92px; }
