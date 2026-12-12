@@ -34,16 +34,20 @@ function renderSideIndexTabs() {
     { view: "adminPlan", label: "Plan" }
   ];
 
-  topbar.innerHTML = `
-    <div>
-      <div class="hadarah-brand-title">Academy T.L.C.</div>
-      <div class="hadarah-brand-sub">Where Jesus is the cornerstone · Study Journal &amp; Planner</div>
+    topbar.innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;">
+      <img src="./assets/header-wreath.png" alt="Academy T.L.C." style="width:58px;height:58px;object-fit:contain;mix-blend-mode:multiply;">
+      <div>
+        <div class="hadarah-brand-title">Academy T.L.C.</div>
+        <div class="hadarah-brand-sub">Where Jesus is the cornerstone · Study Journal &amp; Planner</div>
+      </div>
     </div>
     <div class="hadarah-top-pills">
       ${quickPills.map(p => `<button type="button" class="hadarah-pill ${currentView === p.view ? "active" : ""}" onclick="go('${p.view}')">${p.label}</button>`).join("")}
       <button type="button" class="hadarah-pill sticker-pill" onclick="if(typeof openStickerDrawer==='function')openStickerDrawer()">✨ Stickers</button>
     </div>
   `;
+
 
   // 2. Vertical Cardstock Divider Tabs attached inside the right teal leather edge
   let rail = document.getElementById("tlcSideTabsRail");
