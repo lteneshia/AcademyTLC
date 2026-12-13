@@ -5,13 +5,14 @@ const JOURNAL_INDEX_TABS = [
   { view: "bible", label: "BIBLE" },
   { view: "journal", label: "JOURNAL" },
   { view: "prayers", label: "PRAYERS" },
-  { view: "prayerWall", label: "WALL" },
-  { view: "adminPlan", label: "PLAN" },
-  { view: "gratitude", label: "THANKS" },
-  { view: "calendar", label: "DATES" },
+  { view: "prayerWall", label: "COMMUNITY" },
+  { view: "adminPlan", label: "READING" },
+  { view: "gratitude", label: "GRATITUDE" },
+  { view: "calendar", label: "CALENDAR" },
   { view: "reflect", label: "REVIEW" },
-  { view: "game", label: "GAME" }
+  { view: "game", label: "GAMES" }
 ];
+
 
 
 function stripCheckerboardToDataUrl(src, callback) {
@@ -58,14 +59,15 @@ function renderSideIndexTabs() {
   }
 
   const currentView = (typeof UI !== "undefined" && UI.view) ? UI.view : "today";
-  const quickPills = [
-    { view: "index", label: "Index" },
-    { view: "today", label: "Today" },
-    { view: "journal", label: "Journal" },
-    { view: "prayers", label: "Prayers" },
-    { view: "bible", label: "Bible" },
-    { view: "adminPlan", label: "Plan" }
-  ];
+       const quickPills = [
+        { view: "index", label: "Index" },
+        { view: "today", label: "Today" },
+        { view: "bible", label: "Bible" },
+        { view: "journal", label: "Journal" },
+        { view: "prayers", label: "Prayers" },
+        { view: "calendar", label: "Calendar" }
+      ];
+
 
   topbar.innerHTML = `
     <div>
