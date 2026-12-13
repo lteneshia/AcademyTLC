@@ -103,6 +103,43 @@ window.selectVisionItem = function(uid) {
     render();
   }
 };
+window.openVisionStickers = function() {
+  if (typeof openStickerDrawer === 'function') {
+    openStickerDrawer();
+    return;
+  }
+  var topBtn = document.querySelector('.sticker-pill');
+  if (topBtn) { topBtn.click(); return; }
+  if (typeof toast === 'function') toast('Tap ✦ Stickers in the top bar to place stickers!');
+};
+
+window.addVisionVerseCard = function() {
+  var verses = [
+    '“Write the vision, and make it plain upon tables...” — Habakkuk 2:2',
+    '“Commit thy works unto the LORD, and thy thoughts shall be established.” — Proverbs 16:3',
+    '“Delight thyself also in the LORD; and he shall give thee the desires of thine heart.” — Psalm 37:4',
+    '“I can do all things through Christ which strengtheneth me.” — Philippians 4:13',
+    '“For I know the thoughts that I think toward you... thoughts of peace, and not of evil, to give you an expected end.” — Jeremiah 29:11'
+  ];
+  var pick = verses[Math.floor(Math.random() * verses.length)];
+  var st = loadVisionBoardState();
+  var uid = 'vb_txt_' + Date.now();
+  st.items.push({
+    uid: uid,
+    type: 'text',
+    text: pick,
+    font: 'Lora',
+    color: '#0f4a53',
+    x: 50,
+    y: 180,
+    w: 250,
+    rot: 0
+  });
+  _vbSelectedId = uid;
+  saveVisionBoardState(st);
+  render();
+};
+
 
 window.vVisionBoard = function() {
   var st = loadVisionBoardState();
@@ -118,11 +155,14 @@ window.vVisionBoard = function() {
   h += '      <button type="button" class="journal-method-pill ' + (isDotted ? 'active' : '') + '" onclick="setVisionPaper(\'dotted\')">⠿ Dotted Page</button>';
   h += '      <button type="button" class="journal-method-pill ' + (!isDotted ? 'active' : '') + '" onclick="setVisionPaper(\'blank\')">⬜ Blank Page</button>';
   h += '    </div>';
-  h += '    <div style="display:flex;flex-wrap:wrap;gap:6px;">';
-  h += '      <label class="btn sm" style="cursor:pointer;margin:0;">📷 Upload Photo<input type="file" accept="image/*" style="display:none;" onchange="uploadVisionImage(this)"></label>';
-  h += '      <button type="button" class="btn sm" onclick="addVisionTextBox()">✍️ Add Text</button>';
-  h += '      <button type="button" class="btn sm pri" onclick="toggleStickerDrawer()">✦ Stickers</button>';
-  h += '    </div>';
+  h += '        <div style="display:flex;flex-wrap:wrap;gap:6px;">
+      <label class="btn sm" style="cursor:pointer;margin:0;">📷 Photo<input type="file" accept="image/*" style="display:none;" onchange="uploadVisionImage(this)"></label>
+      <button type="button" class="btn sm" onclick="addVisionTextBox()">✍️ Text</button>
+      <button type="button" class="btn sm" onclick="addVisionVerseCard()">📖 Verse</button>
+      <button type="button" class="btn sm pri" onclick="openVisionStickers()">✦ Stickers</button>
+    </div>
+
+
   h += '  </div>';
 
   // Contextual Font & Color Bar when a Text Box is Selected
