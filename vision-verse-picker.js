@@ -13,19 +13,25 @@ var VB_ALL_BOOKS = [
 
 async function loadVbBibleJson() {
   var ver = (typeof UI !== 'undefined' && UI.bibleVer) ? UI.bibleVer : 'bsb';
-  if (typeof CACHE !== 'undefined' && CACHE.bible && CACHE.bible[ver]) return CACHE.bible[ver];
-  if (typeof CACHE !== 'undefined' && CACHE.bible && (CACHE.bible.bsb || CACHE.bible.kjv)) return CACHE.bible.bsb || CACHE.bible.kjv;
-  try {
-    var r = await fetch('./' + ver + '.json');
-    var data = await r.json();
-    if (typeof CACHE !== 'undefined') {
-      CACHE.bible = CACHE.bible || {};
-      CACHE.bible[ver] = data;
-    }
-    return data;
-  } catch (e) {
-    return null;
+  if (typeof CACHE !== 'undefined' && CACHE.bible) {
+    if (CACHE.bible[ver] && Object.keys(CACHE.bible[ver]).length) return CACHE.bible[ver];
+    if (CACHE.bible.bsb && Object.keys(CACHE.bible.bsb).length) return CACHE.bible.bsb;
+    if (CACHE.bible.kjv && Object.keys(CACHE.bible.kjv).length) return CACHE.bible.kjv;
   }
+  var paths = ['./' + ver + '.json', './data/' + ver + '.json', './assets/' + ver + '.json', './bsb.json', './kjv.json'];
+  for (var i = 0; i < paths.length; i++) {
+    try {
+      var r = await fetch(paths[i]);
+      if (r.ok) {
+        var data = await r.json();
+        if (data && data.Genesis) {
+          if (typeof CACHE !== 'undefined') { CACHE.bible = CACHE.bible || {}; CACHE.bible[ver] = data; }
+          return data;
+        }
+      }
+    } catch (e) {}
+  }
+  return null;
 }
 
 window.syncVbChapters = async function() {
@@ -79,18 +85,30 @@ window.pickVisionVerseIdx = function(idx) {
 
 window.insertBibleLookupToVision = async function() {
   var bk = (document.getElementById('vb_b_book') || {}).value || 'Psalms';
-  var ch = (document.getElementById('vb_b_chap') || {}).value || '1';
-  var vs = (document.getElementById('vb_b_ver') || {}).value || '1';
+  var ch = String((document.getElementById('vb_b_chap') || {}).value || '1');
+  var vs = String((document.getElementById('vb_b_ver') || {}).value || '1');
   var refLabel = bk + ' ' + ch + ':' + vs;
+
   var store = await loadVbBibleJson();
   var foundText = (store && store[bk] && store[bk][ch] && store[bk][ch][vs]) ? store[bk][ch][vs] : '';
+
   if (!foundText) {
-    if (typeof toast === 'function') toast('Could not load ' + refLabel + '—check chapter/verse.');
+    try {
+      var apiHost = 'https://' + 'bible-api.' + 'com/';
+      var res = await fetch(apiHost + encodeURIComponent(refLabel) + '?translation=kjv');
+      var json = await res.json();
+      if (json && json.text) foundText = json.text.replace(/\s+/g, ' ').trim();
+    } catch (err) {}
+  }
+
+  if (!foundText) {
+    if (typeof toast === 'function') toast('Verse not found for ' + refLabel);
     return;
   }
   window._vbVerseChoices.push({ ref: refLabel, text: foundText });
   window.pickVisionVerseIdx(window._vbVerseChoices.length - 1);
 };
+
 window.openVisionVersePicker = function() {
   var old = document.getElementById('vbVerseModal');
   if (old) old.remove();
