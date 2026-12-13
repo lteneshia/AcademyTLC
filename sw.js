@@ -10,6 +10,7 @@ const ASSETS = [
   './calendar-smart.js',
   './assets/desk-bg.png', 
   './assets/votd-botanical.png'
+  './assets/page-corner-tl.png'
 ];
 
 self.addEventListener('install', (event) => {
