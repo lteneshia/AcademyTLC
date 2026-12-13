@@ -116,8 +116,7 @@ window.vJournal = function() {
   }
 })();
 window.vIndex = function() {
- var h = ph('Table of Contents', 'Academy T.L.C.', 'Tap any section below to step directly into your study and planner pages.');
-
+  var h = ph('Table of Contents', 'Academy T.L.C.', 'Tap any section below to step directly into your study and devotional pages.');
   h += '<div class="grid g2" style="gap:16px;margin-top:10px;">';
 
   var sections = [
@@ -125,9 +124,10 @@ window.vIndex = function() {
       title: 'I. Daily Devotional & Word',
       links: [
         ['today', '☀️ Today’s Devotional & 24-Hr Schedule'],
-        ['bible', '📖 Holy Bible Reader (KJV & BSB)'],
-        ['adminPlan', '📋 Group Bible Reading Plan'],
-        ['scripture', '⭐ Saved Scriptures & Memory Deck']
+        ['bible', '📖 Holy Bible Reader (BSB & KJV)'],
+        ['adminPlan', '📋 Group Bible Reading Plan', 'UI.readingSubTab=\'plan\';'],
+        ['adminPlan', '📚 Study & Devotional Bookshelf', 'UI.readingSubTab=\'shelf\';'],
+        ['scripture', '⭐ Saved Scriptures & Memory Vault']
       ]
     },
     {
@@ -136,27 +136,41 @@ window.vIndex = function() {
         ['prayers', '🙏 My Personal Prayer List'],
         ['prayerWall', '🕊️ Community Prayer Wall'],
         ['answered', '✨ Answered Prayers & Testimonials'],
-        ['journal', '✍️ Personal Journal (ACTS, SOAP & Prompts)']
+        ['journal', '✍️ My Journal (ACTS, SOAP & Prompts)']
       ]
     },
     {
-      title: 'III. Reflection & Schedule',
+      title: 'III. Reflection, Goals & Vision',
       links: [
-        ['calendar', '📅 Monthly Calendar & Smart Events'],
-        ['gratitude', '🌸 31-Day Gratitude Matrix'],
-        ['reflect', '🌙 Monthly Reflection Keepsake'],
-        ['game', '🎲 Bible Trivia, Crossword & Games']
+        ['reflect', '🌿 Monthly Focus & Word of the Year', 'UI.reflectTab=\'focus\';'],
+        ['reflect', '🌙 End-of-Month Review Keepsake', 'UI.reflectTab=\'review\';'],
+        ['vision', '🖼️ Vision Board (Photos, Verses & Fonts)'],
+        ['gratitude', '🌸 31-Day Gratitude Log']
       ]
     },
     {
-      title: 'IV. Planner & Home (Coming Next)',
+      title: 'IV. Schedule, Games & Settings',
       links: [
-        ['today', '⏰ Top 3 Priorities & Habit Tracker'],
-        ['settings', '⚙️ Settings, Theme & Backup'],
-        ['vision', '✨ Vision Board']
+        ['calendar', '📅 My Calendar & Smart Events'],
+        ['game', '🎲 Scripture Trivia, Crossword & Games'],
+        ['settings', '⚙️ Settings, Theme & Backup']
       ]
     }
   ];
+
+  sections.forEach(function(sec) {
+    h += '<div class="card" style="padding:18px 20px;">';
+    h += '  <h3 style="color:#0f4a53;border-bottom:1px solid rgba(197,155,72,0.35);padding-bottom:8px;margin-bottom:10px;">' + esc(sec.title) + '</h3>';
+    sec.links.forEach(function(item) {
+      var pre = item[2] || '';
+      h += '<div style="padding:7px 4px;border-bottom:1px dashed rgba(197,155,72,0.3);"><button type="button" class="link" style="color:#142b44;font-weight:500;text-align:left;" onclick="' + pre + 'go(\'' + item[0] + '\')">' + esc(item[1]) + ' &rarr;</button></div>';
+    });
+    h += '</div>';
+  });
+
+  h += '</div>';
+  return h;
+};
 
   sections.forEach(function(sec) {
     h += '<div class="card" style="padding:18px 20px;">';
