@@ -1,42 +1,74 @@
 /* vision-verse-picker.js — Pill-Styled Full Bible, Saved/Highlighted & Presets Picker */
 window._vbVerseChoices = [];
 
-var VB_ALL_BOOKS = [
-  'Genesis','Exodus','Leviticus','Numbers','Deuteronomy','Joshua','Judges','Ruth',
-  '1 Samuel','2 Samuel','1 Kings','2 Kings','1 Chronicles','2 Chronicles','Ezra','Nehemiah','Esther',
-  'Job','Psalms','Proverbs','Ecclesiastes','Song of Solomon','Isaiah','Jeremiah','Lamentations',
-  'Ezekiel','Daniel','Hosea','Joel','Amos','Obadiah','Jonah','Micah','Nahum','Habakkuk','Zephaniah','Haggai','Zechariah','Malachi',
-  'Matthew','Mark','Luke','John','Acts','Romans','1 Corinthians','2 Corinthians','Galatians','Ephesians',
-  'Philippians','Colossians','1 Thessalonians','2 Thessalonians','1 Timothy','2 Timothy','Titus','Philemon',
-  'Hebrews','James','1 Peter','2 Peter','1 John','2 John','3 John','Jude','Revelation'
+var VB_BOOK_MAP = [
+  ['Genesis','Gen'],['Exodus','Exo'],['Leviticus','Lev'],['Numbers','Num'],['Deuteronomy','Deu'],
+  ['Joshua','Jos'],['Judges','Jdg'],['Ruth','Rut'],['1 Samuel','1Sa'],['2 Samuel','2Sa'],
+  ['1 Kings','1Ki'],['2 Kings','2Ki'],['1 Chronicles','1Ch'],['2 Chronicles','2Ch'],
+  ['Ezra','Ezr'],['Nehemiah','Neh'],['Esther','Est'],['Job','Job'],['Psalms','Psa'],
+  ['Proverbs','Pro'],['Ecclesiastes','Ecc'],['Song of Solomon','Son'],['Isaiah','Isa'],
+  ['Jeremiah','Jer'],['Lamentations','Lam'],['Ezekiel','Eze'],['Daniel','Dan'],
+  ['Hosea','Hos'],['Joel','Joe'],['Amos','Amo'],['Obadiah','Oba'],['Jonah','Jon'],
+  ['Micah','Mic'],['Nahum','Nah'],['Habakkuk','Hab'],['Zephaniah','Zep'],['Haggai','Hag'],
+  ['Zechariah','Zec'],['Malachi','Mal'],['Matthew','Mat'],['Mark','Mar'],['Luke','Luk'],
+  ['John','Joh'],['Acts','Act'],['Romans','Rom'],['1 Corinthians','1Co'],['2 Corinthians','2Co'],
+  ['Galatians','Gal'],['Ephesians','Eph'],['Philippians','Php'],['Colossians','Col'],
+  ['1 Thessalonians','1Th'],['2 Thessalonians','2Th'],['1 Timothy','1Ti'],['2 Timothy','2Ti'],
+  ['Titus','Tit'],['Philemon','Phm'],['Hebrews','Heb'],['James','Jas'],['1 Peter','1Pe'],
+  ['2 Peter','2Pe'],['1 John','1Jn'],['2 John','2Jn'],['3 John','3Jn'],['Jude','Jud'],['Revelation','Rev']
 ];
+var VB_ALL_BOOKS = VB_BOOK_MAP.map(function(b) { return b[0]; });
 
-function getVbBibleStore() {
-  if (typeof window.BIBLE_OFFLINE === 'object') {
-    var ver = (typeof UI !== 'undefined' && UI.bibleVer) ? UI.bibleVer : 'kjv';
-    return window.BIBLE_OFFLINE[ver] || window.BIBLE_OFFLINE.kjv || null;
-  }
-  return null;
+function getVbChapterArray(bookName, chNum) {
+  var ver = (typeof UI !== 'undefined' && UI.bibleVer) ? UI.bibleVer : 'kjv';
+  var store = (typeof BIBLE_OFFLINE !== 'undefined') ? (BIBLE_OFFLINE[ver] || BIBLE_OFFLINE.kjv) : null;
+  if (!store) return null;
+
+  var pair = VB_BOOK_MAP.find(function(b) { return b[0] === bookName; });
+  var code = pair ? pair[1] : bookName;
+  var bookData = store[code] || store[bookName];
+  if (!bookData) return null;
+
+  if (Array.isArray(bookData)) return bookData[chNum - 1] || null;
+  return bookData[chNum] || bookData[String(chNum)] || null;
+}
+
+function getVbBookChapters(bookName) {
+  var ver = (typeof UI !== 'undefined' && UI.bibleVer) ? UI.bibleVer : 'kjv';
+  var store = (typeof BIBLE_OFFLINE !== 'undefined') ? (BIBLE_OFFLINE[ver] || BIBLE_OFFLINE.kjv) : null;
+  if (!store) return [];
+
+  var pair = VB_BOOK_MAP.find(function(b) { return b[0] === bookName; });
+  var code = pair ? pair[1] : bookName;
+  var bookData = store[code] || store[bookName];
+  if (!bookData) return [];
+
+  if (Array.isArray(bookData)) return bookData;
+  return Object.keys(bookData);
 }
 
 window.syncVbChapters = function() {
   var bk = (document.getElementById('vb_b_book') || {}).value || 'Psalms';
   var chSel = document.getElementById('vb_b_chap');
   if (!chSel) return;
-  var store = getVbBibleStore();
-  var chKeys = (store && store[bk]) ? Object.keys(store[bk]) : Array.from({ length: 50 }, function(_, i) { return String(i + 1); });
-  chSel.innerHTML = chKeys.map(function(c) { return '<option value="' + c + '">' + c + '</option>'; }).join('');
+  var chList = getVbBookChapters(bk);
+  var count = chList.length || 50;
+  chSel.innerHTML = Array.from({ length: count }, function(_, i) {
+    return '<option value="' + (i + 1) + '">' + (i + 1) + '</option>';
+  }).join('');
   window.syncVbVerses();
 };
 
 window.syncVbVerses = function() {
   var bk = (document.getElementById('vb_b_book') || {}).value || 'Psalms';
-  var ch = (document.getElementById('vb_b_chap') || {}).value || '1';
+  var ch = parseInt((document.getElementById('vb_b_chap') || {}).value, 10) || 1;
   var vsSel = document.getElementById('vb_b_ver');
   if (!vsSel) return;
-  var store = getVbBibleStore();
-  var vsKeys = (store && store[bk] && store[bk][ch]) ? Object.keys(store[bk][ch]) : Array.from({ length: 40 }, function(_, i) { return String(i + 1); });
-  vsSel.innerHTML = vsKeys.map(function(v) { return '<option value="' + v + '">' + v + '</option>'; }).join('');
+  var chArr = getVbChapterArray(bk, ch);
+  var count = Array.isArray(chArr) ? chArr.length : (chArr ? Object.keys(chArr).length : 40);
+  vsSel.innerHTML = Array.from({ length: count || 30 }, function(_, i) {
+    return '<option value="' + (i + 1) + '">' + (i + 1) + '</option>';
+  }).join('');
 };
 
 window.pickVisionVerseIdx = function(idx) {
@@ -75,16 +107,20 @@ window.insertBibleLookupToVision = function() {
   var refLabel = bk + ' ' + ch + ':' + vs;
   var foundText = '';
 
-  if (typeof getOfflinePassage === 'function') {
+  var chArr = getVbChapterArray(bk, ch);
+  if (Array.isArray(chArr) && chArr[vs - 1]) {
+    foundText = chArr[vs - 1];
+  } else if (chArr && (chArr[vs] || chArr[String(vs)])) {
+    foundText = chArr[vs] || chArr[String(vs)];
+  }
+
+  if (!foundText && typeof getOfflinePassage === 'function') {
     var res = getOfflinePassage(refLabel, (typeof UI !== 'undefined' && UI.bibleVer) ? UI.bibleVer : 'kjv');
     if (res && res.verses && res.verses.length) {
       foundText = res.verses.map(function(v) { return v.text; }).join(' ');
     }
   }
-  if (!foundText) {
-    var store = getVbBibleStore();
-    if (store && store[bk] && store[bk][ch] && store[bk][ch][vs]) foundText = store[bk][ch][vs];
-  }
+
   if (!foundText) {
     if (typeof toast === 'function') toast('Verse not found—try another verse.');
     return;
@@ -92,6 +128,7 @@ window.insertBibleLookupToVision = function() {
   window._vbVerseChoices.push({ ref: refLabel, text: foundText });
   window.pickVisionVerseIdx(window._vbVerseChoices.length - 1);
 };
+
 window.openVisionVersePicker = function() {
   var old = document.getElementById('vbVerseModal');
   if (old) old.remove();
@@ -110,8 +147,7 @@ window.openVisionVersePicker = function() {
   ];
 
   window._vbVerseChoices = [];
-  var store = getVbBibleStore();
-  var books = store ? Object.keys(store) : VB_ALL_BOOKS;
+  var books = VB_ALL_BOOKS;
   var pillSelCss = 'width:100%;min-width:0;padding:8px 14px;border-radius:999px;border:1.5px solid #d5bc82;background:#fffdf8;color:#142b44;font-size:0.86rem;font-weight:600;box-sizing:border-box;';
 
   var m = document.createElement('div');
