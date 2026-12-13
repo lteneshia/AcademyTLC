@@ -19,32 +19,46 @@ var VB_BOOK_MAP = [
 ];
 var VB_ALL_BOOKS = VB_BOOK_MAP.map(function(b) { return b[0]; });
 
-function getVbChapterArray(bookName, chNum) {
-  var ver = (typeof UI !== 'undefined' && UI.bibleVer) ? UI.bibleVer : 'kjv';
-  var store = (typeof BIBLE_OFFLINE !== 'undefined') ? (BIBLE_OFFLINE[ver] || BIBLE_OFFLINE.kjv) : null;
+function getVbStoreObj() {
+  try {
+    if (typeof BIBLE_OFFLINE !== 'undefined' && BIBLE_OFFLINE) {
+      var ver = (typeof UI !== 'undefined' && UI.bibleVer) ? UI.bibleVer : 'kjv';
+      return BIBLE_OFFLINE[ver] || BIBLE_OFFLINE.kjv || BIBLE_OFFLINE;
+    }
+  } catch (e) {}
+  return null;
+}
+
+function resolveVbBookEntry(bookName) {
+  var store = getVbStoreObj();
   if (!store) return null;
+  var bookIdx = VB_ALL_BOOKS.indexOf(bookName);
+  var pair = VB_BOOK_MAP[bookIdx] || [bookName, bookName.slice(0, 3)];
+  var code = pair[1];
+  var keys = Object.keys(store);
 
-  var pair = VB_BOOK_MAP.find(function(b) { return b[0] === bookName; });
-  var code = pair ? pair[1] : bookName;
-  var bookData = store[code] || store[bookName];
-  if (!bookData) return null;
-
-  if (Array.isArray(bookData)) return bookData[chNum - 1] || null;
-  return bookData[chNum] || bookData[String(chNum)] || null;
+  var matchKey = keys.find(function(k) {
+    var kl = k.toLowerCase();
+    return kl === bookName.toLowerCase() || kl === code.toLowerCase();
+  });
+  if (!matchKey && bookIdx >= 0 && keys.length >= 66) {
+    matchKey = keys[bookIdx];
+  }
+  return matchKey ? store[matchKey] : null;
 }
 
 function getVbBookChapters(bookName) {
-  var ver = (typeof UI !== 'undefined' && UI.bibleVer) ? UI.bibleVer : 'kjv';
-  var store = (typeof BIBLE_OFFLINE !== 'undefined') ? (BIBLE_OFFLINE[ver] || BIBLE_OFFLINE.kjv) : null;
-  if (!store) return [];
+  var entry = resolveVbBookEntry(bookName);
+  if (!entry) return [];
+  if (Array.isArray(entry)) return entry;
+  return Object.keys(entry);
+}
 
-  var pair = VB_BOOK_MAP.find(function(b) { return b[0] === bookName; });
-  var code = pair ? pair[1] : bookName;
-  var bookData = store[code] || store[bookName];
-  if (!bookData) return [];
-
-  if (Array.isArray(bookData)) return bookData;
-  return Object.keys(bookData);
+function getVbChapterArray(bookName, chNum) {
+  var entry = resolveVbBookEntry(bookName);
+  if (!entry) return null;
+  if (Array.isArray(entry)) return entry[chNum - 1] || null;
+  return entry[chNum] || entry[String(chNum)] || null;
 }
 
 window.syncVbChapters = function() {
@@ -100,7 +114,7 @@ window.pickVisionVerseIdx = function(idx) {
   if (m) m.remove();
 };
 
-window.insertBibleLookupToVision = function() {
+window.insertBibleLookupToVision = async function() {
   var bk = (document.getElementById('vb_b_book') || {}).value || 'Psalms';
   var ch = parseInt((document.getElementById('vb_b_chap') || {}).value, 10) || 1;
   var vs = parseInt((document.getElementById('vb_b_ver') || {}).value, 10) || 1;
@@ -109,9 +123,10 @@ window.insertBibleLookupToVision = function() {
 
   var chArr = getVbChapterArray(bk, ch);
   if (Array.isArray(chArr) && chArr[vs - 1]) {
-    foundText = chArr[vs - 1];
+    foundText = typeof chArr[vs - 1] === 'string' ? chArr[vs - 1] : (chArr[vs - 1].text || '');
   } else if (chArr && (chArr[vs] || chArr[String(vs)])) {
-    foundText = chArr[vs] || chArr[String(vs)];
+    var vObj = chArr[vs] || chArr[String(vs)];
+    foundText = typeof vObj === 'string' ? vObj : (vObj.text || '');
   }
 
   if (!foundText && typeof getOfflinePassage === 'function') {
@@ -122,13 +137,21 @@ window.insertBibleLookupToVision = function() {
   }
 
   if (!foundText) {
-    if (typeof toast === 'function') toast('Verse not found—try another verse.');
+    try {
+      var apiHost = 'https://' + 'bible-api.' + 'com/';
+      var r = await fetch(apiHost + encodeURIComponent(refLabel) + '?translation=kjv');
+      var data = await r.json();
+      if (data && data.text) foundText = data.text.replace(/\s+/g, ' ').trim();
+    } catch (err) {}
+  }
+
+  if (!foundText) {
+    if (typeof toast === 'function') toast('Could not load ' + refLabel + '—check chapter/verse.');
     return;
   }
   window._vbVerseChoices.push({ ref: refLabel, text: foundText });
   window.pickVisionVerseIdx(window._vbVerseChoices.length - 1);
 };
-
 window.openVisionVersePicker = function() {
   var old = document.getElementById('vbVerseModal');
   if (old) old.remove();
