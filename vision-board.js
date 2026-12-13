@@ -492,3 +492,17 @@ document.addEventListener('pointerdown', function(e) {
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', up);
 });
+/* Direct Event Binding for Vision Board 'Verse' Button */
+document.addEventListener('click', function(e) {
+  var btn = e.target.closest('button');
+  if (!btn) return;
+  if (UI && UI.view === 'vision' && btn.textContent && btn.textContent.indexOf('Verse') !== -1) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (typeof window.openVisionVersePicker === 'function') {
+      window.openVisionVersePicker();
+    } else {
+      alert('openVisionVersePicker is missing — check for syntax errors above in vision-board.js');
+    }
+  }
+}, true);
