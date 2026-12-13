@@ -1,88 +1,51 @@
-/* vision-verse-picker.js — Pill-Styled Full Bible, Saved/Highlighted & Presets Picker */
+/* vision-verse-picker.js — Clean Full Bible, Saved/Highlighted & Presets Picker */
 window._vbVerseChoices = [];
 
-var VB_BOOK_MAP = [
-  ['Genesis','Gen'],['Exodus','Exo'],['Leviticus','Lev'],['Numbers','Num'],['Deuteronomy','Deu'],
-  ['Joshua','Jos'],['Judges','Jdg'],['Ruth','Rut'],['1 Samuel','1Sa'],['2 Samuel','2Sa'],
-  ['1 Kings','1Ki'],['2 Kings','2Ki'],['1 Chronicles','1Ch'],['2 Chronicles','2Ch'],
-  ['Ezra','Ezr'],['Nehemiah','Neh'],['Esther','Est'],['Job','Job'],['Psalms','Psa'],
-  ['Proverbs','Pro'],['Ecclesiastes','Ecc'],['Song of Solomon','Son'],['Isaiah','Isa'],
-  ['Jeremiah','Jer'],['Lamentations','Lam'],['Ezekiel','Eze'],['Daniel','Dan'],
-  ['Hosea','Hos'],['Joel','Joe'],['Amos','Amo'],['Obadiah','Oba'],['Jonah','Jon'],
-  ['Micah','Mic'],['Nahum','Nah'],['Habakkuk','Hab'],['Zephaniah','Zep'],['Haggai','Hag'],
-  ['Zechariah','Zec'],['Malachi','Mal'],['Matthew','Mat'],['Mark','Mar'],['Luke','Luk'],
-  ['John','Joh'],['Acts','Act'],['Romans','Rom'],['1 Corinthians','1Co'],['2 Corinthians','2Co'],
-  ['Galatians','Gal'],['Ephesians','Eph'],['Philippians','Php'],['Colossians','Col'],
-  ['1 Thessalonians','1Th'],['2 Thessalonians','2Th'],['1 Timothy','1Ti'],['2 Timothy','2Ti'],
-  ['Titus','Tit'],['Philemon','Phm'],['Hebrews','Heb'],['James','Jas'],['1 Peter','1Pe'],
-  ['2 Peter','2Pe'],['1 John','1Jn'],['2 John','2Jn'],['3 John','3Jn'],['Jude','Jud'],['Revelation','Rev']
+var VB_ALL_BOOKS = [
+  'Genesis','Exodus','Leviticus','Numbers','Deuteronomy','Joshua','Judges','Ruth',
+  '1 Samuel','2 Samuel','1 Kings','2 Kings','1 Chronicles','2 Chronicles','Ezra','Nehemiah','Esther',
+  'Job','Psalms','Proverbs','Ecclesiastes','Song of Solomon','Isaiah','Jeremiah','Lamentations',
+  'Ezekiel','Daniel','Hosea','Joel','Amos','Obadiah','Jonah','Micah','Nahum','Habakkuk','Zephaniah','Haggai','Zechariah','Malachi',
+  'Matthew','Mark','Luke','John','Acts','Romans','1 Corinthians','2 Corinthians','Galatians','Ephesians',
+  'Philippians','Colossians','1 Thessalonians','2 Thessalonians','1 Timothy','2 Timothy','Titus','Philemon',
+  'Hebrews','James','1 Peter','2 Peter','1 John','2 John','3 John','Jude','Revelation'
 ];
-var VB_ALL_BOOKS = VB_BOOK_MAP.map(function(b) { return b[0]; });
 
-function getVbStoreObj() {
+async function loadVbBibleJson() {
+  var ver = (typeof UI !== 'undefined' && UI.bibleVer) ? UI.bibleVer : 'bsb';
+  if (typeof CACHE !== 'undefined' && CACHE.bible && CACHE.bible[ver]) return CACHE.bible[ver];
+  if (typeof CACHE !== 'undefined' && CACHE.bible && (CACHE.bible.bsb || CACHE.bible.kjv)) return CACHE.bible.bsb || CACHE.bible.kjv;
   try {
-    if (typeof BIBLE_OFFLINE !== 'undefined' && BIBLE_OFFLINE) {
-      var ver = (typeof UI !== 'undefined' && UI.bibleVer) ? UI.bibleVer : 'kjv';
-      return BIBLE_OFFLINE[ver] || BIBLE_OFFLINE.kjv || BIBLE_OFFLINE;
+    var r = await fetch('./' + ver + '.json');
+    var data = await r.json();
+    if (typeof CACHE !== 'undefined') {
+      CACHE.bible = CACHE.bible || {};
+      CACHE.bible[ver] = data;
     }
-  } catch (e) {}
-  return null;
-}
-
-function resolveVbBookEntry(bookName) {
-  var store = getVbStoreObj();
-  if (!store) return null;
-  var bookIdx = VB_ALL_BOOKS.indexOf(bookName);
-  var pair = VB_BOOK_MAP[bookIdx] || [bookName, bookName.slice(0, 3)];
-  var code = pair[1];
-  var keys = Object.keys(store);
-
-  var matchKey = keys.find(function(k) {
-    var kl = k.toLowerCase();
-    return kl === bookName.toLowerCase() || kl === code.toLowerCase();
-  });
-  if (!matchKey && bookIdx >= 0 && keys.length >= 66) {
-    matchKey = keys[bookIdx];
+    return data;
+  } catch (e) {
+    return null;
   }
-  return matchKey ? store[matchKey] : null;
 }
 
-function getVbBookChapters(bookName) {
-  var entry = resolveVbBookEntry(bookName);
-  if (!entry) return [];
-  if (Array.isArray(entry)) return entry;
-  return Object.keys(entry);
-}
-
-function getVbChapterArray(bookName, chNum) {
-  var entry = resolveVbBookEntry(bookName);
-  if (!entry) return null;
-  if (Array.isArray(entry)) return entry[chNum - 1] || null;
-  return entry[chNum] || entry[String(chNum)] || null;
-}
-
-window.syncVbChapters = function() {
+window.syncVbChapters = async function() {
   var bk = (document.getElementById('vb_b_book') || {}).value || 'Psalms';
   var chSel = document.getElementById('vb_b_chap');
   if (!chSel) return;
-  var chList = getVbBookChapters(bk);
-  var count = chList.length || 50;
-  chSel.innerHTML = Array.from({ length: count }, function(_, i) {
-    return '<option value="' + (i + 1) + '">' + (i + 1) + '</option>';
-  }).join('');
+  var store = await loadVbBibleJson();
+  var chKeys = (store && store[bk]) ? Object.keys(store[bk]) : Array.from({ length: 50 }, function(_, i) { return String(i + 1); });
+  chSel.innerHTML = chKeys.map(function(c) { return '<option value="' + c + '">' + c + '</option>'; }).join('');
   window.syncVbVerses();
 };
 
-window.syncVbVerses = function() {
+window.syncVbVerses = async function() {
   var bk = (document.getElementById('vb_b_book') || {}).value || 'Psalms';
-  var ch = parseInt((document.getElementById('vb_b_chap') || {}).value, 10) || 1;
+  var ch = (document.getElementById('vb_b_chap') || {}).value || '1';
   var vsSel = document.getElementById('vb_b_ver');
   if (!vsSel) return;
-  var chArr = getVbChapterArray(bk, ch);
-  var count = Array.isArray(chArr) ? chArr.length : (chArr ? Object.keys(chArr).length : 40);
-  vsSel.innerHTML = Array.from({ length: count || 30 }, function(_, i) {
-    return '<option value="' + (i + 1) + '">' + (i + 1) + '</option>';
-  }).join('');
+  var store = await loadVbBibleJson();
+  var vsKeys = (store && store[bk] && store[bk][ch]) ? Object.keys(store[bk][ch]) : Array.from({ length: 40 }, function(_, i) { return String(i + 1); });
+  vsSel.innerHTML = vsKeys.map(function(v) { return '<option value="' + v + '">' + v + '</option>'; }).join('');
 };
 
 window.pickVisionVerseIdx = function(idx) {
@@ -116,35 +79,11 @@ window.pickVisionVerseIdx = function(idx) {
 
 window.insertBibleLookupToVision = async function() {
   var bk = (document.getElementById('vb_b_book') || {}).value || 'Psalms';
-  var ch = parseInt((document.getElementById('vb_b_chap') || {}).value, 10) || 1;
-  var vs = parseInt((document.getElementById('vb_b_ver') || {}).value, 10) || 1;
+  var ch = (document.getElementById('vb_b_chap') || {}).value || '1';
+  var vs = (document.getElementById('vb_b_ver') || {}).value || '1';
   var refLabel = bk + ' ' + ch + ':' + vs;
-  var foundText = '';
-
-  var chArr = getVbChapterArray(bk, ch);
-  if (Array.isArray(chArr) && chArr[vs - 1]) {
-    foundText = typeof chArr[vs - 1] === 'string' ? chArr[vs - 1] : (chArr[vs - 1].text || '');
-  } else if (chArr && (chArr[vs] || chArr[String(vs)])) {
-    var vObj = chArr[vs] || chArr[String(vs)];
-    foundText = typeof vObj === 'string' ? vObj : (vObj.text || '');
-  }
-
-  if (!foundText && typeof getOfflinePassage === 'function') {
-    var res = getOfflinePassage(refLabel, (typeof UI !== 'undefined' && UI.bibleVer) ? UI.bibleVer : 'kjv');
-    if (res && res.verses && res.verses.length) {
-      foundText = res.verses.map(function(v) { return v.text; }).join(' ');
-    }
-  }
-
-  if (!foundText) {
-    try {
-      var apiHost = 'https://' + 'bible-api.' + 'com/';
-      var r = await fetch(apiHost + encodeURIComponent(refLabel) + '?translation=kjv');
-      var data = await r.json();
-      if (data && data.text) foundText = data.text.replace(/\s+/g, ' ').trim();
-    } catch (err) {}
-  }
-
+  var store = await loadVbBibleJson();
+  var foundText = (store && store[bk] && store[bk][ch] && store[bk][ch][vs]) ? store[bk][ch][vs] : '';
   if (!foundText) {
     if (typeof toast === 'function') toast('Could not load ' + refLabel + '—check chapter/verse.');
     return;
@@ -170,7 +109,6 @@ window.openVisionVersePicker = function() {
   ];
 
   window._vbVerseChoices = [];
-  var books = VB_ALL_BOOKS;
   var pillSelCss = 'width:100%;min-width:0;padding:8px 14px;border-radius:999px;border:1.5px solid #d5bc82;background:#fffdf8;color:#142b44;font-size:0.86rem;font-weight:600;box-sizing:border-box;';
 
   var m = document.createElement('div');
@@ -184,7 +122,7 @@ window.openVisionVersePicker = function() {
   inner += '<div style="background:rgba(243,234,219,0.75);border:1px solid rgba(198,156,58,0.45);border-radius:16px;padding:14px;margin-bottom:16px;">';
   inner += '<div class="ey" style="font-size:10.5px;margin-bottom:10px;color:#0f4a53;">1. Pick Any Verse From The Bible</div>';
   inner += '<div style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px;">';
-  inner += '  <div><label class="ey" style="display:block;font-size:10px;margin-bottom:4px;color:#6d5f4e;">Book</label><select id="vb_b_book" style="' + pillSelCss + '" onchange="syncVbChapters()">' + books.map(function(bk) { return '<option value="' + esc(bk) + '"' + (bk === 'Psalms' ? ' selected' : '') + '>' + esc(bk) + '</option>'; }).join('') + '</select></div>';
+  inner += '  <div><label class="ey" style="display:block;font-size:10px;margin-bottom:4px;color:#6d5f4e;">Book</label><select id="vb_b_book" style="' + pillSelCss + '" onchange="syncVbChapters()">' + VB_ALL_BOOKS.map(function(bk) { return '<option value="' + esc(bk) + '"' + (bk === 'Psalms' ? ' selected' : '') + '>' + esc(bk) + '</option>'; }).join('') + '</select></div>';
   inner += '  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">';
   inner += '    <div><label class="ey" style="display:block;font-size:10px;margin-bottom:4px;color:#6d5f4e;">Chapter</label><select id="vb_b_chap" style="' + pillSelCss + '" onchange="syncVbVerses()"></select></div>';
   inner += '    <div><label class="ey" style="display:block;font-size:10px;margin-bottom:4px;color:#6d5f4e;">Verse</label><select id="vb_b_ver" style="' + pillSelCss + '"></select></div>';
