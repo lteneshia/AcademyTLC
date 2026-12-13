@@ -1,6 +1,6 @@
-/* journal-polish.js — Direct Journal Routing, Bible Top Book Strip & Collapsible Review Stats */
+/* journal-polish.js — Direct Journal Routing, Bible Selector Fix & Collapsible Review Stats */
 (function() {
-  // 1. Route Today's '4. Daily Journal' directly to the Journal tab for that date
+  // 1. Route Today's '4. Daily Journal' directly to the Journal tab
   var origOpenSpread = window.openSpreadDate;
   if (typeof origOpenSpread === 'function') {
     window.openSpreadDate = function(dateStr, subPage) {
@@ -14,41 +14,52 @@
     };
   }
 
-  // 2. Tag Book dropdown & Chapter/Verse grid so Book Tabs sit cleanly on top
+  // 2. Tag Bible Book/Chapter/Verse grid & Journal Prev/Next row after render
   var origRender = window.render;
   if (typeof origRender === 'function') {
     window.render = function() {
       origRender.apply(this, arguments);
-      var bookSel = document.getElementById('bible_book_sel');
-      if (bookSel && bookSel.parentElement) {
-        bookSel.parentElement.classList.add('bible-book-col');
-        if (bookSel.parentElement.parentElement) {
-          bookSel.parentElement.parentElement.classList.add('bible-cv-grid');
+
+      // Tag the 3-column Book / Chapter / Verse container in Bible Reader
+      var mainEl = document.getElementById('main');
+      if (mainEl && UI.view === 'bible') {
+        var selects = mainEl.querySelectorAll('select');
+        if (selects.length >= 3 && selects[0].parentElement && selects[0].parentElement.parentElement) {
+          selects[0].parentElement.parentElement.classList.add('bible-cv-grid');
         }
+      }
+
+      // Spread Prev Day & Next Day to opposite sides on Journal tab
+      if (mainEl && UI.view === 'journal') {
+        var btns = mainEl.querySelectorAll('button');
+        btns.forEach(function(b) {
+          if (b.textContent && b.textContent.indexOf('Prev Day') !== -1 && b.parentElement) {
+            b.parentElement.classList.add('journal-date-nav');
+          }
+        });
       }
     };
   }
 })();
 
-// 3. Collapsible Stats Bar on Review Tab (Preserves Export Keepsake & Original Questions)
+// 3. Collapsible Stats Drawer on Review Tab
 window.toggleReviewStatsDrawer = function() {
   UI.reviewStatsOpen = !UI.reviewStatsOpen;
   render();
 };
 
-window.vReflect = function() {
+function vReflect() {
   var m = UI.rm || today().slice(0, 7);
   var first = pd(m + '-01'), y = first.getFullYear(), mo = first.getMonth();
   var prev = iso(new Date(y, mo - 1, 1)).slice(0, 7), next = iso(new Date(y, mo + 1, 1)).slice(0, 7);
   var st = streaks();
   var es = entries().filter(function(e) { return e.date.slice(0, 7) === m; });
   var ans = prayers().filter(function(p) { return p.status === 'answered' && (p.answeredDate || '').slice(0, 7) === m; });
-  var r = S.reflect[m] || {};
+  var r = (S.reflect && S.reflect[m]) || {};
 
   var h = ph('Monthly Reflection', 'Look back with thanks', 'Look back with thanks, and look ahead with hope.',
     '<button type="button" class="btn sm" onclick="exportKeepsake(\'' + m + '\')">📥 Export Keepsake</button>');
 
-  // Month Switcher + Collapsible Counter Drawer
   h += '<div class="card" style="padding:12px 16px;margin-bottom:16px;">';
   h += '  <div class="row" style="margin-bottom:10px;"><button type="button" class="iconbtn" onclick="UI.rm=\'' + prev + '\';render()">' + ic('back') + '</button><h2 style="flex:1;text-align:center;margin:0;">' + MONL[mo] + ' ' + y + '</h2><button type="button" class="iconbtn" onclick="UI.rm=\'' + next + '\';render()">' + ic('next') + '</button></div>';
   h += '  <div style="border-top:1px solid var(--line);padding-top:10px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;" onclick="toggleReviewStatsDrawer()">';
@@ -79,4 +90,5 @@ window.vReflect = function() {
   });
   h += '</div>';
   return h;
-};
+}
+window.vReflect = vReflect;
