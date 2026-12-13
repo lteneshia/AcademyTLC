@@ -981,3 +981,38 @@ body.journal-mode {
     color: #fffaf0 !important;
   }
 }
+/* Verse of the Day Card: Deep-Teal, Marigold & Gold Botanical Corner */
+.journal-mode .card.hero {
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+.journal-mode .card.hero::after {
+  content: "" !important;
+  position: absolute !important;
+  right: -6px !important;
+  bottom: -6px !important;
+  top: auto !important;
+  left: auto !important;
+  width: 220px !important;
+  height: 280px !important;
+  background: url('./assets/votd-botanical.png') bottom right / contain no-repeat !important;
+  mix-blend-mode: multiply !important;
+  opacity: 0.72 !important;
+  pointer-events: none !important;
+  z-index: 1 !important;
+}
+
+/* Keep Scripture Text, Greeting & Action Buttons Cleanly Above the Botanical */
+.journal-mode .card.hero > * {
+  position: relative;
+  z-index: 2;
+}
+
+@media (max-width: 860px) {
+  .journal-mode .card.hero::after {
+    width: 155px !important;
+    height: 195px !important;
+    opacity: 0.52 !important;
+  }
+}
