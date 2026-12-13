@@ -67,7 +67,8 @@
     };
   }
 })();
-      // Update Page Headers Across All Remaining Views
+            // Update Page Headers Across All Remaining Views
+      var mainEl = document.getElementById('main');
       if (mainEl) {
         var headerMap = {
           bible:      { eye: 'The Living Word', title: 'Holy Bible' },
@@ -81,13 +82,14 @@
         };
         var cfg = headerMap[UI.view];
         var phEl = mainEl.querySelector('.ph');
-        if (cfg && phEl) {
+        if (cfg && phEl && !(UI.view === 'adminPlan' && UI.readingSubTab === 'shelf')) {
           var eyEl = phEl.querySelector('.ey');
           var h1El = phEl.querySelector('h1');
           if (eyEl) eyEl.textContent = cfg.eye;
           if (h1El) h1El.innerHTML = '<i>' + cfg.title + '</i>';
         }
       }
+
 
 // 3. Collapsible Stats Drawer on Review Tab
 window.toggleReviewStatsDrawer = function() {
