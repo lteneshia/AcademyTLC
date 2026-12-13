@@ -152,7 +152,8 @@ window.vIndex = function() {
       title: 'IV. Planner & Home (Coming Next)',
       links: [
         ['today', '⏰ Top 3 Priorities & Habit Tracker'],
-        ['settings', '⚙️ Settings, Theme & Backup']
+        ['settings', '⚙️ Settings, Theme & Backup'],
+        ['vision', '✨ Vision Board']
       ]
     }
   ];
