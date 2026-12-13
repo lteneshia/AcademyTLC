@@ -83,8 +83,8 @@ function vReflect() {
   var ans = prayers().filter(function(p) { return p.status === 'answered' && (p.answeredDate || '').slice(0, 7) === m; });
   var r = (S.reflect && S.reflect[m]) || {};
 
-  var h = ph('Monthly Reflection', 'Look back with thanks', 'Look back with thanks, and look ahead with hope.',
-    '<button type="button" class="btn sm" onclick="exportKeepsake(\'' + m + '\')">📥 Export Keepsake</button>');
+ var h = ph('Monthly Review', 'Remember His Faithfulness', 'Look back with thanks, and look ahead with hope.',
+  '<button type="button" class="btn sm" onclick="exportKeepsake(\'' + m + '\')">📥 Export Keepsake</button>');
 
   h += '<div class="card" style="padding:12px 16px;margin-bottom:16px;">';
   h += '  <div class="row" style="margin-bottom:10px;"><button type="button" class="iconbtn" onclick="UI.rm=\'' + prev + '\';render()">' + ic('back') + '</button><h2 style="flex:1;text-align:center;margin:0;">' + MONL[mo] + ' ' + y + '</h2><button type="button" class="iconbtn" onclick="UI.rm=\'' + next + '\';render()">' + ic('next') + '</button></div>';
