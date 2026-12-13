@@ -580,7 +580,7 @@ body.journal-mode {
    MOBILE-FIRST DIGITAL JOURNAL OVERRIDE (<= 860px)
    Full-Width Ivory Page, Safe-Area Top Bar & Thumb Tab Rail
    ========================================================= */
-@media (max-width: 860px) {
+@media (max-width: 1366px) {
   /* 1. Hide Fixed Wreath & Outer Desk Margins on Phone */
   .hadarah-corner-wreath {
     display: none !important;
@@ -756,7 +756,7 @@ body.journal-mode {
   }
 }
 /* Bible Reader: Top Scrollable Book Strip + Side-by-Side Chapter/Verse Bar */
-@media (max-width: 860px) {
+@media (max-width: 1366px) {
   .bible-reader-layout {
     flex-direction: column-reverse !important;
   }
@@ -810,7 +810,7 @@ body.journal-mode {
 /* =========================================================
    UNIFORM MOBILE PILL BARS (Today, Bible, Journal & Prayers)
    ========================================================= */
-@media (max-width: 860px) {
+@media (max-width: 1366px) {
   /* 1. Journal Method Switcher: Clean 2x2 Grid Instead of Uneven Oval */
   .journal-method-bar {
     display: grid !important;
@@ -892,7 +892,7 @@ body.journal-mode {
 /* =========================================================
    MOBILE POLISH: TODAY 2x2 TABS, HEART CHECK, BIBLE & JOURNAL
    ========================================================= */
-@media (max-width: 860px) {
+@media (max-width: 1366px) {
   /* 1. Today Tab: Clean 2x2 Grid for Sub-Pages 1-4 */
   .day-subpage-bar {
     display: grid !important;
@@ -1020,7 +1020,7 @@ body.journal-mode {
   z-index: 2;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1366px) {
   .journal-mode .card.hero::after {
     width: 265px !important;
     height: 330px !important;
@@ -1089,11 +1089,19 @@ body.journal-mode #main.journal-page-surface::after,
   z-index: 4;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1366px) {
   .hadarah-bright-page::before,
   .hadarah-bright-page::after {
     width: 215px !important;
     height: 275px !important;
     opacity: 0.45 !important;
+  }
+}
+/* Center Content Comfortably on iPads/Tablets (768px - 1366px) */
+@media (min-width: 700px) and (max-width: 1366px) {
+  .hadarah-bright-page > * {
+    max-width: 820px;
+    margin-left: auto;
+    margin-right: auto;
   }
 }
