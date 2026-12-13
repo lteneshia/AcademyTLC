@@ -161,6 +161,7 @@ window.openVisionVersePicker = function() {
 };
 
 document.addEventListener('pointerdown', function(e) {
+  if (e.target.closest('#vbVerseModal')) return;
   var btn = e.target.closest('button');
   if (btn && btn.textContent && btn.textContent.indexOf('Verse') !== -1 && typeof UI !== 'undefined' && UI.view === 'vision') {
     e.preventDefault();
