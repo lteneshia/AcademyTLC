@@ -410,7 +410,8 @@ window.vVisionBoard = function() {
     ? 'background-color:#fffdf8;background-image:radial-gradient(rgba(197,155,72,0.55) 1.35px, transparent 1.35px);background-size:22px 22px;'
     : 'background-color:#fffdf8;background-image:none;';
 
-  h += '<div id="visionBoardCanvas" onclick="if(event.target===this){_vbSelectedId=null;render();}" style="position:relative;width:100%;min-height:660px;border:1.5px solid rgba(197,155,72,0.65);border-radius:18px;overflow:hidden;touch-action:pan-y;' + dotBg + '">';
+  h += '<div id="visionBoardCanvas" style="position:relative;width:100%;min-height:660px;border:1.5px solid rgba(197,155,72,0.65);border-radius:18px;overflow:hidden;touch-action:pan-y;' + dotBg + '">';
+
   if (!st.items.length) {
     h += '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;pointer-events:none;opacity:0.65;">';
     h += '  <div style="font-family:\'Pinyon Script\',cursive !important;font-size:2rem;color:#0f4a53;">Write the vision &amp; make it plain</div>';
@@ -451,19 +452,31 @@ window.vVisionBoard = function() {
 
 
 
+window.addVisionVerseCard = window.openVisionVersePicker;
+
 document.addEventListener('pointerdown', function(e) {
   var canvas = document.getElementById('visionBoardCanvas');
   if (!canvas) return;
 
-  // 1. Handle Corner Resize Drag (Works for both Photos & Text Boxes)
+  // 1. Tapping empty canvas background deselects cleanly without jumping items
+  if (e.target === canvas) {
+    if (_vbSelectedId) {
+      _vbSelectedId = null;
+      render();
+    }
+    return;
+  }
+
+  // 2. Corner Resize Handle
   var resUid = e.target.dataset && e.target.dataset.vbResize;
   if (resUid) {
     e.stopPropagation();
+    e.preventDefault();
     var st = loadVisionBoardState(), it = st.items.find(function(x) { return x.uid === resUid; });
     if (!it) return;
     var sx = e.clientX, sw = it.w, box = e.target.parentElement;
     var onMove = function(mv) {
-      it.w = Math.max(90, sw + (mv.clientX - sx) * 1.4);
+      it.w = Math.max(90, sw + (mv.clientX - sx) * 1.3);
       box.style.width = it.w + 'px';
     };
     var onUp = function() {
@@ -476,7 +489,7 @@ document.addEventListener('pointerdown', function(e) {
     return;
   }
 
-  // 2. Ignore delete button clicks so onclick fires cleanly
+  // 3. Ignore delete button clicks
   if (e.target.tagName === 'BUTTON') return;
 
   var wrap = e.target.closest('.vb-item');
@@ -486,29 +499,45 @@ document.addEventListener('pointerdown', function(e) {
   var isDragPill = e.target.dataset && e.target.dataset.vbDrag;
   var isTextEditor = e.target.classList && e.target.classList.contains('vb-text-box');
 
-  // If tapping inside an already-selected text box (not the drag pill), allow typing
   if (isTextEditor && _vbSelectedId === uid && !isDragPill) return;
 
+  e.preventDefault();
   _vbSelectedId = uid;
+
   var st2 = loadVisionBoardState(), it2 = st2.items.find(function(x) { return x.uid === uid; });
   if (!it2) return;
 
-  var rect = canvas.getBoundingClientRect(), sx2 = e.clientX, sy2 = e.clientY, ox = it2.x, oy = it2.y, moved = false;
+  var cw = canvas.clientWidth || 1;
+  var ch = canvas.clientHeight || 660;
+  var sx2 = e.clientX, sy2 = e.clientY;
+  var startLeftPx = (it2.x / 100) * cw;
+  var startTopPx = it2.y;
+  var moved = false;
+
   var move = function(mv) {
-    if (Math.abs(mv.clientX - sx2) > 3 || Math.abs(mv.clientY - sy2) > 3) moved = true;
+    var dx = mv.clientX - sx2;
+    var dy = mv.clientY - sy2;
+    if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
     if (!moved) return;
-    it2.x = Math.max(5, Math.min(95, ox + ((mv.clientX - sx2) / rect.width) * 100));
-    it2.y = Math.max(24, Math.min(rect.height - 24, oy + (mv.clientY - sy2)));
+
+    var nextLeftPx = Math.max(24, Math.min(cw - 24, startLeftPx + dx));
+    var nextTopPx = Math.max(24, Math.min(ch - 24, startTopPx + dy));
+    it2.x = Number(((nextLeftPx / cw) * 100).toFixed(2));
+    it2.y = Math.round(nextTopPx);
+
     wrap.style.left = it2.x + '%';
     wrap.style.top = it2.y + 'px';
   };
+
   var up = function() {
     window.removeEventListener('pointermove', move);
     window.removeEventListener('pointerup', up);
-    if (moved) saveVisionBoardState(st2);
-    render();
+    if (moved) {
+      saveVisionBoardState(st2);
+    } else {
+      render();
+    }
   };
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', up);
 });
-
