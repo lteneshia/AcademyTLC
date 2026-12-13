@@ -143,28 +143,47 @@ window.renderSabbathRestSubPage = function(dateStr) {
   return h;
 };
 
-/* Hook '4. Sabbath & Soul-Care' into Today's Sub-Page Bar */
+/* Hook All 4 Today Sub-Tabs & '4. Sabbath & Soul-Care' View */
 (function() {
-  var origSubTabs = window.renderSubPageTabs;
-  if (typeof origSubTabs === 'function') {
-    window.renderSubPageTabs = function(d, activeTab) {
-      var tabs = [
-        { id: 'morning', label: '1. Devotional & Focus' },
-        { id: 'planner', label: '2. Planner & 24-Hr Schedule' },
-        { id: 'prayer', label: '3. Prayer & Gratitude' },
-        { id: 'sabbath', label: '4. Sabbath & Soul-Care' }
-      ];
-      return '<div class="day-subpage-bar">' +
-        tabs.map(function(t) {
-          return '<button type="button" class="day-subpage-tab ' + (activeTab === t.id ? 'active' : '') + '" onclick="openSpreadDate(\'' + d + '\',\'' + t.id + '\')">' + t.label + '</button>';
-        }).join('') + '</div>';
-    };
-  }
+  var _origOpenSpread = window.openSpreadDate;
+  window.openSpreadDate = function(dateStr, subPage) {
+    var targetDate = dateStr || (typeof getActiveSpreadDate === 'function' ? getActiveSpreadDate() : today());
+    var tab = subPage || 'morning';
+    UI.activeDate = targetDate;
+    UI.activeSubPage = tab;
+    UI.spreadTab = tab;
+    UI.todayTab = tab;
 
-  var origRender = window.render;
-  if (typeof origRender === 'function') {
+    if (tab === 'sabbath') {
+      UI.view = 'today';
+      render();
+      return;
+    }
+    if (typeof _origOpenSpread === 'function') {
+      return _origOpenSpread.call(this, targetDate, tab);
+    }
+    UI.view = 'today';
+    render();
+  };
+
+  window.renderSubPageTabs = function(d, activeTab) {
+    var cur = UI.activeSubPage || activeTab || 'morning';
+    var tabs = [
+      { id: 'morning', label: '1. Devotional & Focus' },
+      { id: 'planner', label: '2. Planner & 24-Hr Schedule' },
+      { id: 'prayer', label: '3. Prayer & Gratitude' },
+      { id: 'sabbath', label: '4. Sabbath & Soul-Care' }
+    ];
+    return '<div class="day-subpage-bar">' +
+      tabs.map(function(t) {
+        return '<button type="button" class="day-subpage-tab ' + (cur === t.id ? 'active' : '') + '" onclick="openSpreadDate(\'' + d + '\',\'' + t.id + '\')">' + t.label + '</button>';
+      }).join('') + '</div>';
+  };
+
+  var _origRender = window.render;
+  if (typeof _origRender === 'function') {
     window.render = function() {
-      origRender.apply(this, arguments);
+      _origRender.apply(this, arguments);
       if (typeof UI !== 'undefined' && UI.view === 'today' && UI.activeSubPage === 'sabbath') {
         var mainEl = document.getElementById('main');
         var d = (typeof getActiveSpreadDate === 'function') ? getActiveSpreadDate() : today();
