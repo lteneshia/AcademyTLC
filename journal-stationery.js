@@ -35,7 +35,8 @@ window.vJournal = function() {
   var dateLabel = fmtD(d, true);
   var isToday = (d === today());
 
-  var h = ph('Personal Journal', 'My Daily', 'Write on today’s lined stationery page—your reflections save automatically.');
+ var h = ph('My Journal', 'Quiet Time Reflections', 'Write on today’s lined stationery page—your reflections save automatically.');
+
 
   // Method Switcher Bar + Date Controls
   h += '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;position:relative;z-index:6;">';
@@ -115,7 +116,8 @@ window.vJournal = function() {
   }
 })();
 window.vIndex = function() {
-  var h = ph('Master Index', 'Academy T.L.C.', 'Tap any section below to step directly into your study and planner pages.');
+ var h = ph('Table of Contents', 'Academy T.L.C.', 'Tap any section below to step directly into your study and planner pages.');
+
   h += '<div class="grid g2" style="gap:16px;margin-top:10px;">';
 
   var sections = [
