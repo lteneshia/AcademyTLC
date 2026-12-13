@@ -1105,3 +1105,70 @@ body.journal-mode #main.journal-page-surface::after,
     margin-right: auto;
   }
 }
+/* =========================================================
+   TYPOGRAPHY UPGRADE: PINYON SCRIPT + LORA + PLUS JAKARTA SANS
+   ========================================================= */
+
+/* 1. Crisp Modern UI & Body Controls (Plus Jakarta Sans) */
+body.journal-mode,
+body.journal-mode button,
+body.journal-mode input,
+body.journal-mode select,
+body.journal-mode .ey,
+body.journal-mode .tag,
+body.journal-mode .st-pill-teal,
+body.journal-mode .st-pill-gold,
+body.journal-mode .hadarah-pill,
+body.journal-mode .day-subpage-tab,
+body.journal-mode .journal-method-pill,
+body.journal-mode .side-tab-item {
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+
+/* 2. Warm Literary Editorial Serif (Lora) for Titles, Verses & Journal Lines */
+.hadarah-brand-title,
+.journal-mode h1,
+.journal-mode h2,
+.journal-mode h3,
+.journal-mode .verse,
+.journal-mode #bible_text_body,
+.journal-mode textarea.hadarah-lined,
+.journal-mode textarea.lined,
+.journal-mode .clean-pill-input,
+.journal-mode .bible-book-tab {
+  font-family: 'Lora', Georgia, serif !important;
+}
+
+/* 3. Delicate Copperplate Calligraphy (Pinyon Script) for Accent Words & Greeting */
+.journal-mode .ph h1 i,
+.journal-mode .card.hero .hi,
+.hadarah-brand-sub {
+  font-family: 'Pinyon Script', cursive !important;
+  font-style: normal !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.01em !important;
+  text-transform: none !important;
+}
+
+/* Proportion Pinyon Script Sizes for Crisp Legibility on Mobile & Desktop */
+.journal-mode .ph h1 i {
+  font-size: 2.85rem !important;
+  line-height: 1.08 !important;
+  display: inline-block;
+  padding-top: 2px;
+}
+
+.journal-mode .card.hero .hi {
+  font-size: 2.35rem !important;
+  line-height: 1.12 !important;
+}
+
+@media (max-width: 1366px) {
+  .journal-mode .ph h1 i {
+    font-size: 2.45rem !important;
+  }
+
+  .journal-mode .card.hero .hi {
+    font-size: 2.05rem !important;
+  }
+}
