@@ -1,3 +1,76 @@
+/* Guaranteed Scripture Picker Modal for Vision Board */
+window.openVisionVersePicker = window.addVisionVerseCard = function() {
+  var old = document.getElementById('vbVerseModal');
+  if (old) old.remove();
+
+  var savedList = (typeof S !== 'undefined' && Array.isArray(S.scriptures)) ? S.scriptures : [];
+  var hlMap = (typeof S !== 'undefined' && S.highlights) ? S.highlights : {};
+  var hlKeys = Object.keys(hlMap);
+
+  var presets = [
+    { ref: 'Habakkuk 2:2', text: 'Write the vision, and make it plain upon tables, that he may run that readeth it.' },
+    { ref: 'Proverbs 16:3', text: 'Commit thy works unto the LORD, and thy thoughts shall be established.' },
+    { ref: 'Jeremiah 29:11', text: 'For I know the thoughts that I think toward you, saith the LORD, thoughts of peace, and not of evil, to give you an expected end.' },
+    { ref: 'Psalm 37:4', text: 'Delight thyself also in the LORD; and he shall give thee the desires of thine heart.' },
+    { ref: 'Philippians 4:13', text: 'I can do all things through Christ which strengtheneth me.' },
+    { ref: 'Isaiah 40:31', text: 'But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles.' }
+  ];
+
+  var books = (typeof BIBLE_BOOKS !== 'undefined')
+    ? BIBLE_BOOKS.map(function(b) { return b[0]; })
+    : ['Genesis', 'Psalms', 'Proverbs', 'Isaiah', 'Matthew', 'John', 'Romans', 'Philippians'];
+
+  var m = document.createElement('div');
+  m.id = 'vbVerseModal';
+  m.style.cssText = 'position:fixed;inset:0;background:rgba(14,55,62,0.58);backdrop-filter:blur(4px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;';
+  m.onclick = function(e) { if (e.target === m) m.remove(); };
+
+  var inner = '<div class="card" style="width:100%;max-width:500px;max-height:84vh;overflow-y:auto;padding:20px;background:#fffdf8;border:1.5px solid #c69c3a;border-radius:20px;box-shadow:0 16px 40px rgba(14,55,62,0.3);">';
+  inner += '  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">';
+  inner += '    <h3 style="margin:0;color:#0f4a53;">Add Decorated Scripture Card</h3>';
+  inner += '    <button type="button" class="iconbtn" onclick="document.getElementById(\'vbVerseModal\').remove()">✕</button>';
+  inner += '  </div>';
+
+  // 1. Any Verse from Full Bible
+  inner += '  <div style="background:rgba(243,234,219,0.75);border:1px solid rgba(198,156,58,0.45);border-radius:14px;padding:12px;margin-bottom:14px;">';
+  inner += '    <div class="ey" style="font-size:10.5px;margin-bottom:8px;color:#0f4a53;">1. Pick Any Verse From The Bible</div>';
+  inner += '    <div style="display:grid;grid-template-columns:1.5fr 0.7fr 0.7fr;gap:6px;margin-bottom:8px;">';
+  inner += '      <select id="vb_b_book">' + books.map(function(bk) { return '<option value="' + esc(bk) + '">' + esc(bk) + '</option>'; }).join('') + '</select>';
+  inner += '      <input type="number" id="vb_b_chap" min="1" value="1" placeholder="Ch">';
+  inner += '      <input type="number" id="vb_b_ver" min="1" value="1" placeholder="Vs">';
+  inner += '    </div>';
+  inner += '    <button type="button" class="btn sm pri" style="width:100%;" onclick="insertBibleLookupToVision()">+ Add This Bible Verse</button>';
+  inner += '  </div>';
+
+  // 2. Saved & Highlighted Verses
+  if (savedList.length || hlKeys.length) {
+    inner += '  <div style="margin-bottom:14px;">';
+    inner += '    <div class="ey" style="font-size:10.5px;margin-bottom:6px;color:#0f4a53;">2. Your Saved &amp; Highlighted Verses</div>';
+    savedList.slice(0, 8).forEach(function(sv) {
+      var ref = sv.ref || 'Saved Verse', txt = sv.text || sv.verse || '';
+      inner += '<div onclick="addDecoratedVerseToBoard(\'' + esc(ref).replace(/'/g, "\\'") + '\',\'' + esc(txt).replace(/'/g, "\\'") + '\');document.getElementById(\'vbVerseModal\').remove();" style="padding:8px 10px;border:1px solid rgba(198,156,58,0.35);border-radius:10px;margin-bottom:6px;cursor:pointer;background:#fff;"><b>⭐ ' + esc(ref) + '</b><div class="mu sm">' + esc(txt.slice(0, 95)) + '</div></div>';
+    });
+    hlKeys.slice(0, 6).forEach(function(hk) {
+      var hObj = hlMap[hk];
+      var hTxt = (typeof hObj === 'string') ? hObj : (hObj && hObj.text ? hObj.text : '');
+      if (hTxt) {
+        inner += '<div onclick="addDecoratedVerseToBoard(\'' + esc(hk).replace(/'/g, "\\'") + '\',\'' + esc(hTxt).replace(/'/g, "\\'") + '\');document.getElementById(\'vbVerseModal\').remove();" style="padding:8px 10px;border:1px solid rgba(198,156,58,0.35);border-radius:10px;margin-bottom:6px;cursor:pointer;background:#fff;"><b>🖍️ ' + esc(hk) + '</b><div class="mu sm">' + esc(hTxt.slice(0, 95)) + '</div></div>';
+      }
+    });
+    inner += '  </div>';
+  }
+
+  // 3. Vision & Promise Presets
+  inner += '  <div class="ey" style="font-size:10.5px;margin-bottom:6px;color:#0f4a53;">3. Vision &amp; Promise Presets</div>';
+  presets.forEach(function(pr) {
+    inner += '<div onclick="addDecoratedVerseToBoard(\'' + esc(pr.ref).replace(/'/g, "\\'") + '\',\'' + esc(pr.text).replace(/'/g, "\\'") + '\');document.getElementById(\'vbVerseModal\').remove();" style="padding:8px 10px;border:1px solid rgba(198,156,58,0.35);border-radius:10px;margin-bottom:6px;cursor:pointer;background:#fff;"><b>📖 ' + esc(pr.ref) + '</b><div class="mu sm">' + esc(pr.text) + '</div></div>';
+  });
+
+  inner += '</div>';
+  m.innerHTML = inner;
+  document.body.appendChild(m);
+};
+
 /* vision-board.js — Interactive Vision Board with Blank/Dotted Canvas, Photo Upload, Font Text Boxes & Stickers */
 var VB_STORAGE_KEY = 'tlc_vision_board_v1';
 var _vbSelectedId = null;
