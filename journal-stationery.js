@@ -172,15 +172,3 @@ window.vIndex = function() {
   return h;
 };
 
-  sections.forEach(function(sec) {
-    h += '<div class="card" style="padding:18px 20px;">';
-    h += '  <h3 style="color:#0f4a53;border-bottom:1px solid rgba(197,155,72,0.35);padding-bottom:8px;margin-bottom:10px;">' + esc(sec.title) + '</h3>';
-    sec.links.forEach(function(item) {
-      h += '<div style="padding:7px 4px;border-bottom:1px dashed rgba(197,155,72,0.3);"><button type="button" class="link" style="color:#142b44;font-weight:500;text-align:left;" onclick="go(\'' + item[0] + '\')">' + esc(item[1]) + ' &rarr;</button></div>';
-    });
-    h += '</div>';
-  });
-
-  h += '</div>';
-  return h;
-};
