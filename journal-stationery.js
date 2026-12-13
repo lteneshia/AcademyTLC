@@ -154,7 +154,8 @@ window.vIndex = function() {
       links: [
         ['calendar', '📅 My Calendar & Smart Events'],
         ['game', '🎲 Scripture Trivia, Crossword & Games'],
-        ['settings', '⚙️ Settings, Theme & Backup']
+        ['settings', '⚙️ Settings, Theme & Backup'],
+        ['calendar', '✦ Important Dates & Prayer Reminders', 'UI.calSubTab=\'dates\';']
       ]
     }
   ];
