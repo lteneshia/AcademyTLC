@@ -113,6 +113,15 @@ window.openVisionStickers = function() {
   if (topBtn) { topBtn.click(); return; }
   if (typeof toast === 'function') toast('Tap ✦ Stickers in the top bar to place stickers!');
 };
+window._vbVerseChoices = [];
+
+window.pickVisionVerseIdx = function(idx) {
+  var item = window._vbVerseChoices[idx];
+  if (item) addDecoratedVerseToBoard(item.ref, item.text);
+  var m = document.getElementById('vbVerseModal');
+  if (m) m.remove();
+};
+
 window.openVisionVersePicker = function() {
   var old = document.getElementById('vbVerseModal');
   if (old) old.remove();
@@ -130,6 +139,7 @@ window.openVisionVersePicker = function() {
     { ref: 'Isaiah 40:31', text: 'But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles.' }
   ];
 
+  window._vbVerseChoices = [];
   var books = (typeof BIBLE_BOOKS !== 'undefined')
     ? BIBLE_BOOKS.map(function(b) { return b[0]; })
     : ['Genesis', 'Psalms', 'Proverbs', 'Isaiah', 'Matthew', 'John', 'Romans', 'Philippians'];
@@ -160,13 +170,15 @@ window.openVisionVersePicker = function() {
     inner += '    <div class="ey" style="font-size:10.5px;margin-bottom:6px;color:#0f4a53;">2. Your Saved &amp; Highlighted Verses</div>';
     savedList.slice(0, 8).forEach(function(sv) {
       var ref = sv.ref || 'Saved Verse', txt = sv.text || sv.verse || '';
-      inner += '<div onclick="addDecoratedVerseToBoard(\'' + esc(ref).replace(/'/g, "\\'") + '\',\'' + esc(txt).replace(/'/g, "\\'") + '\');document.getElementById(\'vbVerseModal\').remove();" style="padding:8px 10px;border:1px solid rgba(198,156,58,0.35);border-radius:10px;margin-bottom:6px;cursor:pointer;background:#fff;"><b>⭐ ' + esc(ref) + '</b><div class="mu sm">' + esc(txt.slice(0, 95)) + '</div></div>';
+      var idx = window._vbVerseChoices.push({ ref: ref, text: txt }) - 1;
+      inner += '<div onclick="pickVisionVerseIdx(' + idx + ')" style="padding:8px 10px;border:1px solid rgba(198,156,58,0.35);border-radius:10px;margin-bottom:6px;cursor:pointer;background:#fff;"><b>⭐ ' + esc(ref) + '</b><div class="mu sm">' + esc(txt.slice(0, 95)) + '</div></div>';
     });
     hlKeys.slice(0, 6).forEach(function(hk) {
       var hObj = hlMap[hk];
       var hTxt = (typeof hObj === 'string') ? hObj : (hObj && hObj.text ? hObj.text : '');
       if (hTxt) {
-        inner += '<div onclick="addDecoratedVerseToBoard(\'' + esc(hk).replace(/'/g, "\\'") + '\',\'' + esc(hTxt).replace(/'/g, "\\'") + '\');document.getElementById(\'vbVerseModal\').remove();" style="padding:8px 10px;border:1px solid rgba(198,156,58,0.35);border-radius:10px;margin-bottom:6px;cursor:pointer;background:#fff;"><b>🖍️ ' + esc(hk) + '</b><div class="mu sm">' + esc(hTxt.slice(0, 95)) + '</div></div>';
+        var idx = window._vbVerseChoices.push({ ref: hk, text: hTxt }) - 1;
+        inner += '<div onclick="pickVisionVerseIdx(' + idx + ')" style="padding:8px 10px;border:1px solid rgba(198,156,58,0.35);border-radius:10px;margin-bottom:6px;cursor:pointer;background:#fff;"><b>🖍️ ' + esc(hk) + '</b><div class="mu sm">' + esc(hTxt.slice(0, 95)) + '</div></div>';
       }
     });
     inner += '  </div>';
@@ -174,13 +186,15 @@ window.openVisionVersePicker = function() {
 
   inner += '  <div class="ey" style="font-size:10.5px;margin-bottom:6px;color:#0f4a53;">3. Vision &amp; Promise Presets</div>';
   presets.forEach(function(pr) {
-    inner += '<div onclick="addDecoratedVerseToBoard(\'' + esc(pr.ref).replace(/'/g, "\\'") + '\',\'' + esc(pr.text).replace(/'/g, "\\'") + '\');document.getElementById(\'vbVerseModal\').remove();" style="padding:8px 10px;border:1px solid rgba(198,156,58,0.35);border-radius:10px;margin-bottom:6px;cursor:pointer;background:#fff;"><b>📖 ' + esc(pr.ref) + '</b><div class="mu sm">' + esc(pr.text) + '</div></div>';
+    var idx = window._vbVerseChoices.push(pr) - 1;
+    inner += '<div onclick="pickVisionVerseIdx(' + idx + ')" style="padding:8px 10px;border:1px solid rgba(198,156,58,0.35);border-radius:10px;margin-bottom:6px;cursor:pointer;background:#fff;"><b>📖 ' + esc(pr.ref) + '</b><div class="mu sm">' + esc(pr.text) + '</div></div>';
   });
 
   inner += '</div>';
   m.innerHTML = inner;
   document.body.appendChild(m);
 };
+
 
 window.insertBibleLookupToVision = function() {
   var bkEl = document.getElementById('vb_b_book');
