@@ -8,7 +8,8 @@ const ASSETS = [
   './data/kjv.json',
   './data/bsb.json',
   './calendar-smart.js',
-  './assets/desk-bg.png'
+  './assets/desk-bg.png', 
+  './assets/votd-botanical.png'
 ];
 
 self.addEventListener('install', (event) => {
