@@ -20,14 +20,40 @@
     window.render = function() {
       origRender.apply(this, arguments);
 
-      // Tag the 3-column Book / Chapter / Verse container in Bible Reader
+           // Tag the 3-column Book / Chapter / Verse container & add '↑ Top' button in Bible Reader
       var mainEl = document.getElementById('main');
       if (mainEl && UI.view === 'bible') {
         var selects = mainEl.querySelectorAll('select');
         if (selects.length >= 3 && selects[0].parentElement && selects[0].parentElement.parentElement) {
           selects[0].parentElement.parentElement.classList.add('bible-cv-grid');
         }
+
+        var bBtns = Array.from(mainEl.querySelectorAll('button'));
+        var prevBtn = bBtns.find(function(b) { return b.textContent && b.textContent.indexOf('Previous Chapter') !== -1; });
+        var nextBtn = bBtns.find(function(b) { return b.textContent && b.textContent.indexOf('Next Chapter') !== -1; });
+        if (prevBtn && nextBtn && prevBtn.parentElement === nextBtn.parentElement && !prevBtn.parentElement.querySelector('.bible-top-btn')) {
+          var row = prevBtn.parentElement;
+          row.style.display = 'flex';
+          row.style.alignItems = 'center';
+          row.style.justifyContent = 'space-between';
+          row.style.gap = '6px';
+
+          var topBtn = document.createElement('button');
+          topBtn.type = 'button';
+          topBtn.className = 'btn sm bible-top-btn';
+          topBtn.style.borderColor = '#c59b48';
+          topBtn.style.background = '#fffdf8';
+          topBtn.style.flex = '0 0 auto';
+          topBtn.innerHTML = '↑ Top';
+          topBtn.onclick = function() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            var scroller = document.getElementById('main');
+            if (scroller && scroller.scrollTo) scroller.scrollTo({ top: 0, behavior: 'smooth' });
+          };
+          row.insertBefore(topBtn, nextBtn);
+        }
       }
+
 
       // Spread Prev Day & Next Day to opposite sides on Journal tab
       if (mainEl && UI.view === 'journal') {
