@@ -755,3 +755,27 @@ body.journal-mode {
     transform: none !important;
   }
 }
+/* Bible Reader: Top Scrollable Book Strip + Side-by-Side Chapter/Verse Bar */
+@media (max-width: 860px) {
+  .bible-reader-layout {
+    flex-direction: column-reverse !important;
+  }
+
+  .bible-side-rail {
+    width: 100% !important;
+    margin-top: 0 !important;
+    margin-bottom: 12px !important;
+    padding: 8px 10px !important;
+    background: rgba(243, 234, 219, 0.72);
+    border: 1px solid rgba(198, 156, 58, 0.45);
+    border-radius: 14px;
+    border-top: 1px solid rgba(198, 156, 58, 0.45);
+  }
+
+  /* Hide redundant Book dropdown on mobile since Book Tabs are right above */
+  #bible_book_sel,
+  label[for="bible_book_sel"],
+  .bible-book-col {
+    display: none !important;
+  }
+}
