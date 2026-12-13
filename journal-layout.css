@@ -889,3 +889,61 @@ body.journal-mode {
     white-space: nowrap !important;
   }
 }
+/* =========================================================
+   MOBILE POLISH: TODAY 2x2 TABS, HEART CHECK, BIBLE & JOURNAL
+   ========================================================= */
+@media (max-width: 860px) {
+  /* 1. Today Tab: Clean 2x2 Grid for Sub-Pages 1-4 */
+  .day-subpage-bar {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 6px !important;
+  }
+
+  .day-subpage-tab {
+    width: 100% !important;
+    text-align: center !important;
+    padding: 8px 6px !important;
+    font-size: 0.78rem !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  /* 2. Today Tab: Heart Check Pills Side-by-Side (No Vertical Stack) */
+  .moodrow,
+  .moods {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 6px !important;
+  }
+
+  .moodrow button,
+  .moods button {
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 8px 8px !important;
+    font-size: 0.8rem !important;
+  }
+
+  /* 3. Bible Tab: Hide First Column (Book Dropdown) & Make Chapter/Verse 50/50 */
+  .bible-cv-grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 10px !important;
+  }
+
+  .bible-cv-grid > :first-child {
+    display: none !important;
+  }
+
+  /* 4. Journal Tab: Prev Day Left, Next Day Right */
+  .journal-date-nav {
+    display: flex !important;
+    width: 100% !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin-bottom: 14px !important;
+  }
+}
