@@ -1176,12 +1176,3 @@ body.journal-mode .side-tab-item {
 .hadarah-corner-wreath {
   display: none !important;
 }
-@media (min-width: 1367px) {
-  .hadarah-topbar,
-  .journal-book-shell {
-    width: calc(100vw - 140px) !important;
-    max-width: 1380px !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-  }
-}
