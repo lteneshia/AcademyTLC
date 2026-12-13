@@ -165,3 +165,37 @@ window.vVisionBoard = function() {
   h += '</div>';
   return h;
 };
+document.addEventListener('pointerdown', function(e) {
+  var canvas = document.getElementById('visionBoardCanvas');
+  if (!canvas) return;
+  var resUid = e.target.dataset && e.target.dataset.vbResize;
+  if (resUid) {
+    e.stopPropagation();
+    var st = loadVisionBoardState(), it = st.items.find(function(x) { return x.uid === resUid; });
+    if (!it) return;
+    var sx = e.clientX, sw = it.w, box = e.target.parentElement;
+    var onMove = function(mv) { it.w = Math.max(90, sw + (mv.clientX - sx) * 1.4); box.style.width = it.w + 'px'; };
+    var onUp = function() { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); saveVisionBoardState(st); };
+    window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
+    return;
+  }
+  var wrap = e.target.closest('.vb-item');
+  if (!wrap || e.target.isContentEditable) return;
+  var uid = wrap.dataset.uid;
+  _vbSelectedId = uid;
+  var st2 = loadVisionBoardState(), it2 = st2.items.find(function(x) { return x.uid === uid; });
+  if (!it2) return;
+  var rect = canvas.getBoundingClientRect(), sx2 = e.clientX, sy2 = e.clientY, ox = it2.x, oy = it2.y, moved = false;
+  var move = function(mv) {
+    moved = true;
+    it2.x = Math.max(5, Math.min(95, ox + ((mv.clientX - sx2) / rect.width) * 100));
+    it2.y = Math.max(24, Math.min(rect.height - 24, oy + (mv.clientY - sy2)));
+    wrap.style.left = it2.x + '%'; wrap.style.top = it2.y + 'px';
+  };
+  var up = function() {
+    window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+    if (moved) saveVisionBoardState(st2);
+    render();
+  };
+  window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+});
