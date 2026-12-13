@@ -73,9 +73,10 @@ window.openVisionVersePicker = function() {
   ];
 
   window._vbVerseChoices = [];
-  var books = (typeof BIBLE_BOOKS !== 'undefined')
-    ? BIBLE_BOOKS.map(function(b) { return b[0]; })
+    var books = (typeof BIBLE_BOOKS !== 'undefined' && Array.isArray(BIBLE_BOOKS))
+    ? BIBLE_BOOKS.map(function(b) { return typeof b === 'string' ? b : (b.name || b[0] || 'Psalms'); })
     : ['Genesis', 'Psalms', 'Proverbs', 'Isaiah', 'Matthew', 'John', 'Romans', 'Philippians'];
+
 
   var m = document.createElement('div');
   m.id = 'vbVerseModal';
