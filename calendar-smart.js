@@ -175,7 +175,8 @@ window.vCalendar = function() {
   S.calNotes = S.calNotes || {};
   S.calAppts = S.calAppts || {};
 
-  var h = ph('Calendar Matrix', 'My Journey', 'Select any day to view assigned readings, smart appointments, maps, and study notes.');
+  var h = ph('My Calendar', 'Appointed Times & Days', 'Select any day to view assigned readings, smart appointments, maps, and study notes.');
+
 
   h += '<div class="card" style="padding:10px 16px; margin-bottom:14px; cursor:pointer;" onclick="toggleCalStreakDrawer()">';
   h += '  <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">';
