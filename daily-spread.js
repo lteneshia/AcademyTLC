@@ -92,16 +92,17 @@ function renderDateNavigatorBar(d) {
   const isToday = typeof today === "function" && d === today();
   const label = typeof fmtD === "function" ? fmtD(d, true) : d;
   return `
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-      <button type="button" class="btn sm" onclick="stepSpreadDate(-1)">‹ Previous Day</button>
-      <div style="text-align:center;">
-        <div style="font-family:'Cormorant Garamond',serif;font-weight:700;font-size:1.25rem;color:#0f4a53;">${esc(label)}</div>
-        ${!isToday ? `<button type="button" class="link" style="font-size:0.78rem;" onclick="openSpreadDate(today(),'morning')">Jump to Today</button>` : `<span class="tag gold">Today's Spread</span>`}
+    <div style="margin-bottom:12px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;">
+        <button type="button" class="btn sm" onclick="stepSpreadDate(-1)">‹ Prev Day</button>
+        ${!isToday ? `<button type="button" class="btn sm" style="border-color:#c59b48;" onclick="openSpreadDate(today(),'morning')">Today</button>` : `<span class="tag gold">Today's Spread</span>`}
+        <button type="button" class="btn sm" onclick="stepSpreadDate(1)">Next Day ›</button>
       </div>
-      <button type="button" class="btn sm" onclick="stepSpreadDate(1)">Next Day ›</button>
+      <div style="text-align:center;font-family:'Cormorant Garamond',serif;font-weight:700;font-size:1.3rem;color:#0f4a53;line-height:1.2;">${esc(label)}</div>
     </div>
   `;
 }
+
 
 function renderSubPageTabs(d, activeTab) {
   const tabs = [
