@@ -117,29 +117,30 @@ function renderMonthlyFocusPage_(m, y, mo) {
   return h;
 }
 
-var _origVReflect = window.vReflect;
-function vReflect() {
-  UI.reflectTab = UI.reflectTab || 'focus';
-  var m = UI.rm || today().slice(0, 7);
-  var first = pd(m + '-01'), y = first.getFullYear(), mo = first.getMonth();
-  var prev = iso(new Date(y, mo - 1, 1)).slice(0, 7), next = iso(new Date(y, mo + 1, 1)).slice(0, 7);
+(function() {
+  var _origVReflect = window.vReflect;
+  window.vReflect = function() {
+    UI.reflectTab = UI.reflectTab || 'focus';
+    var m = UI.rm || today().slice(0, 7);
+    var first = pd(m + '-01'), y = first.getFullYear(), mo = first.getMonth();
+    var prev = iso(new Date(y, mo - 1, 1)).slice(0, 7), next = iso(new Date(y, mo + 1, 1)).slice(0, 7);
 
-  if (UI.reflectTab === 'review' && typeof _origVReflect === 'function') {
-    var reviewHtml = _origVReflect();
-    var toggleBar = '<div class="journal-method-bar" style="margin-bottom:14px;">' +
-      '<button type="button" class="journal-method-pill" onclick="UI.reflectTab=\'focus\';render()">1. Monthly Focus &amp; Word</button>' +
-      '<button type="button" class="journal-method-pill active" onclick="UI.reflectTab=\'review\';render()">2. End-of-Month Review</button>' +
+    if (UI.reflectTab === 'review' && typeof _origVReflect === 'function') {
+      var reviewHtml = _origVReflect();
+      var toggleBar = '<div class="journal-method-bar" style="margin-bottom:14px;">' +
+        '<button type="button" class="journal-method-pill" onclick="UI.reflectTab=\'focus\';render()">1. Monthly Focus &amp; Word</button>' +
+        '<button type="button" class="journal-method-pill active" onclick="UI.reflectTab=\'review\';render()">2. End-of-Month Review</button>' +
+        '</div>';
+      return reviewHtml.replace('<div class="card"', toggleBar + '<div class="card"');
+    }
+
+    var h = ph('Monthly Focus', 'Word & Spiritual Goals', 'Set your Word of the Year and prayer intentions at the start of each month.');
+    h += '<div class="journal-method-bar" style="margin-bottom:14px;">' +
+      '<button type="button" class="journal-method-pill active" onclick="UI.reflectTab=\'focus\';render()">1. Monthly Focus &amp; Word</button>' +
+      '<button type="button" class="journal-method-pill" onclick="UI.reflectTab=\'review\';render()">2. End-of-Month Review</button>' +
       '</div>';
-    return reviewHtml.replace('<div class="card"', toggleBar + '<div class="card"');
-  }
-
-  var h = ph('Monthly Focus', 'Word & Spiritual Goals', 'Set your Word of the Year and prayer intentions at the start of each month.');
-  h += '<div class="journal-method-bar" style="margin-bottom:14px;">' +
-    '<button type="button" class="journal-method-pill active" onclick="UI.reflectTab=\'focus\';render()">1. Monthly Focus &amp; Word</button>' +
-    '<button type="button" class="journal-method-pill" onclick="UI.reflectTab=\'review\';render()">2. End-of-Month Review</button>' +
-    '</div>';
-  h += '<div class="card" style="padding:10px 16px;margin-bottom:16px;"><div class="row" style="margin:0;"><button type="button" class="iconbtn" onclick="UI.rm=\'' + prev + '\';render()">' + ic('back') + '</button><h2 style="flex:1;text-align:center;margin:0;">' + MONL[mo] + ' ' + y + '</h2><button type="button" class="iconbtn" onclick="UI.rm=\'' + next + '\';render()">' + ic('next') + '</button></div></div>';
-  h += renderMonthlyFocusPage_(m, y, mo);
-  return h;
-}
-window.vReflect = vReflect;
+    h += '<div class="card" style="padding:10px 16px;margin-bottom:16px;"><div class="row" style="margin:0;"><button type="button" class="iconbtn" onclick="UI.rm=\'' + prev + '\';render()">' + ic('back') + '</button><h2 style="flex:1;text-align:center;margin:0;">' + MONL[mo] + ' ' + y + '</h2><button type="button" class="iconbtn" onclick="UI.rm=\'' + next + '\';render()">' + ic('next') + '</button></div></div>';
+    h += renderMonthlyFocusPage_(m, y, mo);
+    return h;
+  };
+})();
