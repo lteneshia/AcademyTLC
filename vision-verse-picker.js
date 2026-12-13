@@ -1,4 +1,4 @@
-/* vision-verse-picker.js — Clean Full Bible, Saved/Highlighted & Presets Picker */
+/* vision-verse-picker.js — Bulletproof Direct-Loader Verse Picker */
 window._vbVerseChoices = [];
 
 var VB_ALL_BOOKS = [
@@ -11,25 +11,28 @@ var VB_ALL_BOOKS = [
   'Hebrews','James','1 Peter','2 Peter','1 John','2 John','3 John','Jude','Revelation'
 ];
 
-async function loadVbBibleJson() {
+async function getWorkingBibleData() {
   var ver = (typeof UI !== 'undefined' && UI.bibleVer) ? UI.bibleVer : 'bsb';
-  if (typeof CACHE !== 'undefined' && CACHE.bible) {
-    if (CACHE.bible[ver] && Object.keys(CACHE.bible[ver]).length) return CACHE.bible[ver];
-    if (CACHE.bible.bsb && Object.keys(CACHE.bible.bsb).length) return CACHE.bible.bsb;
-    if (CACHE.bible.kjv && Object.keys(CACHE.bible.kjv).length) return CACHE.bible.kjv;
-  }
-  var paths = ['./' + ver + '.json', './data/' + ver + '.json', './assets/' + ver + '.json', './bsb.json', './kjv.json'];
-  for (var i = 0; i < paths.length; i++) {
+  if (typeof loadOfflineBible === 'function') {
     try {
-      var r = await fetch(paths[i]);
-      if (r.ok) {
-        var data = await r.json();
-        if (data && data.Genesis) {
-          if (typeof CACHE !== 'undefined') { CACHE.bible = CACHE.bible || {}; CACHE.bible[ver] = data; }
-          return data;
-        }
-      }
+      var loaded = await loadOfflineBible(ver);
+      if (loaded && loaded.Genesis) return loaded;
     } catch (e) {}
+  }
+  if (typeof CACHE !== 'undefined' && CACHE.bible) {
+    if (CACHE.bible[ver] && CACHE.bible[ver].Genesis) return CACHE.bible[ver];
+    if (CACHE.bible.bsb && CACHE.bible.bsb.Genesis) return CACHE.bible.bsb;
+    if (CACHE.bible.kjv && CACHE.bible.kjv.Genesis) return CACHE.bible.kjv;
+  }
+  var urls = ['bsb.json', 'kjv.json', './bsb.json', './kjv.json', './data/bsb.json', './data/kjv.json'];
+  for (var i = 0; i < urls.length; i++) {
+    try {
+      var res = await fetch(urls[i]);
+      if (res.ok) {
+        var json = await res.json();
+        if (json && json.Genesis) return json;
+      }
+    } catch (err) {}
   }
   return null;
 }
@@ -38,8 +41,8 @@ window.syncVbChapters = async function() {
   var bk = (document.getElementById('vb_b_book') || {}).value || 'Psalms';
   var chSel = document.getElementById('vb_b_chap');
   if (!chSel) return;
-  var store = await loadVbBibleJson();
-  var chKeys = (store && store[bk]) ? Object.keys(store[bk]) : Array.from({ length: 50 }, function(_, i) { return String(i + 1); });
+  var store = await getWorkingBibleData();
+  var chKeys = (store && store[bk]) ? Object.keys(store[bk]) : Array.from({ length: 150 }, function(_, i) { return String(i + 1); });
   chSel.innerHTML = chKeys.map(function(c) { return '<option value="' + c + '">' + c + '</option>'; }).join('');
   window.syncVbVerses();
 };
@@ -49,8 +52,8 @@ window.syncVbVerses = async function() {
   var ch = (document.getElementById('vb_b_chap') || {}).value || '1';
   var vsSel = document.getElementById('vb_b_ver');
   if (!vsSel) return;
-  var store = await loadVbBibleJson();
-  var vsKeys = (store && store[bk] && store[bk][ch]) ? Object.keys(store[bk][ch]) : Array.from({ length: 40 }, function(_, i) { return String(i + 1); });
+  var store = await getWorkingBibleData();
+  var vsKeys = (store && store[bk] && store[bk][ch]) ? Object.keys(store[bk][ch]) : Array.from({ length: 176 }, function(_, i) { return String(i + 1); });
   vsSel.innerHTML = vsKeys.map(function(v) { return '<option value="' + v + '">' + v + '</option>'; }).join('');
 };
 
@@ -84,31 +87,25 @@ window.pickVisionVerseIdx = function(idx) {
 };
 
 window.insertBibleLookupToVision = async function() {
+  var statusEl = document.getElementById('vbLookupStatus');
   var bk = (document.getElementById('vb_b_book') || {}).value || 'Psalms';
   var ch = String((document.getElementById('vb_b_chap') || {}).value || '1');
   var vs = String((document.getElementById('vb_b_ver') || {}).value || '1');
   var refLabel = bk + ' ' + ch + ':' + vs;
 
-  var store = await loadVbBibleJson();
+  if (statusEl) { statusEl.style.display = 'block'; statusEl.textContent = 'Loading ' + refLabel + '...'; }
+
+  var store = await getWorkingBibleData();
   var foundText = (store && store[bk] && store[bk][ch] && store[bk][ch][vs]) ? store[bk][ch][vs] : '';
 
   if (!foundText) {
-    try {
-      var apiHost = 'https://' + 'bible-api.' + 'com/';
-      var res = await fetch(apiHost + encodeURIComponent(refLabel) + '?translation=kjv');
-      var json = await res.json();
-      if (json && json.text) foundText = json.text.replace(/\s+/g, ' ').trim();
-    } catch (err) {}
-  }
-
-  if (!foundText) {
-    if (typeof toast === 'function') toast('Verse not found for ' + refLabel);
+    if (statusEl) statusEl.textContent = 'Could not find ' + refLabel + '. Please try opening the Bible tab once first so the offline Bible loads.';
     return;
   }
+
   window._vbVerseChoices.push({ ref: refLabel, text: foundText });
   window.pickVisionVerseIdx(window._vbVerseChoices.length - 1);
 };
-
 window.openVisionVersePicker = function() {
   var old = document.getElementById('vbVerseModal');
   if (old) old.remove();
@@ -132,7 +129,8 @@ window.openVisionVersePicker = function() {
   var m = document.createElement('div');
   m.id = 'vbVerseModal';
   m.style.cssText = 'position:fixed;inset:0;background:rgba(14,55,62,0.58);backdrop-filter:blur(4px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;';
-  m.onclick = function(e) { if (e.target === m) m.remove(); };
+  m.onpointerdown = function(e) { e.stopPropagation(); };
+  m.onclick = function(e) { e.stopPropagation(); if (e.target === m) m.remove(); };
 
   var inner = '<div class="card" style="width:100%;max-width:480px;max-height:84vh;overflow-y:auto;padding:20px;background:#fffdf8;border:1.5px solid #c69c3a;border-radius:22px;">';
   inner += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><h3 style="margin:0;color:#0f4a53;">Add Decorated Scripture Card</h3><button type="button" class="iconbtn" onclick="document.getElementById(\'vbVerseModal\').remove()">✕</button></div>';
@@ -146,7 +144,8 @@ window.openVisionVersePicker = function() {
   inner += '    <div><label class="ey" style="display:block;font-size:10px;margin-bottom:4px;color:#6d5f4e;">Verse</label><select id="vb_b_ver" style="' + pillSelCss + '"></select></div>';
   inner += '  </div>';
   inner += '</div>';
-  inner += '<button type="button" class="btn sm pri" style="width:100%;border-radius:999px;padding:10px 16px;" onclick="insertBibleLookupToVision()">+ Add This Bible Verse</button></div>';
+  inner += '<div id="vbLookupStatus" style="display:none;font-size:12.5px;color:#8c3b3b;margin-bottom:8px;font-weight:600;"></div>';
+  inner += '<button type="button" id="vbAddVerseSubmitBtn" class="btn sm pri" style="width:100%;border-radius:999px;padding:10px 16px;">+ Add This Bible Verse</button></div>';
 
   if (savedList.length || hlKeys.length) {
     inner += '<div style="margin-bottom:16px;"><div class="ey" style="font-size:10.5px;margin-bottom:8px;color:#0f4a53;">2. Your Saved &amp; Highlighted Verses</div>';
@@ -175,15 +174,6 @@ window.openVisionVersePicker = function() {
   inner += '</div>';
   m.innerHTML = inner;
   document.body.appendChild(m);
+  document.getElementById('vbAddVerseSubmitBtn').onclick = window.insertBibleLookupToVision;
   window.syncVbChapters();
 };
-
-document.addEventListener('pointerdown', function(e) {
-  if (e.target.closest('#vbVerseModal')) return;
-  var btn = e.target.closest('button');
-  if (btn && btn.textContent && btn.textContent.indexOf('Verse') !== -1 && typeof UI !== 'undefined' && UI.view === 'vision') {
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    window.openVisionVersePicker();
-  }
-}, true);
