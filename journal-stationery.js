@@ -127,7 +127,8 @@ window.vIndex = function() {
         ['bible', '📖 Holy Bible Reader (BSB & KJV)'],
         ['adminPlan', '📋 Group Bible Reading Plan', 'UI.readingSubTab=\'plan\';'],
         ['adminPlan', '📚 Study & Devotional Bookshelf', 'UI.readingSubTab=\'shelf\';'],
-        ['scripture', '⭐ Saved Scriptures & Memory Vault']
+        ['scripture', '⭐ Saved Scriptures & Memory Vault'],
+        ['today', '🌿 Weekly Sabbath & Soul-Care Rest', 'UI.activeSubPage=\'sabbath\';']
       ]
     },
     {
