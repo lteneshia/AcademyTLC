@@ -1,4 +1,4 @@
-/* journal-polish.js — Direct Journal Routing from Today #4 & Collapsible Review Stats */
+/* journal-polish.js — Direct Journal Routing, Bible Top Book Strip & Collapsible Review Stats */
 (function() {
   // 1. Route Today's '4. Daily Journal' directly to the Journal tab for that date
   var origOpenSpread = window.openSpreadDate;
@@ -14,7 +14,7 @@
     };
   }
 
-  // 2. Tag the Book dropdown column in Bible Reader so mobile uses the top Book Tabs
+  // 2. Tag Book dropdown & Chapter/Verse grid so Book Tabs sit cleanly on top
   var origRender = window.render;
   if (typeof origRender === 'function') {
     window.render = function() {
@@ -22,12 +22,15 @@
       var bookSel = document.getElementById('bible_book_sel');
       if (bookSel && bookSel.parentElement) {
         bookSel.parentElement.classList.add('bible-book-col');
+        if (bookSel.parentElement.parentElement) {
+          bookSel.parentElement.parentElement.classList.add('bible-cv-grid');
+        }
       }
     };
   }
 })();
 
-// 3. Collapsible Stats Drawer on Review Tab (Matches Calendar Streak Bar)
+// 3. Collapsible Stats Bar on Review Tab (Preserves Export Keepsake & Original Questions)
 window.toggleReviewStatsDrawer = function() {
   UI.reviewStatsOpen = !UI.reviewStatsOpen;
   render();
@@ -42,43 +45,38 @@ window.vReflect = function() {
   var ans = prayers().filter(function(p) { return p.status === 'answered' && (p.answeredDate || '').slice(0, 7) === m; });
   var r = S.reflect[m] || {};
 
-  var h = ph('Monthly Review', MONL[mo], 'A quiet keepsake of grace, prayers answered, and lessons learned.');
-  h += '<div class="row" style="margin-bottom:14px;"><button type="button" class="iconbtn" onclick="UI.rm=\'' + prev + '\';render()">' + ic('back') + '</button><h2 style="flex:1;text-align:center;margin:0;">' + MONL[mo] + ' ' + y + '</h2><button type="button" class="iconbtn" onclick="UI.rm=\'' + next + '\';render()">' + ic('next') + '</button></div>';
+  var h = ph('Monthly Reflection', 'Look back with thanks', 'Look back with thanks, and look ahead with hope.',
+    '<button type="button" class="btn sm" onclick="exportKeepsake(\'' + m + '\')">📥 Export Keepsake</button>');
 
-  // Compact Click-to-Expand Monthly Stats Bar
-  h += '<div class="card" style="padding:10px 16px;margin-bottom:16px;cursor:pointer;" onclick="toggleReviewStatsDrawer()">';
-  h += '  <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">';
-  h += '    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">';
+  // Month Switcher + Collapsible Counter Drawer
+  h += '<div class="card" style="padding:12px 16px;margin-bottom:16px;">';
+  h += '  <div class="row" style="margin-bottom:10px;"><button type="button" class="iconbtn" onclick="UI.rm=\'' + prev + '\';render()">' + ic('back') + '</button><h2 style="flex:1;text-align:center;margin:0;">' + MONL[mo] + ' ' + y + '</h2><button type="button" class="iconbtn" onclick="UI.rm=\'' + next + '\';render()">' + ic('next') + '</button></div>';
+  h += '  <div style="border-top:1px solid var(--line);padding-top:10px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;" onclick="toggleReviewStatsDrawer()">';
+  h += '    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">';
   h += '      <span class="tag gold" style="font-weight:700;">🌿 ' + st.total + ' Days with Him</span>';
   h += '      <span class="mu sm">Entries: <b>' + es.length + '</b> · Blessings: <b>' + ans.length + '</b></span>';
   h += '    </div>';
-  h += '    <span class="link" style="font-size:13px;">' + (UI.reviewStatsOpen ? 'Hide Summary ▲' : 'View Summary ▼') + '</span>';
+  h += '    <span class="link" style="font-size:13px;">' + (UI.reviewStatsOpen ? 'Hide Counters ▲' : 'View Counters ▼') + '</span>';
   h += '  </div>';
   if (UI.reviewStatsOpen) {
     h += '  <div onclick="event.stopPropagation()" class="statrow" style="margin-top:12px;margin-bottom:0;padding-top:12px;border-top:1px solid var(--line);">';
     h += '    <div class="card stat"><b>' + st.total + '</b><span>Days with Him</span></div>';
     h += '    <div class="card stat"><b>' + es.length + '</b><span>Journal entries</span></div>';
-    h += '    <div class="card stat"><b>' + ans.length + '</b><span>Answered blessings</span></div>';
+    h += '    <div class="card stat"><b>' + ans.length + '</b><span>Blessings counted</span></div>';
     h += '  </div>';
   }
   h += '</div>';
 
-  h += '<div class="card"><div class="hd"><h2>Month in Review</h2><span class="mu sm">Saves automatically</span></div>';
+  h += '<div class="card">';
   var qs = [
-    ['grace', 'Where did I see God’s grace most clearly this month?'],
-    ['lesson', 'What did Scripture or prayer teach me?'],
-    ['release', 'What am I laying down as a new month begins?'],
-    ['hope', 'One prayer I am carrying forward']
+    ['grace', 'What did the scriptures you read over the last 30 days reveal or remind you about God’s heart, faithfulness, and character?'],
+    ['lesson', 'Where did you see God’s grace or answered prayer most clearly this month?'],
+    ['release', 'What is one distraction, worry, or habit you are laying down as a new month begins?'],
+    ['hope', 'What is one prayer or scripture promise you are carrying forward into next month?']
   ];
   qs.forEach(function(q) {
-    h += '<div class="fld"><label>' + q[1] + '</label><textarea class="lined" onchange="saveRef(\'' + m + '\',\'' + q[0] + '\',this.value)">' + esc(r[q[0]] || '') + '</textarea></div>';
+    h += '<div class="fld"><label style="font-family:\'Cormorant Garamond\',serif;font-size:1.08rem;font-weight:600;color:#0f4a53;">' + q[1] + '</label><textarea class="lined" onchange="saveRef(\'' + m + '\',\'' + q[0] + '\',this.value)">' + esc(r[q[0]] || '') + '</textarea></div>';
   });
   h += '</div>';
-
-  if (ans.length) {
-    h += '<h3 style="margin:18px 0 8px;">Blessings Answered in ' + MONL[mo] + '</h3><div class="plist">' + ans.map(function(p) {
-      return '<div class="card ans"><div class="row"><b>' + esc(p.title) + '</b><span class="sp"></span><span class="tag gold">' + fmtD(p.answeredDate) + '</span></div>' + (p.testimony ? '<p class="det">' + esc(p.testimony) + '</p>' : '') + '</div>';
-    }).join('') + '</div>';
-  }
   return h;
 };
