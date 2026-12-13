@@ -178,16 +178,17 @@ function renderStudyShelfView_() {
   return h;
 }
 
-var _origVAdminPlan = window.vAdminPlan;
-function vAdminPlan() {
-  UI.readingSubTab = UI.readingSubTab || 'plan';
-  if (UI.readingSubTab === 'shelf') return renderStudyShelfView_();
+(function() {
+  var _origVAdminPlan = window.vAdminPlan;
+  window.vAdminPlan = function() {
+    UI.readingSubTab = UI.readingSubTab || 'plan';
+    if (UI.readingSubTab === 'shelf') return renderStudyShelfView_();
 
-  var planHtml = (typeof _origVAdminPlan === 'function') ? _origVAdminPlan() : '';
-  var toggleBar = '<div class="journal-method-bar" style="margin-bottom:14px;">' +
-    '<button type="button" class="journal-method-pill active" onclick="UI.readingSubTab=\'plan\';render()">1. Group Reading Plan</button>' +
-    '<button type="button" class="journal-method-pill" onclick="UI.readingSubTab=\'shelf\';render()">2. Study &amp; Book Shelf</button>' +
-    '</div>';
-  return planHtml.replace('<div class="card"', toggleBar + '<div class="card"');
-}
-window.vAdminPlan = vAdminPlan;
+    var planHtml = (typeof _origVAdminPlan === 'function') ? _origVAdminPlan() : '';
+    var toggleBar = '<div class="journal-method-bar" style="margin-bottom:14px;">' +
+      '<button type="button" class="journal-method-pill active" onclick="UI.readingSubTab=\'plan\';render()">1. Group Reading Plan</button>' +
+      '<button type="button" class="journal-method-pill" onclick="UI.readingSubTab=\'shelf\';render()">2. Study &amp; Book Shelf</button>' +
+      '</div>';
+    return planHtml.replace('<div class="card"', toggleBar + '<div class="card"');
+  };
+})();
