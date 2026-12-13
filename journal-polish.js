@@ -67,6 +67,27 @@
     };
   }
 })();
+      // Update Page Headers Across All Remaining Views
+      if (mainEl) {
+        var headerMap = {
+          bible:      { eye: 'The Living Word', title: 'Holy Bible' },
+          prayers:    { eye: 'Before the Throne', title: 'My Prayers' },
+          prayerWall: { eye: 'Bear One Another’s Burdens', title: 'Community Prayer Wall' },
+          answered:   { eye: 'Testimonies of Grace', title: 'Answered Prayers' },
+          adminPlan:  { eye: 'Walk Through the Word', title: 'Reading Plan' },
+          scripture:  { eye: 'Treasured Verses', title: 'Scripture Vault' },
+          gratitude:  { eye: 'Count Your Blessings', title: 'Gratitude Log' },
+          game:       { eye: 'Hide His Word in Your Heart', title: 'Scripture Games' }
+        };
+        var cfg = headerMap[UI.view];
+        var phEl = mainEl.querySelector('.ph');
+        if (cfg && phEl) {
+          var eyEl = phEl.querySelector('.ey');
+          var h1El = phEl.querySelector('h1');
+          if (eyEl) eyEl.textContent = cfg.eye;
+          if (h1El) h1El.innerHTML = '<i>' + cfg.title + '</i>';
+        }
+      }
 
 // 3. Collapsible Stats Drawer on Review Tab
 window.toggleReviewStatsDrawer = function() {
