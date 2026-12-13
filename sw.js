@@ -1,4 +1,4 @@
-const CACHE_NAME = 'academy-tlc-v7';
+const CACHE_NAME = 'academy-tlc-v8';
 const ASSETS = [
   './',
   './index.html',
