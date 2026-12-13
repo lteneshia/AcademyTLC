@@ -807,3 +807,85 @@ body.journal-mode {
     gap: 10px !important;
   }
 }
+/* =========================================================
+   UNIFORM MOBILE PILL BARS (Today, Bible, Journal & Prayers)
+   ========================================================= */
+@media (max-width: 860px) {
+  /* 1. Journal Method Switcher: Clean 2x2 Grid Instead of Uneven Oval */
+  .journal-method-bar {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    width: 100% !important;
+    border-radius: 16px !important;
+    padding: 6px !important;
+    gap: 6px !important;
+    margin-bottom: 12px !important;
+  }
+
+  .journal-method-pill {
+    width: 100% !important;
+    text-align: center !important;
+    padding: 8px 10px !important;
+    font-size: 0.82rem !important;
+  }
+
+  /* 2. Today Hero Action Pills & General Pill Rows: Even, Balanced Wrap */
+  .card.hero .row,
+  .hadarah-bright-page .row {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    align-items: center !important;
+  }
+
+  .card.hero .row .btn,
+  .card.hero .row button {
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+    padding: 7px 10px !important;
+    font-size: 0.8rem !important;
+    white-space: nowrap !important;
+  }
+
+  /* 3. Bible Reader Top Controls: Compact Single-Line Utility Strip + Even Translation Row */
+  #bible_controls_bar,
+  .bible-reader-main .row {
+    gap: 6px !important;
+  }
+
+  .bible-reader-main .btn.sm,
+  .bible-reader-main button {
+    padding: 7px 11px !important;
+    font-size: 0.8rem !important;
+    white-space: nowrap !important;
+  }
+
+  /* Make KJV / BSB / Listen Share One Clean Row */
+  #btn_kjv,
+  #btn_bsb,
+  #btn_listen {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    padding: 8px 6px !important;
+    font-size: 0.78rem !important;
+    text-align: center !important;
+    justify-content: center !important;
+  }
+
+  /* 4. Standardize Segmented Pill Bars (.seg) Across Prayers, Gratitude & Wall */
+  .seg {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+    border-radius: 16px !important;
+    padding: 5px !important;
+  }
+
+  .seg button {
+    flex: 1 1 auto !important;
+    padding: 7px 10px !important;
+    font-size: 0.8rem !important;
+    border-radius: 999px !important;
+    white-space: nowrap !important;
+  }
+}
