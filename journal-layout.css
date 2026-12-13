@@ -576,3 +576,182 @@ body.journal-mode {
     0 24px 50px rgba(28, 20, 10, 0.34),
     0 4px 12px rgba(28, 20, 10, 0.18) !important;
 }
+/* =========================================================
+   MOBILE-FIRST DIGITAL JOURNAL OVERRIDE (<= 860px)
+   Full-Width Ivory Page, Safe-Area Top Bar & Thumb Tab Rail
+   ========================================================= */
+@media (max-width: 860px) {
+  /* 1. Hide Fixed Wreath & Outer Desk Margins on Phone */
+  .hadarah-corner-wreath {
+    display: none !important;
+  }
+
+  html,
+  body.journal-mode {
+    background: #f6efe3 !important;
+  }
+
+  /* 2. Clean Sticky Mobile Header (Respects iPhone Notch / Dynamic Island) */
+  .hadarah-topbar {
+    position: sticky !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: calc(10px + env(safe-area-inset-top)) 14px 10px !important;
+    background: linear-gradient(135deg, #164e57 0%, #0e373e 100%) !important;
+    border-bottom: 2px solid #c69c3a !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: nowrap !important;
+    gap: 8px !important;
+    z-index: 90 !important;
+  }
+
+  .hadarah-topbar > div:first-child {
+    background: transparent !important;
+    backdrop-filter: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  .hadarah-brand-title {
+    font-size: 1.45rem !important;
+    color: #fffaf0 !important;
+  }
+
+  .hadarah-brand-sub {
+    display: none !important;
+  }
+
+  /* Hide redundant top nav pills on mobile (handled by bottom binder bar) */
+  .hadarah-top-pills .hadarah-pill:not(.sticker-pill) {
+    display: none !important;
+  }
+
+  .hadarah-pill.sticker-pill {
+    padding: 6px 12px !important;
+    font-size: 0.78rem !important;
+  }
+
+  /* 3. Full-Bleed Mobile Journal Page (Zero Side Squeeze) */
+  .journal-book-shell {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  body.journal-mode #main.journal-page-surface,
+  body.journal-mode main.main.journal-page-surface {
+    width: 100% !important;
+    min-height: calc(100vh - 110px) !important;
+    border-radius: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #f6efe3 !important;
+    padding: 10px 10px calc(76px + env(safe-area-inset-bottom)) !important;
+  }
+
+  .hadarah-bright-page {
+    padding: 16px 14px 24px !important;
+    border-radius: 16px !important;
+    min-height: auto !important;
+  }
+
+  /* 4. Tame Corner Florals So Text Never Overlaps */
+  body.journal-mode #main.journal-page-surface::before,
+  body.journal-mode #main.journal-page-surface::after {
+    width: 96px !important;
+    height: 96px !important;
+    opacity: 0.35 !important;
+  }
+
+  .hadarah-bright-page .ph {
+    padding-left: 0 !important;
+  }
+
+  .hadarah-bright-page .ph h1 {
+    font-size: 1.65rem !important;
+    line-height: 1.15 !important;
+  }
+
+  .hadarah-bright-page .ph h1 i {
+    font-size: 2.1rem !important;
+  }
+
+  /* 5. Convert Right-Edge Tabs into Bottom Thumb-Friendly Binder Bar */
+  .side-tabs-rail {
+    position: fixed !important;
+    top: auto !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    height: calc(54px + env(safe-area-inset-bottom)) !important;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom)) !important;
+    background: #164e57 !important;
+    border-top: 2px solid #c69c3a !important;
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    gap: 6px !important;
+    z-index: 95 !important;
+  }
+
+  .side-tab-item {
+    writing-mode: horizontal-tb !important;
+    width: auto !important;
+    flex: 0 0 auto !important;
+    height: 36px !important;
+    padding: 0 14px !important;
+    border: 1px solid rgba(198, 156, 58, 0.55) !important;
+    border-radius: 999px !important;
+    background: rgba(255, 253, 248, 0.12) !important;
+    color: #fffaf0 !important;
+    font-size: 0.74rem !important;
+    white-space: nowrap !important;
+  }
+
+  .side-tab-item.active {
+    background: #fdfaf3 !important;
+    color: #0e373e !important;
+    transform: none !important;
+  }
+
+  /* 6. Stack Bible Reader Vertically on Phone (100% Width Scripture!) */
+  .bible-reader-layout {
+    flex-direction: column !important;
+  }
+
+  .bible-side-rail {
+    width: 100% !important;
+    padding-left: 0 !important;
+    margin-top: 12px !important;
+    border-top: 1px solid rgba(198, 156, 58, 0.45);
+    padding-top: 10px;
+  }
+
+  .bible-books-list {
+    flex-direction: row !important;
+    overflow-x: auto !important;
+    gap: 6px !important;
+    padding-bottom: 6px !important;
+  }
+
+  .bible-book-tab {
+    width: auto !important;
+    flex: 0 0 auto !important;
+    height: 30px !important;
+    padding: 0 12px !important;
+    border: 1px solid #c69c3a !important;
+    border-radius: 999px !important;
+  }
+
+  .bible-book-tab.active {
+    transform: none !important;
+  }
+}
