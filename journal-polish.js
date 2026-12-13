@@ -67,7 +67,7 @@
     };
   }
 })();
-            // Update Page Headers Across All Remaining Views
+                  // Update Page Headers Across All Remaining Views
       var mainEl = document.getElementById('main');
       if (mainEl) {
         var headerMap = {
@@ -80,15 +80,16 @@
           gratitude:  { eye: 'Count Your Blessings', title: 'Gratitude Log' },
           game:       { eye: 'Hide His Word in Your Heart', title: 'Scripture Games' }
         };
-        var cfg = headerMap[UI.view];
+        var hdrCfg = headerMap[UI.view];
         var phEl = mainEl.querySelector('.ph');
-        if (cfg && phEl && !(UI.view === 'adminPlan' && UI.readingSubTab === 'shelf')) {
+        if (hdrCfg && phEl && !(UI.view === 'adminPlan' && UI.readingSubTab === 'shelf')) {
           var eyEl = phEl.querySelector('.ey');
           var h1El = phEl.querySelector('h1');
-          if (eyEl) eyEl.textContent = cfg.eye;
-          if (h1El) h1El.innerHTML = '<i>' + cfg.title + '</i>';
+          if (eyEl) eyEl.textContent = hdrCfg.eye;
+          if (h1El) h1El.innerHTML = '<i>' + hdrCfg.title + '</i>';
         }
       }
+
 
 
 // 3. Collapsible Stats Drawer on Review Tab
