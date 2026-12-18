@@ -1,17 +1,18 @@
-/* stickers.js — Part 1 of 2: Setup, Favorites & Transparent Slicer */
+/* stickers.js — Part 1 of 2: Fast Parallel Loader, Background Preload & Slicer */
 const STICKER_CATEGORIES = [
   { id: "favorites", label: "★ Favorites", isFav: true },
-  { id: "faith-and-fellowship", label: "Faith & People", prefix: "people-", max: 16 },
-  { id: "scripture", label: "Scripture", prefix: "scripture-", max: 12 },
-  { id: "florals-and-gold", label: "Florals & Gold", prefix: "gold-", max: 10 },
-  { id: "daily-life", label: "Daily Life", prefix: "life-", max: 20 },
-  { id: "tabs-and-dates", label: "Tabs & Dates", prefix: "tab-", max: 10 },
-  { id: "holidays", label: "Holidays", prefix: "holiday-", max: 8 }
+  { id: "faith-and-fellowship", label: "Faith & People", prefix: "people-", count: 16 },
+  { id: "scripture", label: "Scripture", prefix: "scripture-", count: 12 },
+  { id: "florals-and-gold", label: "Florals & Gold", prefix: "gold-", count: 10 },
+  { id: "daily-life", label: "Daily Life", prefix: "life-", count: 20 },
+  { id: "tabs-and-dates", label: "Tabs & Dates", prefix: "tab-", count: 10 },
+  { id: "holidays", label: "Holidays", prefix: "holiday-", count: 8 }
 ];
 
 const STICKER_STORAGE_KEY = "tlc_placed_stickers_v2";
 const FAVORITE_STICKERS_KEY = "tlc_favorite_stickers_v1";
 const SLICED_CACHE = {};
+const PENDING_CACHE = {};
 let activeStickerCat = "faith-and-fellowship";
 let selectedStickerUid = null;
 
@@ -49,15 +50,13 @@ function toggleFavoriteSticker(src) {
   if (typeof toast === "function") toast(idx >= 0 ? "Removed from Favorites" : "★ Added to Favorites!");
 }
 
-function tryLoadImage(basePath) {
-  const exts = [".png", ".jpg", ".jpeg", ".webp"];
+function loadPngFast(url) {
   return new Promise((resolve) => {
-    let i = 0;
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
-    img.onerror = () => { i++; if (i < exts.length) img.src = basePath + exts[i]; else resolve(null); };
-    img.src = basePath + exts[0];
+    img.onerror = () => resolve(null);
+    img.src = url;
   });
 }
 
@@ -96,7 +95,7 @@ function makeStickerTransparent(cv) {
 }
 
 function sliceStickerImage(img) {
-  const maxDim = 760, scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+  const maxDim = 420, scale = Math.min(1, maxDim / Math.max(img.width, img.height));
   const w = Math.round(img.width * scale), h = Math.round(img.height * scale);
   const cv = document.createElement("canvas");
   cv.width = w; cv.height = h;
@@ -128,8 +127,8 @@ function sliceStickerImage(img) {
         count++;
         if (cx < minX) minX = cx; if (cx > maxX) maxX = cx;
         if (cy < minY) minY = cy; if (cy > maxY) maxY = cy;
-        for (let dy = -3; dy <= 3; dy++) {
-          for (let dx = -3; dx <= 3; dx++) {
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
             const nx = cx + dx, ny = cy + dy;
             if (nx >= padX && nx < w - padX && ny >= padY && ny < h - padY) {
               const ni = ny * w + nx;
@@ -139,17 +138,19 @@ function sliceStickerImage(img) {
         }
       }
       const bw = maxX - minX, bh = maxY - minY;
-      if (count > 90 && bw > 20 && bh > 20 && bw < w * 0.75 && bh < h * 0.75) boxes.push({ minX, minY, maxX, maxY });
+      if (count > 35 && bw > 12 && bh > 12 && bw < w * 0.75 && bh < h * 0.75) boxes.push({ minX, minY, maxX, maxY });
     }
   }
 
+  const outScale = Math.min(1, 900 / Math.max(img.width, img.height));
   if (boxes.length <= 1) {
     const single = document.createElement("canvas");
-    single.width = img.width; single.height = img.height;
-    single.getContext("2d").drawImage(img, 0, 0);
+    single.width = Math.round(img.width * outScale);
+    single.height = Math.round(img.height * outScale);
+    single.getContext("2d").drawImage(img, 0, 0, single.width, single.height);
     return [makeStickerTransparent(single)];
   }
-  boxes.sort((a, b) => Math.abs(a.minY - b.minY) > 30 ? a.minY - b.minY : a.minX - b.minX);
+  boxes.sort((a, b) => Math.abs(a.minY - b.minY) > 18 ? a.minY - b.minY : a.minX - b.minX);
 
   return boxes.map((b) => {
     const sx = Math.max(0, Math.round(b.minX / scale) - 6);
@@ -157,11 +158,13 @@ function sliceStickerImage(img) {
     const sw = Math.min(img.width - sx, Math.round((b.maxX - b.minX) / scale) + 12);
     const sh = Math.min(img.height - sy, Math.round((b.maxY - b.minY) / scale) + 12);
     const out = document.createElement("canvas");
-    out.width = sw; out.height = sh;
-    out.getContext("2d").drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+    out.width = Math.max(1, Math.round(sw * outScale));
+    out.height = Math.max(1, Math.round(sh * outScale));
+    out.getContext("2d").drawImage(img, sx, sy, sw, sh, 0, 0, out.width, out.height);
     return makeStickerTransparent(out);
   });
 }
+
 /* stickers.js — Part 2 of 2: Free Corner Resize, Free Rotate, Favorites & Drawer */
 async function getCategoryStickers(cat) {
   if (cat.isFav) return getFavoriteStickers();
