@@ -169,14 +169,38 @@ function sliceStickerImage(img) {
 async function getCategoryStickers(cat) {
   if (cat.isFav) return getFavoriteStickers();
   if (SLICED_CACHE[cat.id]) return SLICED_CACHE[cat.id];
-  const results = [];
-  for (let i = 1; i <= cat.max; i++) {
-    const img = await tryLoadImage(`./assets/stickers/${cat.id}/${cat.prefix}${i}`);
-    if (img) results.push(...sliceStickerImage(img));
-  }
-  SLICED_CACHE[cat.id] = results;
-  return results;
+  if (PENDING_CACHE[cat.id]) return PENDING_CACHE[cat.id];
+
+  PENDING_CACHE[cat.id] = (async () => {
+    const jobs = [];
+    for (let i = 1; i <= (cat.count || 16); i++) {
+      jobs.push(loadPngFast(`./assets/stickers/${cat.id}/${cat.prefix}${i}.png`));
+    }
+    const imgs = await Promise.all(jobs);
+    const results = [];
+    imgs.forEach((img) => {
+      if (img) results.push(...sliceStickerImage(img));
+    });
+    SLICED_CACHE[cat.id] = results;
+    delete PENDING_CACHE[cat.id];
+    return results;
+  })();
+
+  return PENDING_CACHE[cat.id];
 }
+
+// Quietly preload all sticker categories in the background right after the app opens
+window.addEventListener("load", () => {
+  setTimeout(async () => {
+    for (const cat of STICKER_CATEGORIES) {
+      if (!cat.isFav) {
+        await getCategoryStickers(cat);
+        await new Promise((r) => setTimeout(r, 120));
+      }
+    }
+  }, 1500);
+});
+
 
 function renderPlacedStickers() {
   const main = document.getElementById("main");
