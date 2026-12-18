@@ -1209,3 +1209,30 @@ body.journal-mode .side-tab-item {
   max-width: 100%;
   box-sizing: border-box;
 }
+/* Stacked, centered, and constrained time input on mobile */
+.cal-smart-form {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.cal-smart-form > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.cal-smart-form input[type="time"],
+#sp_sched_time {
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0 auto;
+  text-align: center;
+  box-sizing: border-box;
+}
