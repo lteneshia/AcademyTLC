@@ -50,15 +50,22 @@ function toggleFavoriteSticker(src) {
   if (typeof toast === "function") toast(idx >= 0 ? "Removed from Favorites" : "★ Added to Favorites!");
 }
 
-function loadPngFast(url) {
+function loadStickerFast(basePath) {
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
     img.onload = () => resolve(img);
-    img.onerror = () => resolve(null);
-    img.src = url;
+    img.onerror = () => {
+      const png = new Image();
+      png.crossOrigin = "anonymous";
+      png.onload = () => resolve(png);
+      png.onerror = () => resolve(null);
+      png.src = basePath + ".png";
+    };
+    img.src = basePath + ".jpg";
   });
 }
+
 
 function makeStickerTransparent(cv) {
   const w = cv.width, h = cv.height, ctx = cv.getContext("2d");
@@ -174,7 +181,7 @@ async function getCategoryStickers(cat) {
   PENDING_CACHE[cat.id] = (async () => {
     const jobs = [];
     for (let i = 1; i <= (cat.count || 16); i++) {
-      jobs.push(loadPngFast(`./assets/stickers/${cat.id}/${cat.prefix}${i}.png`));
+      jobs.push(loadStickerFast(`./assets/stickers/${cat.id}/${cat.prefix}${i}`));
     }
     const imgs = await Promise.all(jobs);
     const results = [];
@@ -200,6 +207,7 @@ window.addEventListener("load", () => {
     }
   }, 1500);
 });
+
 
 
 function renderPlacedStickers() {
