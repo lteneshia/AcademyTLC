@@ -67,23 +67,28 @@ function loadStickerFast(basePath) {
 }
 
 
+function isStickerBg(r, g, b, a) {
+  if (a <= 40) return true;
+  return Math.abs(r - g) < 20 && Math.abs(g - b) < 20 && r > 85;
+}
+
 function makeStickerTransparent(cv) {
   const w = cv.width, h = cv.height, ctx = cv.getContext("2d");
   const imgData = ctx.getImageData(0, 0, w, h), d = imgData.data;
   const vis = new Uint8Array(w * h), stack = [];
-  const isSheetGray = (i) => {
-    const p = i * 4, r = d[p], g = d[p + 1], b = d[p + 2];
-    return Math.abs(r - g) < 18 && Math.abs(g - b) < 18 && r > 85 && r < 230;
+  const isBg = (i) => {
+    const p = i * 4;
+    return isStickerBg(d[p], d[p + 1], d[p + 2], d[p + 3]);
   };
   for (let x = 0; x < w; x++) {
-    if (isSheetGray(x)) { vis[x] = 1; stack.push(x); }
+    if (isBg(x)) { vis[x] = 1; stack.push(x); }
     const bIdx = (h - 1) * w + x;
-    if (isSheetGray(bIdx)) { vis[bIdx] = 1; stack.push(bIdx); }
+    if (isBg(bIdx)) { vis[bIdx] = 1; stack.push(bIdx); }
   }
   for (let y = 0; y < h; y++) {
     const lIdx = y * w, rIdx = y * w + (w - 1);
-    if (isSheetGray(lIdx)) { vis[lIdx] = 1; stack.push(lIdx); }
-    if (isSheetGray(rIdx)) { vis[rIdx] = 1; stack.push(rIdx); }
+    if (isBg(lIdx)) { vis[lIdx] = 1; stack.push(lIdx); }
+    if (isBg(rIdx)) { vis[rIdx] = 1; stack.push(rIdx); }
   }
   while (stack.length) {
     const cur = stack.pop(), cx = cur % w, cy = (cur / w) | 0;
@@ -93,7 +98,7 @@ function makeStickerTransparent(cv) {
       const nx = cx + dirs[k][0], ny = cy + dirs[k][1];
       if (nx >= 0 && nx < w && ny >= 0 && ny < h) {
         const ni = ny * w + nx;
-        if (!vis[ni] && isSheetGray(ni)) { vis[ni] = 1; stack.push(ni); }
+        if (!vis[ni] && isBg(ni)) { vis[ni] = 1; stack.push(ni); }
       }
     }
   }
@@ -115,9 +120,8 @@ function sliceStickerImage(img) {
 
   for (let y = padY; y < h - padY; y++) {
     for (let x = padX; x < w - padX; x++) {
-      const i = y * w + x, p = i * 4, r = data[p], g = data[p + 1], b = data[p + 2], a = data[p + 3];
-      const isGray = Math.abs(r - g) < 18 && Math.abs(g - b) < 18 && r > 85 && r < 230;
-      if (a > 40 && !isGray) mask[i] = 1;
+      const i = y * w + x, p = i * 4;
+      if (!isStickerBg(data[p], data[p + 1], data[p + 2], data[p + 3])) mask[i] = 1;
     }
   }
 
@@ -171,6 +175,7 @@ function sliceStickerImage(img) {
     return makeStickerTransparent(out);
   });
 }
+
 
 /* stickers.js — Part 2 of 2: Free Corner Resize, Free Rotate, Favorites & Drawer */
 async function getCategoryStickers(cat) {
