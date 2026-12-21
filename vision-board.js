@@ -380,6 +380,7 @@ window.vVisionBoard = function() {
     }
     h += '  </div>';
   }
+  h += '</div>';
 
   var dotBg = isDotted
     ? 'background-color:#fffdf8;background-image:radial-gradient(rgba(197,155,72,0.55) 1.35px, transparent 1.35px);background-size:22px 22px;'
@@ -393,7 +394,7 @@ window.vVisionBoard = function() {
     h += '</div>';
   }
 
-   st.items.forEach(function(it, idx) {
+  st.items.forEach(function(it, idx) {
     var isSel = it.uid === _vbSelectedId;
     var fontStack = it.font === 'Pinyon Script' ? "'Pinyon Script', cursive" : (it.font === 'Plus Jakarta Sans' ? "'Plus Jakarta Sans', sans-serif" : "'Lora', Georgia, serif");
     var fontSz = it.font === 'Pinyon Script' ? '1.7rem' : (it.font === 'Plus Jakarta Sans' ? '0.96rem' : '1.04rem');
@@ -418,7 +419,9 @@ window.vVisionBoard = function() {
     }
     h += '</div>';
   });
-
+  h += '</div>';
+  return h;
+};
 document.addEventListener('pointerdown', function(e) {
   var canvas = document.getElementById('visionBoardCanvas');
   if (!canvas) return;
@@ -503,6 +506,7 @@ document.addEventListener('pointerdown', function(e) {
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', up);
 });
+
 /* Direct Event Binding for Vision Board 'Verse' Button (Ignores Modal Buttons) */
 document.addEventListener('click', function(e) {
   if (e.target.closest('#vbVerseModal')) return;
