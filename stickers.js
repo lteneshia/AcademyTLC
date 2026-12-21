@@ -236,17 +236,24 @@ function renderPlacedStickers() {
   }
   const items = loadPageStickers(), favs = getFavoriteStickers();
   layer.innerHTML = "";
-  items.forEach((st) => {
+  items.forEach((st, idx) => {
     const isSel = st.uid === selectedStickerUid, isFav = favs.indexOf(st.src) >= 0;
+    const sx = st.flipH ? -1 : 1, sy = st.flipV ? -1 : 1;
     const wrap = document.createElement("div");
     wrap.className = "placed-sticker";
-    wrap.style.cssText = `position:absolute;left:${st.x}%;top:${st.y}px;width:${st.w}px;transform:translate(-50%,-50%) rotate(${st.rot || 0}deg);pointer-events:auto;cursor:grab;user-select:none;touch-action:none;${isSel ? "outline:1.5px dashed #c69c3a;border-radius:8px;" : ""}`;
-    wrap.innerHTML = `<img src="${st.src}" alt="" draggable="false" style="width:100%;height:auto;display:block;pointer-events:none;">` +
+    wrap.style.cssText = `position:absolute;left:${st.x}%;top:${st.y}px;width:${st.w}px;z-index:${isSel ? 60 : (10 + idx)};transform:translate(-50%,-50%) rotate(${st.rot || 0}deg);pointer-events:auto;cursor:grab;user-select:none;touch-action:none;${isSel ? "outline:1.5px dashed #c69c3a;border-radius:8px;" : ""}`;
+    wrap.innerHTML = `<img src="${st.src}" alt="" draggable="false" style="width:100%;height:auto;display:block;pointer-events:none;transform:scale(${sx},${sy});">` +
       (isSel ? `
         <button type="button" data-act="rot-drag" title="Drag to rotate" style="position:absolute;top:-26px;left:50%;transform:translateX(-50%);width:24px;height:24px;border-radius:50%;background:#142b44;color:#f5d77f;border:1.5px solid #c69c3a;font-size:13px;cursor:grab;display:grid;place-items:center;">↻</button>
         <button type="button" data-act="fav" title="Favorite" style="position:absolute;top:-12px;left:-12px;width:22px;height:22px;border-radius:50%;background:#fffdf8;color:${isFav ? "#d89b3c" : "#888"};border:1px solid #c69c3a;font-size:12px;cursor:pointer;display:grid;place-items:center;">★</button>
         <button type="button" data-act="del" title="Delete" style="position:absolute;top:-12px;right:-12px;width:22px;height:22px;border-radius:50%;background:#a23b3b;color:#fff;border:1px solid #fff;font-size:11px;cursor:pointer;display:grid;place-items:center;">✕</button>
         <div data-act="resize-drag" title="Drag corner to resize" style="position:absolute;bottom:-10px;right:-10px;width:20px;height:20px;border-radius:50%;background:#154c54;border:2px solid #f5d77f;cursor:nwse-resize;"></div>
+        <div style="position:absolute;bottom:-34px;left:50%;transform:translateX(-50%);display:flex;gap:4px;background:#fffdf8;border:1px solid #c69c3a;border-radius:999px;padding:2px 6px;box-shadow:0 3px 10px rgba(0,0,0,0.16);white-space:nowrap;">
+          <button type="button" data-act="layer-up" title="Bring Forward" style="border:0;background:none;font-size:11px;padding:2px 4px;cursor:pointer;">⬆️</button>
+          <button type="button" data-act="layer-dn" title="Send Back" style="border:0;background:none;font-size:11px;padding:2px 4px;cursor:pointer;">⬇️</button>
+          <button type="button" data-act="flip-h" title="Flip Horizontal" style="border:0;background:none;font-size:11px;padding:2px 4px;cursor:pointer;">↔️</button>
+          <button type="button" data-act="flip-v" title="Flip Vertical" style="border:0;background:none;font-size:11px;padding:2px 4px;cursor:pointer;">↕️</button>
+        </div>
       ` : "");
 
     wrap.addEventListener("pointerdown", (e) => {
@@ -254,6 +261,16 @@ function renderPlacedStickers() {
       const act = e.target.dataset && e.target.dataset.act;
       if (act === "del") { savePageStickers(items.filter(x => x.uid !== st.uid)); selectedStickerUid = null; renderPlacedStickers(); return; }
       if (act === "fav") { toggleFavoriteSticker(st.src); renderPlacedStickers(); return; }
+      if (act === "flip-h") { st.flipH = !st.flipH; savePageStickers(items); renderPlacedStickers(); return; }
+      if (act === "flip-v") { st.flipV = !st.flipV; savePageStickers(items); renderPlacedStickers(); return; }
+      if (act === "layer-up" && idx < items.length - 1) {
+        items.splice(idx, 1); items.splice(idx + 1, 0, st);
+        savePageStickers(items); renderPlacedStickers(); return;
+      }
+      if (act === "layer-dn" && idx > 0) {
+        items.splice(idx, 1); items.splice(idx - 1, 0, st);
+        savePageStickers(items); renderPlacedStickers(); return;
+      }
 
       selectedStickerUid = st.uid;
       if (act === "resize-drag") {
@@ -296,6 +313,7 @@ function renderPlacedStickers() {
     layer.appendChild(wrap);
   });
 }
+
 
 async function openStickerDrawer() {
   let drawer = document.getElementById("tlcStickerDrawer");
