@@ -1,4 +1,4 @@
-/* vision-editor.js — Section 1 of 2: Direct-Tracked Layer Ordering, Flip & Bar */
+/* vision-editor.js — Section 1 of 2: Auto-Sync Layer Ordering, Flip & Bar */
 (function() {
   var _veActiveUid = null;
 
@@ -88,7 +88,7 @@
     var wrap = e.target.closest('.vb-item');
     if (wrap && wrap.dataset.uid) {
       _veActiveUid = wrap.dataset.uid;
-      setTimeout(window.renderVbTransformBar, 20);
+      window.renderVbTransformBar();
     } else if (e.target === canvas) {
       _veActiveUid = null;
       var oldBar = document.getElementById('vbTransformBar');
@@ -96,13 +96,17 @@
     }
   }, true);
 
-  var origRender = window.render;
-  if (typeof origRender === 'function') {
-    window.render = function() {
-      origRender.apply(this, arguments);
-      setTimeout(window.renderVbTransformBar, 20);
-    };
+  function watchMainForVisionBoard() {
+    var mainEl = document.getElementById('main');
+    if (!mainEl) { setTimeout(watchMainForVisionBoard, 100); return; }
+    var obs = new MutationObserver(function() {
+      if (document.getElementById('visionBoardCanvas')) {
+        window.renderVbTransformBar();
+      }
+    });
+    obs.observe(mainEl, { childList: true, subtree: true });
   }
+  watchMainForVisionBoard();
 })();
 
 /* vision-editor.js — Section 2 of 2: Photo Crop & Tone Editor Modal */
