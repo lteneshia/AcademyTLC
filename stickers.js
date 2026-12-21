@@ -296,23 +296,37 @@ function renderPlacedStickers() {
 
 async function openStickerDrawer() {
   let drawer = document.getElementById("tlcStickerDrawer");
+  let prevScroll = 0;
   if (!drawer) {
     drawer = document.createElement("div");
     drawer.id = "tlcStickerDrawer";
     drawer.style.cssText = "position:fixed;left:0;right:0;bottom:0;z-index:9600;background:#faf4e8;border-top:2px solid #c69c3a;border-radius:20px 20px 0 0;padding:16px;height:52vh;display:flex;flex-direction:column;box-shadow:0 -10px 30px rgba(0,0,0,.28);";
     document.body.appendChild(drawer);
+  } else {
+    const oldBar = drawer.querySelector("#stickerCatBar");
+    if (oldBar) prevScroll = oldBar.scrollLeft;
   }
+
   const cat = STICKER_CATEGORIES.find(c => c.id === activeStickerCat) || STICKER_CATEGORIES[1];
   drawer.innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;flex-shrink:0;margin-bottom:10px;">
       <strong style="color:#142b44;font-size:1.05rem;">Journal Stickers</strong>
       <button type="button" onclick="document.getElementById('tlcStickerDrawer').style.display='none'" style="background:none;border:none;font-size:22px;color:#142b44;cursor:pointer;">&times;</button>
     </div>
-    <div style="display:flex;gap:8px;overflow-x:auto;flex-shrink:0;padding-bottom:10px;margin-bottom:8px;align-items:center;">
-      ${STICKER_CATEGORIES.map(c => `<button type="button" onclick="activeStickerCat='${c.id}';openStickerDrawer();" style="flex:0 0 auto;white-space:nowrap;padding:7px 14px;border-radius:999px;border:1.5px solid #c69c3a;font-size:0.82rem;font-weight:600;line-height:1.2;cursor:pointer;background:${c.id === activeStickerCat ? '#154c54' : '#fffdf8'};color:${c.id === activeStickerCat ? '#fffaf0' : '#142b44'};">${c.label}</button>`).join("")}
+    <div id="stickerCatBar" style="display:flex;gap:8px;overflow-x:auto;flex-shrink:0;padding-bottom:10px;margin-bottom:8px;align-items:center;">
+      ${STICKER_CATEGORIES.map(c => `<button type="button" data-cat="${c.id}" onclick="activeStickerCat='${c.id}';openStickerDrawer();" style="flex:0 0 auto;white-space:nowrap;padding:7px 14px;border-radius:999px;border:1.5px solid #c69c3a;font-size:0.82rem;font-weight:600;line-height:1.2;cursor:pointer;background:${c.id === activeStickerCat ? '#154c54' : '#fffdf8'};color:${c.id === activeStickerCat ? '#fffaf0' : '#142b44'};">${c.label}</button>`).join("")}
     </div>
     <div id="stickerDrawerGrid" style="flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px;overflow-y:auto;padding-right:4px;"><p class="mu sm">Loading stickers...</p></div>`;
   drawer.style.display = "flex";
+
+  const catBar = drawer.querySelector("#stickerCatBar");
+  if (catBar) {
+    catBar.scrollLeft = prevScroll;
+    const activeBtn = catBar.querySelector(`button[data-cat="${activeStickerCat}"]`);
+    if (activeBtn && prevScroll === 0) {
+      activeBtn.scrollIntoView({ behavior: "instant", inline: "nearest", block: "nearest" });
+    }
+  }
 
   const urls = await getCategoryStickers(cat), favs = getFavoriteStickers();
   const grid = drawer.querySelector("#stickerDrawerGrid");
