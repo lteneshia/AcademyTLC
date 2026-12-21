@@ -401,7 +401,7 @@ window.vVisionBoard = function() {
     var flipCss = (it.flipH || it.flipV) ? 'transform:scale(' + (it.flipH ? -1 : 1) + ',' + (it.flipV ? -1 : 1) + ');' : '';
     var frameCss = (it.type === 'image' && it.frame === 'polaroid') ? 'background:#fffdf8;padding:8px 8px 24px;border-radius:6px;box-shadow:0 6px 18px rgba(20,43,68,0.18);' : '';
 
-    h += '<div class="vb-item" data-uid="' + it.uid + '" style="position:absolute;left:' + it.x + '%;top:' + it.y + 'px;width:' + it.w + 'px;transform:translate(-50%,-50%);cursor:grab;user-select:none;touch-action:none;z-index:' + (isSel ? 40 : (10 + idx)) + ';' + frameCss + (isSel ? 'outline:1.5px dashed #c69c3a;border-radius:12px;padding:4px;' : '') + '">';
+    h += '<div class="vb-item" data-uid="' + it.uid + '" style="position:absolute;left:' + it.x + '%;top:' + it.y + 'px;width:' + it.w + 'px;transform:translate(-50%,-50%);cursor:grab;user-select:none;touch-action:none;z-index:' + (10 + idx) + ';' + frameCss + (isSel ? 'outline:1.5px dashed #c69c3a;border-radius:12px;padding:4px;' : '') + '">';
     if (it.type === 'image') {
       h += '<img src="' + it.src + '" draggable="false" style="width:100%;height:auto;display:block;border-radius:10px;box-shadow:0 4px 14px rgba(20,43,68,0.14);pointer-events:none;' + flipCss + '">';
     } else if (it.type === 'verse') {
