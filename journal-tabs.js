@@ -52,6 +52,7 @@ window.openSettingsModal = function() {
 };
 
 
+
 function renderSideIndexTabs() {
   const shell = document.querySelector(".journal-book-shell");
   if (!shell) return;
@@ -89,12 +90,13 @@ function renderSideIndexTabs() {
       <div class="hadarah-brand-title">Academy T.L.C.</div>
       <div class="hadarah-brand-sub">Where Jesus is the cornerstone · Study Journal &amp; Planner</div>
     </div>
-    <div class="hadarah-top-pills">
+       <div class="hadarah-top-pills">
       ${quickPills.map(p => `<button type="button" class="hadarah-pill ${currentView === p.view ? "active" : ""}" onclick="go('${p.view}')">${p.label}</button>`).join("")}
-      <button type="button" class="hadarah-pill sticker-pill" onclick="if(typeof openStickerDrawer==='function')openStickerDrawer()">✨ Stickers</button>
-      <button type="button" class="hadarah-pill settings-pill" onclick="openSettingsModal()" aria-label="Settings" title="Settings &amp; Backups" style="padding:7px 11px !important;">⚙️</button>
-
+      <button type="button" id="tlcPenToggleBtn" class="hadarah-pill tool-pill" onclick="if(typeof toggleStylusMode==='function')toggleStylusMode()">✒️ Pen</button>
+      <button type="button" class="hadarah-pill sticker-pill tool-pill" onclick="if(typeof openStickerDrawer==='function')openStickerDrawer()">✨ Stickers</button>
+      <button type="button" class="hadarah-pill settings-pill tool-pill" onclick="openSettingsModal()" aria-label="Settings" title="Settings &amp; Backups">⚙️</button>
     </div>
+
 
   `;
 
