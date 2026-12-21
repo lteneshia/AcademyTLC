@@ -69,8 +69,12 @@ function loadStickerFast(basePath) {
 
 function isStickerBg(r, g, b, a) {
   if (a <= 40) return true;
-  return Math.abs(r - g) < 20 && Math.abs(g - b) < 20 && r > 85;
+  // Only remove bright white or neutral light-gray sheet backgrounds (r > 195), preserving cream & skin tones
+  const isNeutral = Math.abs(r - g) < 12 && Math.abs(g - b) < 12;
+  const isWarmWhite = r > 238 && g > 235 && b > 228;
+  return (isNeutral && r > 195) || isWarmWhite;
 }
+
 
 function makeStickerTransparent(cv) {
   const w = cv.width, h = cv.height, ctx = cv.getContext("2d");
