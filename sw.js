@@ -29,6 +29,7 @@ const ASSETS = [
   './assets/votd-botanical.png',
   './assets/page-corner-tl.png',
   './vision-editor.js',
+  './handwriting-ocr.js',
   './assets/desk-bg.png'
 ];
 
