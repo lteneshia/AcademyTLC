@@ -241,7 +241,7 @@ function renderPlacedStickers() {
     const sx = st.flipH ? -1 : 1, sy = st.flipV ? -1 : 1;
     const wrap = document.createElement("div");
     wrap.className = "placed-sticker";
-    wrap.style.cssText = `position:absolute;left:${st.x}%;top:${st.y}px;width:${st.w}px;z-index:${isSel ? 60 : (10 + idx)};transform:translate(-50%,-50%) rotate(${st.rot || 0}deg);pointer-events:auto;cursor:grab;user-select:none;touch-action:none;${isSel ? "outline:1.5px dashed #c69c3a;border-radius:8px;" : ""}`;
+    wrap.style.cssText = `position:absolute;left:${st.x}%;top:${st.y}px;width:${st.w}px;z-index:${10 + idx};transform:translate(-50%,-50%) rotate(${st.rot || 0}deg);pointer-events:auto;cursor:grab;user-select:none;touch-action:none;${isSel ? "outline:1.5px dashed #c69c3a;border-radius:8px;" : ""}`;
     wrap.innerHTML = `<img src="${st.src}" alt="" draggable="false" style="width:100%;height:auto;display:block;pointer-events:none;transform:scale(${sx},${sy});">` +
       (isSel ? `
         <button type="button" data-act="rot-drag" title="Drag to rotate" style="position:absolute;top:-26px;left:50%;transform:translateX(-50%);width:24px;height:24px;border-radius:50%;background:#142b44;color:#f5d77f;border:1.5px solid #c69c3a;font-size:13px;cursor:grab;display:grid;place-items:center;">↻</button>
