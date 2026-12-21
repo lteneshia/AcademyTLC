@@ -499,10 +499,10 @@ document.addEventListener('pointerdown', function(e) {
     window.removeEventListener('pointerup', up);
     if (moved) {
       saveVisionBoardState(st2);
-    } else {
-      render();
     }
+    render();
   };
+
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', up);
 });
