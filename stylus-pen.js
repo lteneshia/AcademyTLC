@@ -144,12 +144,16 @@
       _pinch.mx = mx;
       _pinch.my = my;
 
-      if (_pinch.dist > 10) {
-        _pageZoom = Math.max(0.85, Math.min(2.2, _pinch.zoom * (dist / _pinch.dist)));
+      // Only zoom if fingers deliberately pinch/spread beyond a 28px deadzone
+      var deltaDist = dist - _pinch.dist;
+      if (Math.abs(deltaDist) > 28 && _pinch.dist > 10) {
+        var effectiveRatio = (dist - (deltaDist > 0 ? 28 : -28)) / _pinch.dist;
+        _pageZoom = Math.max(0.95, Math.min(2.2, _pinch.zoom * effectiveRatio));
         var shell = document.querySelector('.journal-book-shell');
         if (shell) shell.style.zoom = _pageZoom.toFixed(2);
       }
     }, { passive: false });
+
 
     cvs.addEventListener('touchend', function(e) {
       if (e.touches.length < 2) _pinch = null;
