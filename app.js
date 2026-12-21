@@ -5899,7 +5899,7 @@ function openOurStoryModal() {
   html += '  </div>';
 
   html += '  <div style="font-family:var(--serif); font-size:17px; line-height:1.6; color:var(--ink);">';
-  html += '    <p style="margin-top:0;">My name is <b>Teneshia</b>, and my initials are <b>T.L.C.</b> For most of my life, people naturally associated those letters with <i>tender, loving care</i>—reflecting the heart I have always had for encouraging and caring for others.</p>';
+  html += '    <p style="margin-top:0;">My initials are <b>T.L.C.</b> For most of my life, people naturally associated those letters with <i>tender, loving care</i>—reflecting the heart I have always had for encouraging and caring for others.</p>';
   html += '    <p>Most recently, however, God spoke to me and gave that name a deeper, more meaningful purpose. As He laid out specific instructions for what He was calling me to build, He spoke a word that catapulted this entire journey:</p>';
   html += '    <div style="background:var(--blush); border:1px solid var(--rose2); border-radius:14px; padding:14px 16px; margin:14px 0; font-style:italic; color:var(--rose-d);">';
   html += '      “I am changing your name. Just as I changed Abram to Abraham, Sarai to Sarah, and Jacob to Israel—I am changing your name, and you are called <b>The Lord\'s Child</b>. Because you love Me, and I love you, and I have called you.”';
