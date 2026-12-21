@@ -1,5 +1,5 @@
 /* sw.js — Offline-First Service Worker for Academy T.L.C. Devotional Journal */
-const CACHE_NAME = 'academy-tlc-v16';
+const CACHE_NAME = 'academy-tlc-v17';
 const ASSETS = [
   './',
   './index.html',
