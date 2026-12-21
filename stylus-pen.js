@@ -1,4 +1,4 @@
-/* stylus-pen.js — Slim Toolbar, Pressure Ink & Two-Finger Scroll */
+/* stylus-pen.js — Section 1 of 2: Ink Storage, Rendering & Tool Controls */
 (function() {
   var INK_PREFIX = 'tlc_ink_page_v1_';
   var _penActive = false;
@@ -8,7 +8,8 @@
   var _strokes = [];
   var _curStroke = null;
   var _isDrawing = false;
-  var _activeTouches = 0;
+  var _pinch = null;
+  var _pageZoom = 1;
 
   function getInkPageKey() {
     var v = (typeof UI !== 'undefined' && UI.view) ? UI.view : 'today';
@@ -67,10 +68,15 @@
 
   window.toggleStylusMode = function() {
     _penActive = !_penActive;
+    if (!_penActive && _pageZoom !== 1) {
+      _pageZoom = 1;
+      var shell = document.querySelector('.journal-book-shell');
+      if (shell) shell.style.zoom = '';
+    }
     syncInkLayer();
     updatePenToolbar();
     if (_penActive && typeof toast === 'function') {
-      toast('Writing mode on — use 2 fingers to scroll anytime.');
+      toast('Pen active — draw with 1 finger, scroll/zoom with 2 fingers.');
     }
   };
 
@@ -102,32 +108,60 @@
     });
     if (_strokes.length !== before) { savePageInk(); redrawInkCanvas(); }
   }
-
+  /* stylus-pen.js — Section 2 of 2: 1-Finger Draw, 2-Finger Scroll/Zoom & Toolbar */
   function bindInkEvents(cvs) {
     if (cvs.dataset.inkBound) return;
     cvs.dataset.inkBound = '1';
 
     cvs.addEventListener('touchstart', function(e) {
-      _activeTouches = e.touches.length;
-      if (_activeTouches >= 2 && _isDrawing) {
-        _isDrawing = false;
-        _strokes.pop();
-        _curStroke = null;
-        redrawInkCanvas();
+      if (!_penActive) return;
+      if (e.touches.length === 2) {
+        if (_isDrawing) {
+          _isDrawing = false;
+          _strokes.pop();
+          _curStroke = null;
+          redrawInkCanvas();
+        }
+        var t0 = e.touches[0], t1 = e.touches[1];
+        _pinch = {
+          mx: (t0.clientX + t1.clientX) / 2,
+          my: (t0.clientY + t1.clientY) / 2,
+          dist: Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY),
+          zoom: _pageZoom
+        };
       }
     }, { passive: true });
 
+    cvs.addEventListener('touchmove', function(e) {
+      if (!_penActive || e.touches.length !== 2 || !_pinch) return;
+      e.preventDefault();
+      var t0 = e.touches[0], t1 = e.touches[1];
+      var mx = (t0.clientX + t1.clientX) / 2;
+      var my = (t0.clientY + t1.clientY) / 2;
+      var dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+
+      window.scrollBy(_pinch.mx - mx, _pinch.my - my);
+      _pinch.mx = mx;
+      _pinch.my = my;
+
+      if (_pinch.dist > 10) {
+        _pageZoom = Math.max(0.85, Math.min(2.2, _pinch.zoom * (dist / _pinch.dist)));
+        var shell = document.querySelector('.journal-book-shell');
+        if (shell) shell.style.zoom = _pageZoom.toFixed(2);
+      }
+    }, { passive: false });
+
     cvs.addEventListener('touchend', function(e) {
-      _activeTouches = e.touches.length;
+      if (e.touches.length < 2) _pinch = null;
     }, { passive: true });
 
     cvs.addEventListener('pointerdown', function(e) {
-      if (!_penActive || _activeTouches >= 2) return;
+      if (!_penActive || _pinch) return;
       if (e.button && e.button !== 0) return;
       e.preventDefault();
       cvs.setPointerCapture(e.pointerId);
       var r = cvs.getBoundingClientRect();
-      var x = e.clientX - r.left, y = e.clientY - r.top;
+      var x = (e.clientX - r.left) / _pageZoom, y = (e.clientY - r.top) / _pageZoom;
       _isDrawing = true;
       if (_penTool === 'eraser') { eraseAtPoint(x, y); return; }
       _curStroke = { tool: _penTool, color: _penColor, size: _penSize, pts: [{ x: x, y: y, p: e.pressure || 0.5 }] };
@@ -136,10 +170,10 @@
     });
 
     cvs.addEventListener('pointermove', function(e) {
-      if (!_isDrawing || !_penActive || _activeTouches >= 2) return;
+      if (!_isDrawing || !_penActive || _pinch) return;
       e.preventDefault();
       var r = cvs.getBoundingClientRect();
-      var x = e.clientX - r.left, y = e.clientY - r.top;
+      var x = (e.clientX - r.left) / _pageZoom, y = (e.clientY - r.top) / _pageZoom;
       if (_penTool === 'eraser') { eraseAtPoint(x, y); return; }
       if (_curStroke) {
         _curStroke.pts.push({ x: x, y: y, p: e.pressure || 0.5 });
@@ -194,8 +228,7 @@
     var w = host.scrollWidth || host.clientWidth;
     var h = host.scrollHeight || host.clientHeight;
     var dpr = window.devicePixelRatio || 1;
-    // 'pinch-zoom' + two-finger touchmove lets 2 fingers scroll smoothly while 1 finger/stylus draws
-    cvs.style.cssText = 'position:absolute;top:0;left:0;width:' + w + 'px;height:' + h + 'px;z-index:48;pointer-events:' + (_penActive ? 'auto' : 'none') + ';touch-action:' + (_penActive ? 'pan-y pinch-zoom' : 'auto') + ';';
+    cvs.style.cssText = 'position:absolute;top:0;left:0;width:' + w + 'px;height:' + h + 'px;z-index:48;pointer-events:' + (_penActive ? 'auto' : 'none') + ';touch-action:' + (_penActive ? 'none' : 'auto') + ';';
     if (cvs.width !== Math.round(w * dpr) || cvs.height !== Math.round(h * dpr)) {
       cvs.width = Math.round(w * dpr);
       cvs.height = Math.round(h * dpr);
