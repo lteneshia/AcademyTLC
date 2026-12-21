@@ -1264,3 +1264,16 @@ body.journal-mode .side-tab-item {
     font-size: 0.85rem !important;
   }
 }
+/* Force Stylus Toolbar into a Slim Horizontal Pill Bar */
+#tlcPenToolbar {
+  width: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  border-radius: 999px !important;
+  padding: 5px 10px !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  gap: 5px !important;
+  bottom: calc(62px + env(safe-area-inset-bottom)) !important;
+  max-width: 96vw !important;
+}
