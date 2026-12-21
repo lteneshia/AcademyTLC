@@ -92,7 +92,8 @@ function renderSideIndexTabs() {
     <div class="hadarah-top-pills">
       ${quickPills.map(p => `<button type="button" class="hadarah-pill ${currentView === p.view ? "active" : ""}" onclick="go('${p.view}')">${p.label}</button>`).join("")}
       <button type="button" class="hadarah-pill sticker-pill" onclick="if(typeof openStickerDrawer==='function')openStickerDrawer()">✨ Stickers</button>
-      <button type="button" class="hadarah-pill" onclick="openSettingsModal()" aria-label="Settings" title="Settings &amp; Backups" style="padding:7px 11px !important;">⚙️</button>
+      <button type="button" class="hadarah-pill settings-pill" onclick="openSettingsModal()" aria-label="Settings" title="Settings &amp; Backups" style="padding:7px 11px !important;">⚙️</button>
+
     </div>
 
   `;
