@@ -3,8 +3,10 @@ const JOURNAL_INDEX_TABS = [
   { view: "index", label: "INDEX" },
   { view: "today", label: "TODAY" },
   { view: "bible", label: "BIBLE" },
+  { view: "scripture", label: "SCRIPTURE" },
   { view: "journal", label: "JOURNAL" },
   { view: "prayers", label: "PRAYERS" },
+  { view: "answered", label: "TESTIMONIALS" },
   { view: "prayerWall", label: "COMMUNITY" },
   { view: "adminPlan", label: "READING" },
   { view: "gratitude", label: "GRATITUDE" },
@@ -13,6 +15,7 @@ const JOURNAL_INDEX_TABS = [
   { view: "game", label: "GAMES" },
   { view: "vision", label: "VISION" }
 ];
+
 
 
 
