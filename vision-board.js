@@ -492,8 +492,9 @@ document.addEventListener('pointerdown', function(e) {
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', up);
 });
-/* Direct Event Binding for Vision Board 'Verse' Button */
+/* Direct Event Binding for Vision Board 'Verse' Button (Ignores Modal Buttons) */
 document.addEventListener('click', function(e) {
+  if (e.target.closest('#vbVerseModal')) return;
   var btn = e.target.closest('button');
   if (!btn) return;
   if (UI && UI.view === 'vision' && btn.textContent && btn.textContent.indexOf('Verse') !== -1) {
@@ -501,8 +502,6 @@ document.addEventListener('click', function(e) {
     e.stopPropagation();
     if (typeof window.openVisionVersePicker === 'function') {
       window.openVisionVersePicker();
-    } else {
-      alert('openVisionVersePicker is missing — check for syntax errors above in vision-board.js');
     }
   }
 }, true);
