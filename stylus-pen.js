@@ -1,18 +1,19 @@
-/* stylus-pen.js — Apple Pencil, Stylus & Finger Handwriting Overlay for Every Journal Page */
+/* stylus-pen.js — Slim Toolbar, Pressure Ink & Two-Finger Scroll */
 (function() {
   var INK_PREFIX = 'tlc_ink_page_v1_';
   var _penActive = false;
-  var _penTool = 'pen'; // 'pen' | 'highlighter' | 'eraser'
+  var _penTool = 'pen';
   var _penColor = '#0f4a53';
   var _penSize = 2.4;
   var _strokes = [];
   var _curStroke = null;
   var _isDrawing = false;
+  var _activeTouches = 0;
 
   function getInkPageKey() {
     var v = (typeof UI !== 'undefined' && UI.view) ? UI.view : 'today';
     var d = (typeof getActiveSpreadDate === 'function') ? getActiveSpreadDate() : '';
-    if (v === 'bible' && typeof UI !== 'undefined') return INK_PREFIX + 'bible_' + (UI.bBook || 'Genesis') + '_' + (UI.bChap || 1);
+    if (v === 'bible' && typeof UI !== 'undefined') return INK_PREFIX + 'bible_' + (UI.bibleBook || 'Genesis') + '_' + (UI.bibleChapter || 1);
     if (v === 'calendar' && typeof UI !== 'undefined') return INK_PREFIX + 'cal_' + (UI.month || '');
     return INK_PREFIX + v + (d ? '_' + d : '');
   }
@@ -68,6 +69,9 @@
     _penActive = !_penActive;
     syncInkLayer();
     updatePenToolbar();
+    if (_penActive && typeof toast === 'function') {
+      toast('Writing mode on — use 2 fingers to scroll anytime.');
+    }
   };
 
   window.setPenTool = function(tool, color, size) {
@@ -90,54 +94,53 @@
     redrawInkCanvas();
     if (typeof toast === 'function') toast('Page ink cleared.');
   };
+
   function eraseAtPoint(x, y) {
     var before = _strokes.length;
     _strokes = _strokes.filter(function(st) {
-      return !st.pts.some(function(pt) {
-        return Math.hypot(pt.x - x, pt.y - y) < 16;
-      });
+      return !st.pts.some(function(pt) { return Math.hypot(pt.x - x, pt.y - y) < 16; });
     });
-    if (_strokes.length !== before) {
-      savePageInk();
-      redrawInkCanvas();
-    }
+    if (_strokes.length !== before) { savePageInk(); redrawInkCanvas(); }
   }
 
   function bindInkEvents(cvs) {
     if (cvs.dataset.inkBound) return;
     cvs.dataset.inkBound = '1';
 
+    cvs.addEventListener('touchstart', function(e) {
+      _activeTouches = e.touches.length;
+      if (_activeTouches >= 2 && _isDrawing) {
+        _isDrawing = false;
+        _strokes.pop();
+        _curStroke = null;
+        redrawInkCanvas();
+      }
+    }, { passive: true });
+
+    cvs.addEventListener('touchend', function(e) {
+      _activeTouches = e.touches.length;
+    }, { passive: true });
+
     cvs.addEventListener('pointerdown', function(e) {
-      if (!_penActive) return;
+      if (!_penActive || _activeTouches >= 2) return;
       if (e.button && e.button !== 0) return;
       e.preventDefault();
       cvs.setPointerCapture(e.pointerId);
       var r = cvs.getBoundingClientRect();
       var x = e.clientX - r.left, y = e.clientY - r.top;
       _isDrawing = true;
-      if (_penTool === 'eraser') {
-        eraseAtPoint(x, y);
-        return;
-      }
-      _curStroke = {
-        tool: _penTool,
-        color: _penColor,
-        size: _penSize,
-        pts: [{ x: x, y: y, p: e.pressure || 0.5 }]
-      };
+      if (_penTool === 'eraser') { eraseAtPoint(x, y); return; }
+      _curStroke = { tool: _penTool, color: _penColor, size: _penSize, pts: [{ x: x, y: y, p: e.pressure || 0.5 }] };
       _strokes.push(_curStroke);
       redrawInkCanvas();
     });
 
     cvs.addEventListener('pointermove', function(e) {
-      if (!_isDrawing || !_penActive) return;
+      if (!_isDrawing || !_penActive || _activeTouches >= 2) return;
       e.preventDefault();
       var r = cvs.getBoundingClientRect();
       var x = e.clientX - r.left, y = e.clientY - r.top;
-      if (_penTool === 'eraser') {
-        eraseAtPoint(x, y);
-        return;
-      }
+      if (_penTool === 'eraser') { eraseAtPoint(x, y); return; }
       if (_curStroke) {
         _curStroke.pts.push({ x: x, y: y, p: e.pressure || 0.5 });
         redrawInkCanvas();
@@ -160,7 +163,7 @@
     if (btn) {
       btn.style.background = _penActive ? '#c69c3a' : '';
       btn.style.color = _penActive ? '#fffaf0' : '';
-      btn.innerHTML = _penActive ? '✒️ Done Writing' : '✒️ Pen';
+      btn.innerHTML = _penActive ? '✒️ Done' : '✒️ Pen';
     }
     if (!bar) return;
     if (!_penActive) { bar.style.display = 'none'; return; }
@@ -169,13 +172,13 @@
     bar.innerHTML =
       inkColors.map(function(c) {
         var sel = (_penTool !== 'eraser' && _penColor === c);
-        return '<button type="button" onclick="setPenTool(\'' + (_penTool === 'eraser' ? 'pen' : _penTool) + '\',\'' + c + '\')" style="width:24px;height:24px;border-radius:50%;background:' + c + ';border:2.5px solid ' + (sel ? '#fff' : 'transparent') + ';box-shadow:' + (sel ? '0 0 0 2px #0f4a53' : 'none') + ';cursor:pointer;"></button>';
+        return '<button type="button" onclick="setPenTool(\'' + (_penTool === 'eraser' ? 'pen' : _penTool) + '\',\'' + c + '\')" style="width:20px;height:20px;border-radius:50%;background:' + c + ';border:2px solid ' + (sel ? '#fff' : 'transparent') + ';box-shadow:' + (sel ? '0 0 0 1.5px #0f4a53' : 'none') + ';cursor:pointer;padding:0;flex-shrink:0;"></button>';
       }).join('') +
-      '<button type="button" class="btn sm ' + (_penTool === 'pen' ? 'pri' : '') + '" onclick="setPenTool(\'pen\')">✒️ Pen</button>' +
-      '<button type="button" class="btn sm ' + (_penTool === 'highlighter' ? 'pri' : '') + '" onclick="setPenTool(\'highlighter\')">🖍️ Highlight</button>' +
-      '<button type="button" class="btn sm ' + (_penTool === 'eraser' ? 'pri' : '') + '" onclick="setPenTool(\'eraser\')">⌫ Erase</button>' +
-      '<button type="button" class="btn sm" onclick="undoPenStroke()">↩ Undo</button>' +
-      '<button type="button" class="btn sm" onclick="clearPageInk()">Clear</button>';
+      '<button type="button" class="btn sm ' + (_penTool === 'pen' ? 'pri' : '') + '" style="padding:4px 8px;font-size:11.5px;" onclick="setPenTool(\'pen\')">✒️</button>' +
+      '<button type="button" class="btn sm ' + (_penTool === 'highlighter' ? 'pri' : '') + '" style="padding:4px 8px;font-size:11.5px;" onclick="setPenTool(\'highlighter\')">🖍️</button>' +
+      '<button type="button" class="btn sm ' + (_penTool === 'eraser' ? 'pri' : '') + '" style="padding:4px 8px;font-size:11.5px;" onclick="setPenTool(\'eraser\')">⌫</button>' +
+      '<button type="button" class="btn sm" style="padding:4px 8px;font-size:11.5px;" onclick="undoPenStroke()">↩</button>' +
+      '<button type="button" class="btn sm" style="padding:4px 8px;font-size:11.5px;" onclick="clearPageInk()">Clear</button>';
   }
 
   function syncInkLayer() {
@@ -191,7 +194,8 @@
     var w = host.scrollWidth || host.clientWidth;
     var h = host.scrollHeight || host.clientHeight;
     var dpr = window.devicePixelRatio || 1;
-    cvs.style.cssText = 'position:absolute;top:0;left:0;width:' + w + 'px;height:' + h + 'px;z-index:48;pointer-events:' + (_penActive ? 'auto' : 'none') + ';touch-action:' + (_penActive ? 'none' : 'auto') + ';';
+    // 'pinch-zoom' + two-finger touchmove lets 2 fingers scroll smoothly while 1 finger/stylus draws
+    cvs.style.cssText = 'position:absolute;top:0;left:0;width:' + w + 'px;height:' + h + 'px;z-index:48;pointer-events:' + (_penActive ? 'auto' : 'none') + ';touch-action:' + (_penActive ? 'pan-y pinch-zoom' : 'auto') + ';';
     if (cvs.width !== Math.round(w * dpr) || cvs.height !== Math.round(h * dpr)) {
       cvs.width = Math.round(w * dpr);
       cvs.height = Math.round(h * dpr);
@@ -199,20 +203,10 @@
     loadPageInk();
     redrawInkCanvas();
 
-    var topPills = document.querySelector('.hadarah-top-pills');
-    if (topPills && !document.getElementById('tlcPenToggleBtn')) {
-      var pBtn = document.createElement('button');
-      pBtn.id = 'tlcPenToggleBtn';
-      pBtn.type = 'button';
-      pBtn.className = 'hadarah-pill';
-      pBtn.innerHTML = '✒️ Pen';
-      pBtn.onclick = window.toggleStylusMode;
-      topPills.insertBefore(pBtn, topPills.firstChild);
-    }
     if (!document.getElementById('tlcPenToolbar')) {
       var tb = document.createElement('div');
       tb.id = 'tlcPenToolbar';
-      tb.style.cssText = 'display:none;position:fixed;bottom:calc(64px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:110;background:#fffdf8;border:1.5px solid #c69c3a;border-radius:999px;padding:6px 12px;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;box-shadow:0 8px 24px rgba(14,55,62,0.22);max-width:94vw;';
+      tb.style.cssText = 'display:none;position:fixed;bottom:calc(62px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:110;background:rgba(255,253,248,0.96);backdrop-filter:blur(6px);border:1.5px solid #c69c3a;border-radius:999px;padding:5px 10px;gap:5px;align-items:center;flex-wrap:nowrap;justify-content:center;box-shadow:0 6px 18px rgba(14,55,62,0.18);max-width:96vw;overflow-x:auto;';
       document.body.appendChild(tb);
     }
     updatePenToolbar();
