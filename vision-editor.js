@@ -1,113 +1,25 @@
-/* vision-editor.js — Section 1 of 2: Auto-Sync Layer Ordering, Flip & Bar */
-(function() {
-  var _veActiveUid = null;
+/* vision-editor.js — Section 1 of 2: Layer Ordering & Flip Handlers */
+window.moveVisionLayer = function(uid, dir) {
+  var st = (typeof loadVisionBoardState === 'function') ? loadVisionBoardState() : { paper: 'dotted', items: [] };
+  var idx = st.items.findIndex(function(x) { return x.uid === uid; });
+  if (idx < 0) return;
+  var next = idx + dir;
+  if (next < 0 || next >= st.items.length) return;
+  var item = st.items.splice(idx, 1)[0];
+  st.items.splice(next, 0, item);
+  if (typeof saveVisionBoardState === 'function') saveVisionBoardState(st);
+  if (typeof render === 'function') render();
+};
 
-  function getVbState() {
-    return (typeof loadVisionBoardState === 'function')
-      ? loadVisionBoardState()
-      : { paper: 'dotted', items: [] };
-  }
-
-  function saveVbState(st) {
-    if (typeof saveVisionBoardState === 'function') saveVisionBoardState(st);
-    else localStorage.setItem('tlc_vision_board_v1', JSON.stringify(st));
-    if (typeof render === 'function') render();
-  }
-
-  window.moveVisionLayer = function(uid, dir) {
-    var st = getVbState();
-    var idx = st.items.findIndex(function(x) { return x.uid === uid; });
-    if (idx < 0) return;
-    var next = idx + dir;
-    if (next < 0 || next >= st.items.length) return;
-    var item = st.items.splice(idx, 1)[0];
-    st.items.splice(next, 0, item);
-    _veActiveUid = uid;
-    saveVbState(st);
-  };
-
-  window.flipVisionItem = function(uid, axis) {
-    var st = getVbState();
-    var item = st.items.find(function(x) { return x.uid === uid; });
-    if (!item) return;
-    if (axis === 'h') item.flipH = !item.flipH;
-    if (axis === 'v') item.flipV = !item.flipV;
-    _veActiveUid = uid;
-    saveVbState(st);
-  };
-
-  window.renderVbTransformBar = function() {
-    var canvas = document.getElementById('visionBoardCanvas');
-    if (!canvas) return;
-    var st = getVbState();
-
-    st.items.forEach(function(it, idx) {
-      var el = canvas.querySelector('.vb-item[data-uid="' + it.uid + '"]');
-      if (!el) return;
-      el.style.zIndex = (_veActiveUid === it.uid) ? 40 : (10 + idx);
-      var sx = it.flipH ? -1 : 1;
-      var sy = it.flipV ? -1 : 1;
-      var target = el.querySelector('img, .vb-text-box');
-      if (target && (it.flipH || it.flipV)) {
-        target.style.transform = 'scale(' + sx + ',' + sy + ')';
-      }
-      if (it.type === 'image' && it.frame === 'polaroid') {
-        el.style.background = '#fffdf8';
-        el.style.padding = '8px 8px 24px';
-        el.style.borderRadius = '6px';
-        el.style.boxShadow = '0 6px 18px rgba(20,43,68,0.18)';
-      }
-    });
-
-    var oldBar = document.getElementById('vbTransformBar');
-    if (oldBar) oldBar.remove();
-
-    var selItem = _veActiveUid ? st.items.find(function(x) { return x.uid === _veActiveUid; }) : null;
-    var toolbarCard = canvas.previousElementSibling;
-    if (!selItem || !toolbarCard) return;
-
-    var bar = document.createElement('div');
-    bar.id = 'vbTransformBar';
-    bar.style.cssText = 'margin-top:10px;padding-top:10px;border-top:1px solid rgba(197,155,72,0.35);display:flex;flex-wrap:wrap;gap:6px;align-items:center;';
-    bar.innerHTML =
-      '<span class="ey" style="font-size:10px;">Arrange:</span>' +
-      '<button type="button" class="btn sm" onclick="moveVisionLayer(\'' + selItem.uid + '\',1)">⬆️ Forward</button>' +
-      '<button type="button" class="btn sm" onclick="moveVisionLayer(\'' + selItem.uid + '\',-1)">⬇️ Back</button>' +
-      '<button type="button" class="btn sm" onclick="flipVisionItem(\'' + selItem.uid + '\',\'h\')">↔️ Flip H</button>' +
-      '<button type="button" class="btn sm" onclick="flipVisionItem(\'' + selItem.uid + '\',\'v\')">↕️ Flip V</button>' +
-      (selItem.type === 'image'
-        ? '<button type="button" class="btn sm pri" onclick="openVisionPhotoEditor(\'' + selItem.uid + '\')">✂️ Crop &amp; Edit</button>'
-        : '');
-    toolbarCard.appendChild(bar);
-  };
-
-  document.addEventListener('pointerdown', function(e) {
-    var canvas = document.getElementById('visionBoardCanvas');
-    if (!canvas) return;
-    if (e.target.closest('#vbTransformBar') || e.target.closest('#vbPhotoEditModal')) return;
-    var wrap = e.target.closest('.vb-item');
-    if (wrap && wrap.dataset.uid) {
-      _veActiveUid = wrap.dataset.uid;
-      window.renderVbTransformBar();
-    } else if (e.target === canvas) {
-      _veActiveUid = null;
-      var oldBar = document.getElementById('vbTransformBar');
-      if (oldBar) oldBar.remove();
-    }
-  }, true);
-
-  function watchMainForVisionBoard() {
-    var mainEl = document.getElementById('main');
-    if (!mainEl) { setTimeout(watchMainForVisionBoard, 100); return; }
-    var obs = new MutationObserver(function() {
-      if (document.getElementById('visionBoardCanvas')) {
-        window.renderVbTransformBar();
-      }
-    });
-    obs.observe(mainEl, { childList: true, subtree: true });
-  }
-  watchMainForVisionBoard();
-})();
+window.flipVisionItem = function(uid, axis) {
+  var st = (typeof loadVisionBoardState === 'function') ? loadVisionBoardState() : { paper: 'dotted', items: [] };
+  var item = st.items.find(function(x) { return x.uid === uid; });
+  if (!item) return;
+  if (axis === 'h') item.flipH = !item.flipH;
+  if (axis === 'v') item.flipV = !item.flipV;
+  if (typeof saveVisionBoardState === 'function') saveVisionBoardState(st);
+  if (typeof render === 'function') render();
+};
 
 /* vision-editor.js — Section 2 of 2: Photo Crop & Tone Editor Modal */
 window.openVisionPhotoEditor = function(uid) {
