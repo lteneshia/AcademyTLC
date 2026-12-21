@@ -28,6 +28,7 @@ const ASSETS = [
   './kjv.json',
   './assets/votd-botanical.png',
   './assets/page-corner-tl.png',
+  './vision-editor.js',
   './assets/desk-bg.png'
 ];
 
