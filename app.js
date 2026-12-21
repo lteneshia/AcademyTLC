@@ -2756,8 +2756,12 @@ function vSettings() {
     '<div class="f"><span>Screen Theme</span><button type="button" class="btn sm" style="width:100%; justify-content:space-between; border-color:var(--gold); background:' + (c.eveningMode === '1' ? 'var(--gold2)' : 'var(--card)') + ';" onclick="toggleEveningTheme()"><span>' + (c.eveningMode === '1' ? '🕯️ Warm Evening Mode' : '☀️ Daylight Cream Mode') + '</span><span class="tag gold">Switch</span></button></div></div>';
 
   h += '<div class="card"><h3>Share app &amp; daily reminder</h3><p class="sm">Invite a friend to study together, or choose <b>Add to Home Screen</b> on your phone for an app experience.</p><div class="row" style="flex-wrap:wrap;"><input type="text" readonly value="' + esc(shareUrl) + '"><button type="button" class="btn sm" onclick="copyText(URL0 || window.location.href, \'Link copied.\')">' + ic('copy') + 'Copy</button><button type="button" class="btn sm pri" onclick="shareAcademyApp()">💌 Invite a Friend</button></div>' +
-    '<div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--line);"><div class="f" style="margin-bottom:8px;overflow:hidden;"><span>Preferred Daily Quiet-Time</span><input type="time" style="-webkit-appearance:none;appearance:none;width:100%;max-width:100%;min-width:0;box-sizing:border-box;display:flex;justify-content:center;align-items:center;text-align:center;margin:0 auto;" value="' + esc(c.reminderTime || '08:00') + '" onchange="setCfg(\'reminderTime\',this.value);toast(\'Quiet time updated.\')"></div><button class="btn sm pri" onclick="openDailyCalendarAlert()">🔔 Set Daily Phone Calendar Alert</button><div class="mu sm" style="margin-top:6px;">Adds a daily recurring reminder to your phone calendar at your chosen time with a direct link to open your journal.</div>' +
-    '<div style="margin-top:10px;"><button class="link" style="font-size:13.5px; font-weight:600;" onclick="openQuickGuideModal()">📖 Open New Member Quick Guide</button></div></div></div>';
+    '<div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--line);"><div class="f" style="margin-bottom:8px;overflow:hidden;"><span>Preferred Daily Quiet-Time</span><input type="time" style="-webkit-appearance:none;appearance:none;width:100%;max-width:100%;min-width:0;box-sizing:border-box;display:flex;justify-content:center;align-items:center;text-align:center;margin:0 auto;" value="' + esc(c.reminderTime || '08:00') + '" onchange="setCfg(\'reminderTime\',this.value);toast(\'Quiet time updated.\')"></div><button class="btn sm pri" onclick="openDailyCalendarAlert()">🔔 Set Daily Phone Calendar Alert</button><div class="mu sm" style="margin-top:6px;">Adds a daily recurring reminder to your phone calendar at your chosen time with a direct link to open your journal.</div></div></div>';
+
+  h += '<div class="card"><h3>About Academy T.L.C. &amp; Help</h3><p class="sm mu">Read how the Lord called Academy T.L.C. into being, view the member guide, or reach our ministry support team.</p><div class="row" style="flex-wrap:wrap; gap:8px;">' +
+    '<button type="button" class="btn sm" style="border-color:var(--gold);background:var(--gold2);color:var(--ink);font-weight:600;" onclick="openOurStoryModal()">🕊️ Our Story</button>' +
+    '<button type="button" class="btn sm" style="border-color:var(--rose);background:var(--rose2);color:var(--rose-d);font-weight:600;" onclick="openQuickGuideModal()">📖 Quick Guide</button>' +
+    '<button type="button" class="btn sm" style="border-color:var(--gold);" onclick="closeModal();var cm=document.getElementById(\'tlcContactModal\');if(cm)cm.style.display=\'flex\';">✉️ Contact &amp; Support</button></div></div>';
 
   h += '<div class="card"><h3>Your private data</h3><p class="sm mu">Your personal journal entries, notes, and reading progress are saved privately on your own device. Download a backup anytime or print your study booklet as a PDF.</p><div class="row" style="flex-wrap:wrap">' +
     '<button type="button" class="btn sm" onclick="backup()">Download a backup</button><label class="btn sm">Restore a backup<input type="file" accept=".json,application/json" hidden onchange="restore(this.files)"></label><button type="button" class="btn sm" style="border-color:var(--gold);background:var(--gold2);color:var(--ink);" onclick="exportStudyBookletPDF()">🖨️ Print / Save PDF Booklet</button></div></div>';
@@ -2768,7 +2772,7 @@ function vSettings() {
 
   return h;
 }
-
+window.vSettings = vSettings;
 
 
 function shareAcademyApp() {
