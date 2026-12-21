@@ -355,20 +355,31 @@ window.vVisionBoard = function() {
   h += '    </div>';
   h += '  </div>';
 
-  if (selItem && (selItem.type === 'text' || selItem.type === 'verse')) {
-    h += '  <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(197,155,72,0.35);display:flex;flex-wrap:wrap;gap:8px;align-items:center;">';
-    h += '    <span class="ey" style="font-size:10px;">Font:</span>';
-    [['Lora', 'Serif', "'Lora', Georgia, serif"], ['Pinyon Script', 'Script', "'Pinyon Script', cursive"], ['Plus Jakarta Sans', 'Clean', "'Plus Jakarta Sans', sans-serif"]].forEach(function(f) {
-      var on = selItem.font === f[0];
-      h += '<button type="button" class="btn sm ' + (on ? 'pri' : '') + '" style="font-family:' + f[2] + ' !important;" onclick="updateVisionTextProp(\'' + selItem.uid + '\',\'font\',\'' + f[0] + '\')">' + f[1] + '</button>';
-    });
-    h += '    <span class="ey" style="font-size:10px;margin-left:4px;">Ink:</span>';
-    ['#0f4a53', '#142b44', '#9e6b1e', '#8c3b3b'].forEach(function(col) {
-      h += '<button type="button" onclick="updateVisionTextProp(\'' + selItem.uid + '\',\'color\',\'' + col + '\')" style="width:22px;height:22px;border-radius:50%;background:' + col + ';border:2px solid ' + (selItem.color === col ? '#c69c3a' : '#fff') + ';cursor:pointer;"></button>';
-    });
+  if (selItem) {
+    h += '  <div id="vbTransformBar" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(197,155,72,0.35);display:flex;flex-wrap:wrap;gap:6px;align-items:center;">';
+    h += '    <span class="ey" style="font-size:10px;">Arrange:</span>';
+    h += '    <button type="button" class="btn sm" onclick="moveVisionLayer(\'' + selItem.uid + '\',1)">⬆️ Forward</button>';
+    h += '    <button type="button" class="btn sm" onclick="moveVisionLayer(\'' + selItem.uid + '\',-1)">⬇️ Back</button>';
+    h += '    <button type="button" class="btn sm" onclick="flipVisionItem(\'' + selItem.uid + '\',\'h\')">↔️ Flip H</button>';
+    h += '    <button type="button" class="btn sm" onclick="flipVisionItem(\'' + selItem.uid + '\',\'v\')">↕️ Flip V</button>';
+    if (selItem.type === 'image') {
+      h += '  <button type="button" class="btn sm pri" onclick="openVisionPhotoEditor(\'' + selItem.uid + '\')">✂️ Crop &amp; Edit</button>';
+    }
+    if (selItem.type === 'text' || selItem.type === 'verse') {
+      h += '  <div style="width:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;">';
+      h += '    <span class="ey" style="font-size:10px;">Font:</span>';
+      [['Lora', 'Serif', "'Lora', Georgia, serif"], ['Pinyon Script', 'Script', "'Pinyon Script', cursive"], ['Plus Jakarta Sans', 'Clean', "'Plus Jakarta Sans', sans-serif"]].forEach(function(f) {
+        var on = selItem.font === f[0];
+        h += '  <button type="button" class="btn sm ' + (on ? 'pri' : '') + '" style="font-family:' + f[2] + ' !important;" onclick="updateVisionTextProp(\'' + selItem.uid + '\',\'font\',\'' + f[0] + '\')">' + f[1] + '</button>';
+      });
+      h += '    <span class="ey" style="font-size:10px;margin-left:4px;">Ink:</span>';
+      ['#0f4a53', '#142b44', '#9e6b1e', '#8c3b3b'].forEach(function(col) {
+        h += '  <button type="button" onclick="updateVisionTextProp(\'' + selItem.uid + '\',\'color\',\'' + col + '\')" style="width:22px;height:22px;border-radius:50%;background:' + col + ';border:2px solid ' + (selItem.color === col ? '#c69c3a' : '#fff') + ';cursor:pointer;"></button>';
+      });
+      h += '  </div>';
+    }
     h += '  </div>';
   }
-  h += '</div>';
 
   var dotBg = isDotted
     ? 'background-color:#fffdf8;background-image:radial-gradient(rgba(197,155,72,0.55) 1.35px, transparent 1.35px);background-size:22px 22px;'
@@ -382,22 +393,24 @@ window.vVisionBoard = function() {
     h += '</div>';
   }
 
-  st.items.forEach(function(it) {
+   st.items.forEach(function(it, idx) {
     var isSel = it.uid === _vbSelectedId;
     var fontStack = it.font === 'Pinyon Script' ? "'Pinyon Script', cursive" : (it.font === 'Plus Jakarta Sans' ? "'Plus Jakarta Sans', sans-serif" : "'Lora', Georgia, serif");
     var fontSz = it.font === 'Pinyon Script' ? '1.7rem' : (it.font === 'Plus Jakarta Sans' ? '0.96rem' : '1.04rem');
+    var flipCss = (it.flipH || it.flipV) ? 'transform:scale(' + (it.flipH ? -1 : 1) + ',' + (it.flipV ? -1 : 1) + ');' : '';
+    var frameCss = (it.type === 'image' && it.frame === 'polaroid') ? 'background:#fffdf8;padding:8px 8px 24px;border-radius:6px;box-shadow:0 6px 18px rgba(20,43,68,0.18);' : '';
 
-    h += '<div class="vb-item" data-uid="' + it.uid + '" style="position:absolute;left:' + it.x + '%;top:' + it.y + 'px;width:' + it.w + 'px;transform:translate(-50%,-50%);cursor:grab;user-select:none;touch-action:none;z-index:' + (isSel ? 25 : 10) + ';' + (isSel ? 'outline:1.5px dashed #c69c3a;border-radius:12px;padding:4px;' : '') + '">';
+    h += '<div class="vb-item" data-uid="' + it.uid + '" style="position:absolute;left:' + it.x + '%;top:' + it.y + 'px;width:' + it.w + 'px;transform:translate(-50%,-50%);cursor:grab;user-select:none;touch-action:none;z-index:' + (isSel ? 40 : (10 + idx)) + ';' + frameCss + (isSel ? 'outline:1.5px dashed #c69c3a;border-radius:12px;padding:4px;' : '') + '">';
     if (it.type === 'image') {
-      h += '<img src="' + it.src + '" draggable="false" style="width:100%;height:auto;display:block;border-radius:10px;box-shadow:0 4px 14px rgba(20,43,68,0.14);pointer-events:none;">';
+      h += '<img src="' + it.src + '" draggable="false" style="width:100%;height:auto;display:block;border-radius:10px;box-shadow:0 4px 14px rgba(20,43,68,0.14);pointer-events:none;' + flipCss + '">';
     } else if (it.type === 'verse') {
       if (isSel) h += '<div data-vb-drag="' + it.uid + '" style="display:inline-block;background:#0f4a53;color:#fffaf0;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;margin-bottom:4px;cursor:grab;">⋮⋮ Drag to Move</div>';
-      h += '<div class="vb-text-box" contenteditable="true" onfocus="selectVisionItem(\'' + it.uid + '\')" onblur="updateVisionTextProp(\'' + it.uid + '\',\'text\',this.innerText)" style="font-family:' + fontStack + ' !important;font-style:italic;font-size:' + fontSz + ' !important;color:' + (it.color || '#0f4a53') + ' !important;line-height:1.4;text-align:center;background:linear-gradient(180deg,#fffdf8 0%,#f7efe0 100%);padding:14px 14px 10px;border-radius:14px;border:1.5px solid #c69c3a;box-shadow:inset 0 0 0 3px #fffdf8, inset 0 0 0 4px rgba(198,156,58,0.35), 0 4px 14px rgba(15,74,83,0.1);outline:none;cursor:text;">';
+      h += '<div class="vb-text-box" contenteditable="true" onfocus="selectVisionItem(\'' + it.uid + '\')" onblur="updateVisionTextProp(\'' + it.uid + '\',\'text\',this.innerText)" style="font-family:' + fontStack + ' !important;font-style:italic;font-size:' + fontSz + ' !important;color:' + (it.color || '#0f4a53') + ' !important;line-height:1.4;text-align:center;background:linear-gradient(180deg,#fffdf8 0%,#f7efe0 100%);padding:14px 14px 10px;border-radius:14px;border:1.5px solid #c69c3a;box-shadow:inset 0 0 0 3px #fffdf8, inset 0 0 0 4px rgba(198,156,58,0.35), 0 4px 14px rgba(15,74,83,0.1);outline:none;cursor:text;' + flipCss + '">';
       h += '  <div style="color:#c69c3a;font-style:normal;font-size:0.8rem;margin-bottom:4px;">✦ 🌿 ✦</div><div>“' + esc(it.text) + '”</div>';
       h += '  <div style="margin-top:8px;font-family:\'Plus Jakarta Sans\',sans-serif !important;font-style:normal;font-size:0.72rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#9e6b1e;">— ' + esc(it.ref || 'Scripture') + ' —</div></div>';
     } else {
       if (isSel) h += '<div data-vb-drag="' + it.uid + '" style="display:inline-block;background:#0f4a53;color:#fffaf0;font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;margin-bottom:4px;cursor:grab;">⋮⋮ Drag to Move</div>';
-      h += '<div class="vb-text-box" contenteditable="true" onfocus="selectVisionItem(\'' + it.uid + '\')" onblur="updateVisionTextProp(\'' + it.uid + '\',\'text\',this.innerText)" style="font-family:' + fontStack + ' !important;font-size:' + fontSz + ' !important;color:' + (it.color || '#0f4a53') + ' !important;line-height:1.35;text-align:center;background:rgba(255,253,248,0.92);padding:8px 12px;border-radius:10px;border:1px solid rgba(197,155,72,0.4);outline:none;cursor:text;">' + esc(it.text) + '</div>';
+      h += '<div class="vb-text-box" contenteditable="true" onfocus="selectVisionItem(\'' + it.uid + '\')" onblur="updateVisionTextProp(\'' + it.uid + '\',\'text\',this.innerText)" style="font-family:' + fontStack + ' !important;font-size:' + fontSz + ' !important;color:' + (it.color || '#0f4a53') + ' !important;line-height:1.35;text-align:center;background:rgba(255,253,248,0.92);padding:8px 12px;border-radius:10px;border:1px solid rgba(197,155,72,0.4);outline:none;cursor:text;' + flipCss + '">' + esc(it.text) + '</div>';
     }
     if (isSel) {
       h += '<button type="button" onclick="event.stopPropagation();deleteVisionItem(\'' + it.uid + '\')" title="Delete" style="position:absolute;top:-12px;right:-12px;width:24px;height:24px;border-radius:50%;background:#a23b3b;color:#fff;border:1.5px solid #fff;font-size:12px;cursor:pointer;display:grid;place-items:center;">✕</button>';
@@ -405,9 +418,7 @@ window.vVisionBoard = function() {
     }
     h += '</div>';
   });
-  h += '</div>';
-  return h;
-};
+
 document.addEventListener('pointerdown', function(e) {
   var canvas = document.getElementById('visionBoardCanvas');
   if (!canvas) return;
