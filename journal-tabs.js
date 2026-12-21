@@ -41,6 +41,17 @@ function stripCheckerboardToDataUrl(src, callback) {
   img.src = src;
 }
 
+window.openSettingsModal = function() {
+  if (typeof openModal !== "function" || typeof vSettings !== "function") {
+    if (typeof go === "function") go("settings");
+    return;
+  }
+  const rawHtml = vSettings();
+  const cleanBody = rawHtml.replace(/<div class="ph">[\s\S]*?<\/div>\s*<\/div>/, "");
+  openModal("Settings &amp; Backups", cleanBody, '<button type="button" class="btn pri" onclick="closeModal()">Done</button>', true);
+};
+
+
 function renderSideIndexTabs() {
   const shell = document.querySelector(".journal-book-shell");
   if (!shell) return;
