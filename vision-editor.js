@@ -1,5 +1,7 @@
-/* vision-editor.js — Section 1 of 2: Layer Ordering, Flip & Visual Sync */
+/* vision-editor.js — Section 1 of 2: Direct-Tracked Layer Ordering, Flip & Bar */
 (function() {
+  var _veActiveUid = null;
+
   function getVbState() {
     return (typeof loadVisionBoardState === 'function')
       ? loadVisionBoardState()
@@ -20,6 +22,7 @@
     if (next < 0 || next >= st.items.length) return;
     var item = st.items.splice(idx, 1)[0];
     st.items.splice(next, 0, item);
+    _veActiveUid = uid;
     saveVbState(st);
   };
 
@@ -29,21 +32,19 @@
     if (!item) return;
     if (axis === 'h') item.flipH = !item.flipH;
     if (axis === 'v') item.flipV = !item.flipV;
+    _veActiveUid = uid;
     saveVbState(st);
   };
 
-  function enhanceVisionBoardUI() {
-    if (typeof UI === 'undefined' || UI.view !== 'vision') return;
-    var st = getVbState();
+  window.renderVbTransformBar = function() {
     var canvas = document.getElementById('visionBoardCanvas');
     if (!canvas) return;
+    var st = getVbState();
 
-    // Apply flip & frame styles to each rendered board item
     st.items.forEach(function(it, idx) {
       var el = canvas.querySelector('.vb-item[data-uid="' + it.uid + '"]');
       if (!el) return;
-      var isSel = (typeof _vbSelectedId !== 'undefined' && _vbSelectedId === it.uid);
-      el.style.zIndex = isSel ? 40 : (10 + idx);
+      el.style.zIndex = (_veActiveUid === it.uid) ? 40 : (10 + idx);
       var sx = it.flipH ? -1 : 1;
       var sy = it.flipV ? -1 : 1;
       var target = el.querySelector('img, .vb-text-box');
@@ -58,11 +59,12 @@
       }
     });
 
-    // Inject Layer, Flip & Crop/Edit controls when an item is selected
-    var selUid = (typeof _vbSelectedId !== 'undefined') ? _vbSelectedId : null;
-    var selItem = selUid ? st.items.find(function(x) { return x.uid === selUid; }) : null;
+    var oldBar = document.getElementById('vbTransformBar');
+    if (oldBar) oldBar.remove();
+
+    var selItem = _veActiveUid ? st.items.find(function(x) { return x.uid === _veActiveUid; }) : null;
     var toolbarCard = canvas.previousElementSibling;
-    if (!selItem || !toolbarCard || document.getElementById('vbTransformBar')) return;
+    if (!selItem || !toolbarCard) return;
 
     var bar = document.createElement('div');
     bar.id = 'vbTransformBar';
@@ -77,16 +79,32 @@
         ? '<button type="button" class="btn sm pri" onclick="openVisionPhotoEditor(\'' + selItem.uid + '\')">✂️ Crop &amp; Edit</button>'
         : '');
     toolbarCard.appendChild(bar);
-  }
+  };
+
+  document.addEventListener('pointerdown', function(e) {
+    var canvas = document.getElementById('visionBoardCanvas');
+    if (!canvas) return;
+    if (e.target.closest('#vbTransformBar') || e.target.closest('#vbPhotoEditModal')) return;
+    var wrap = e.target.closest('.vb-item');
+    if (wrap && wrap.dataset.uid) {
+      _veActiveUid = wrap.dataset.uid;
+      setTimeout(window.renderVbTransformBar, 20);
+    } else if (e.target === canvas) {
+      _veActiveUid = null;
+      var oldBar = document.getElementById('vbTransformBar');
+      if (oldBar) oldBar.remove();
+    }
+  }, true);
 
   var origRender = window.render;
   if (typeof origRender === 'function') {
     window.render = function() {
       origRender.apply(this, arguments);
-      enhanceVisionBoardUI();
+      setTimeout(window.renderVbTransformBar, 20);
     };
   }
 })();
+
 /* vision-editor.js — Section 2 of 2: Photo Crop & Tone Editor Modal */
 window.openVisionPhotoEditor = function(uid) {
   var st = (typeof loadVisionBoardState === 'function') ? loadVisionBoardState() : { items: [] };
