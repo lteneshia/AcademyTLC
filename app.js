@@ -2747,32 +2747,38 @@ function downloadMonthlyKeepsake() {
 }
 
 /* ---------- SETTINGS ---------- */
+function openSubModalFromSettings(fn) {
+  closeModal();
+  setTimeout(fn, 40);
+}
+
 function vSettings() {
   var c = cfg();
   var shareUrl = URL0 || window.location.href;
   var h = ph('Settings', '', '');
   h += '<div class="grid g2"><div class="card"><h3>About you</h3><div class="f" style="margin-top:10px"><span>Your first name (for your daily greeting)</span><input type="text" id="s_n" value="' + esc(c.name) + '" onchange="localStorage.setItem(\'tlc_user_name_v1\',this.value.trim());setCfg(\'name\',this.value.trim());toast(\'Saved.\')"></div>' +
     '<div class="f"><span>When I tap New entry</span><select onchange="setCfg(\'method\',this.value);toast(\'Saved.\')"><option value="">Ask me each time</option>' + Object.keys(METHODS).map(function (k) { return '<option value="' + k + '"' + (c.method === k ? ' selected' : '') + '>Start with ' + METHODS[k].name + '</option>'; }).join('') + '</select></div>' +
-    '<div class="f"><span>Screen Theme</span><button type="button" class="btn sm" style="width:100%; justify-content:space-between; border-color:var(--gold); background:' + (c.eveningMode === '1' ? 'var(--gold2)' : 'var(--card)') + ';" onclick="toggleEveningTheme()"><span>' + (c.eveningMode === '1' ? '🕯️ Warm Evening Mode' : '☀️ Daylight Cream Mode') + '</span><span class="tag gold">Switch</span></button></div></div>';
+    '<div class="f"><span>Screen Theme</span><button type="button" class="btn sm" style="width:100%; justify-content:space-between; border-color:var(--gold); background:' + (c.eveningMode === '1' ? 'var(--gold2)' : 'var(--card)') + ';" onclick="toggleEveningTheme();openSettingsModal();"><span>' + (c.eveningMode === '1' ? '🕯️ Warm Evening Mode' : '☀️ Daylight Cream Mode') + '</span><span class="tag gold">Switch</span></button></div></div>';
 
   h += '<div class="card"><h3>Share app &amp; daily reminder</h3><p class="sm">Invite a friend to study together, or choose <b>Add to Home Screen</b> on your phone for an app experience.</p><div class="row" style="flex-wrap:wrap;"><input type="text" readonly value="' + esc(shareUrl) + '"><button type="button" class="btn sm" onclick="copyText(URL0 || window.location.href, \'Link copied.\')">' + ic('copy') + 'Copy</button><button type="button" class="btn sm pri" onclick="shareAcademyApp()">💌 Invite a Friend</button></div>' +
-    '<div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--line);"><div class="f" style="margin-bottom:8px;overflow:hidden;"><span>Preferred Daily Quiet-Time</span><input type="time" style="-webkit-appearance:none;appearance:none;width:100%;max-width:100%;min-width:0;box-sizing:border-box;display:flex;justify-content:center;align-items:center;text-align:center;margin:0 auto;" value="' + esc(c.reminderTime || '08:00') + '" onchange="setCfg(\'reminderTime\',this.value);toast(\'Quiet time updated.\')"></div><button class="btn sm pri" onclick="openDailyCalendarAlert()">🔔 Set Daily Phone Calendar Alert</button><div class="mu sm" style="margin-top:6px;">Adds a daily recurring reminder to your phone calendar at your chosen time with a direct link to open your journal.</div></div></div>';
+    '<div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--line);"><div class="f" style="margin-bottom:8px;overflow:hidden;"><span>Preferred Daily Quiet-Time</span><input type="time" style="-webkit-appearance:none;appearance:none;width:100%;max-width:100%;min-width:0;box-sizing:border-box;display:flex;justify-content:center;align-items:center;text-align:center;margin:0 auto;" value="' + esc(c.reminderTime || '08:00') + '" onchange="setCfg(\'reminderTime\',this.value);toast(\'Quiet time updated.\')"></div><button type="button" class="btn sm pri" onclick="openDailyCalendarAlert()">🔔 Set Daily Phone Calendar Alert</button><div class="mu sm" style="margin-top:6px;">Adds a daily recurring reminder to your phone calendar at your chosen time with a direct link to open your journal.</div></div></div>';
 
   h += '<div class="card"><h3>About Academy T.L.C. &amp; Help</h3><p class="sm mu">Read how the Lord called Academy T.L.C. into being, view the member guide, or reach our ministry support team.</p><div class="row" style="flex-wrap:wrap; gap:8px;">' +
-    '<button type="button" class="btn sm" style="border-color:var(--gold);background:var(--gold2);color:var(--ink);font-weight:600;" onclick="openOurStoryModal()">🕊️ Our Story</button>' +
-    '<button type="button" class="btn sm" style="border-color:var(--rose);background:var(--rose2);color:var(--rose-d);font-weight:600;" onclick="openQuickGuideModal()">📖 Quick Guide</button>' +
+    '<button type="button" class="btn sm" style="border-color:var(--gold);background:var(--gold2);color:var(--ink);font-weight:600;" onclick="openSubModalFromSettings(openOurStoryModal)">🕊️ Our Story</button>' +
+    '<button type="button" class="btn sm" style="border-color:var(--rose);background:var(--rose2);color:var(--rose-d);font-weight:600;" onclick="openSubModalFromSettings(openQuickGuideModal)">📖 Quick Guide</button>' +
     '<button type="button" class="btn sm" style="border-color:var(--gold);" onclick="closeModal();var cm=document.getElementById(\'tlcContactModal\');if(cm)cm.style.display=\'flex\';">✉️ Contact &amp; Support</button></div></div>';
 
   h += '<div class="card"><h3>Your private data</h3><p class="sm mu">Your personal journal entries, notes, and reading progress are saved privately on your own device. Download a backup anytime or print your study booklet as a PDF.</p><div class="row" style="flex-wrap:wrap">' +
-    '<button type="button" class="btn sm" onclick="backup()">Download a backup</button><label class="btn sm">Restore a backup<input type="file" accept=".json,application/json" hidden onchange="restore(this.files)"></label><button type="button" class="btn sm" style="border-color:var(--gold);background:var(--gold2);color:var(--ink);" onclick="exportStudyBookletPDF()">🖨️ Print / Save PDF Booklet</button></div></div>';
+    '<button type="button" class="btn sm" onclick="backup()">Download a backup</button><label class="btn sm" style="cursor:pointer;">Restore a backup<input type="file" accept=".json,application/json" hidden onchange="restore(this.files && this.files[0])"></label><button type="button" class="btn sm" style="border-color:var(--gold);background:var(--gold2);color:var(--ink);" onclick="exportStudyBookletPDF()">🖨️ Print / Save PDF Booklet</button></div></div>';
 
-  h += '<div class="card"><h3>Example journal</h3><p class="sm mu">Fill the journal with example prayers and entries to see how everything works. Clear it when you are ready to start.</p><div class="row" style="flex-wrap:wrap"><button class="btn sm" onclick="confirmBox(\'This adds example prayers, entries and verses to your journal.\',\'Add examples\',function(){loadDemo();go(\'today\')})">See an example journal</button>' +
-    '<button class="btn sm ghost" onclick="confirmBox(\'This permanently erases every prayer, entry, verse and reading plan in this journal. Download a backup first if you want to keep anything.\',\'Erase everything\',eraseAll)" style="color:#A2453F">Erase everything</button></div></div></div>';
+  h += '<div class="card"><h3>Example journal</h3><p class="sm mu">Fill the journal with example prayers and entries to see how everything works. Clear it when you are ready to start.</p><div class="row" style="flex-wrap:wrap"><button type="button" class="btn sm" onclick="openSubModalFromSettings(function(){confirmBox(\'This adds example prayers, entries and verses to your journal.\',\'Add examples\',function(){loadDemo();go(\'today\');});})">See an example journal</button>' +
+    '<button type="button" class="btn sm ghost" onclick="openSubModalFromSettings(function(){confirmBox(\'This permanently erases every prayer, entry, verse and reading plan in this journal. Download a backup first if you want to keep anything.\',\'Erase everything\',eraseAll);})" style="color:#A2453F">Erase everything</button></div></div></div>';
   h += divider() + '<p class="mu sm" style="text-align:center">Prayer Journal by T.L.C · Academy of The Lord\'s Children · Daily verses are from the King James Version.<br><a href="https://github.io" target="_blank" rel="noopener" style="color:var(--rose-d);font-weight:600;text-decoration:underline;display:inline-block;margin-top:6px;">Privacy Policy &amp; Terms</a></p>';
 
   return h;
 }
 window.vSettings = vSettings;
+
 
 
 function shareAcademyApp() {
