@@ -2746,7 +2746,6 @@ function downloadMonthlyKeepsake() {
   toast('Monthly reflection keepsake saved!');
 }
 
-
 /* ---------- SETTINGS ---------- */
 function vSettings() {
   var c = cfg();
@@ -2756,22 +2755,20 @@ function vSettings() {
     '<div class="f"><span>When I tap New entry</span><select onchange="setCfg(\'method\',this.value);toast(\'Saved.\')"><option value="">Ask me each time</option>' + Object.keys(METHODS).map(function (k) { return '<option value="' + k + '"' + (c.method === k ? ' selected' : '') + '>Start with ' + METHODS[k].name + '</option>'; }).join('') + '</select></div>' +
     '<div class="f"><span>Screen Theme</span><button type="button" class="btn sm" style="width:100%; justify-content:space-between; border-color:var(--gold); background:' + (c.eveningMode === '1' ? 'var(--gold2)' : 'var(--card)') + ';" onclick="toggleEveningTheme()"><span>' + (c.eveningMode === '1' ? '🕯️ Warm Evening Mode' : '☀️ Daylight Cream Mode') + '</span><span class="tag gold">Switch</span></button></div></div>';
 
-    h += '<div class="card"><h3>Share app &amp; daily reminder</h3><p class="sm">Invite a friend to study together, or choose <b>Add to Home Screen</b> on your phone for an app experience.</p><div class="row" style="flex-wrap:wrap;"><input type="text" readonly value="' + esc(shareUrl) + '"><button type="button" class="btn sm" onclick="copyText(URL0 || window.location.href, \'Link copied.\')">' + ic('copy') + 'Copy</button><button type="button" class="btn sm pri" onclick="shareAcademyApp()">💌 Invite a Friend</button></div>' +
+  h += '<div class="card"><h3>Share app &amp; daily reminder</h3><p class="sm">Invite a friend to study together, or choose <b>Add to Home Screen</b> on your phone for an app experience.</p><div class="row" style="flex-wrap:wrap;"><input type="text" readonly value="' + esc(shareUrl) + '"><button type="button" class="btn sm" onclick="copyText(URL0 || window.location.href, \'Link copied.\')">' + ic('copy') + 'Copy</button><button type="button" class="btn sm pri" onclick="shareAcademyApp()">💌 Invite a Friend</button></div>' +
     '<div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--line);"><div class="f" style="margin-bottom:8px;overflow:hidden;"><span>Preferred Daily Quiet-Time</span><input type="time" style="-webkit-appearance:none;appearance:none;width:100%;max-width:100%;min-width:0;box-sizing:border-box;display:flex;justify-content:center;align-items:center;text-align:center;margin:0 auto;" value="' + esc(c.reminderTime || '08:00') + '" onchange="setCfg(\'reminderTime\',this.value);toast(\'Quiet time updated.\')"></div><button class="btn sm pri" onclick="openDailyCalendarAlert()">🔔 Set Daily Phone Calendar Alert</button><div class="mu sm" style="margin-top:6px;">Adds a daily recurring reminder to your phone calendar at your chosen time with a direct link to open your journal.</div>' +
     '<div style="margin-top:10px;"><button class="link" style="font-size:13.5px; font-weight:600;" onclick="openQuickGuideModal()">📖 Open New Member Quick Guide</button></div></div></div>';
 
   h += '<div class="card"><h3>Your private data</h3><p class="sm mu">Your personal journal entries, notes, and reading progress are saved privately on your own device. Download a backup anytime or print your study booklet as a PDF.</p><div class="row" style="flex-wrap:wrap">' +
     '<button type="button" class="btn sm" onclick="backup()">Download a backup</button><label class="btn sm">Restore a backup<input type="file" accept=".json,application/json" hidden onchange="restore(this.files)"></label><button type="button" class="btn sm" style="border-color:var(--gold);background:var(--gold2);color:var(--ink);" onclick="exportStudyBookletPDF()">🖨️ Print / Save PDF Booklet</button></div></div>';
 
-
-  h += '<div class="card"><h3>Your private data</h3><p class="sm mu">Your personal journal entries, notes, and reading progress are saved privately on your own device. Download a backup anytime to keep a copy or move to a new phone.</p><div class="row" style="flex-wrap:wrap">' +
-    '<button class="btn sm" onclick="backup()">Download a backup</button><label class="btn sm">Restore a backup<input type="file" accept=".json,application/json" hidden onchange="restore(this.files)"></label></div></div>';
   h += '<div class="card"><h3>Example journal</h3><p class="sm mu">Fill the journal with example prayers and entries to see how everything works. Clear it when you are ready to start.</p><div class="row" style="flex-wrap:wrap"><button class="btn sm" onclick="confirmBox(\'This adds example prayers, entries and verses to your journal.\',\'Add examples\',function(){loadDemo();go(\'today\')})">See an example journal</button>' +
     '<button class="btn sm ghost" onclick="confirmBox(\'This permanently erases every prayer, entry, verse and reading plan in this journal. Download a backup first if you want to keep anything.\',\'Erase everything\',eraseAll)" style="color:#A2453F">Erase everything</button></div></div></div>';
- h += divider() + '<p class="mu sm" style="text-align:center">Prayer Journal by T.L.C · Academy of The Lord\'s Children · Daily verses are from the King James Version.<br><a href="https://lteneshia.github.io/academy-tlc-privacy/" target="_blank" rel="noopener" style="color:var(--rose-d);font-weight:600;text-decoration:underline;display:inline-block;margin-top:6px;">Privacy Policy &amp; Terms</a></p>';
+  h += divider() + '<p class="mu sm" style="text-align:center">Prayer Journal by T.L.C · Academy of The Lord\'s Children · Daily verses are from the King James Version.<br><a href="https://github.io" target="_blank" rel="noopener" style="color:var(--rose-d);font-weight:600;text-decoration:underline;display:inline-block;margin-top:6px;">Privacy Policy &amp; Terms</a></p>';
 
   return h;
 }
+
 
 
 function shareAcademyApp() {
