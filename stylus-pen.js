@@ -168,7 +168,9 @@
       cvs.setPointerCapture(e.pointerId);
       var r = cvs.getBoundingClientRect();
       var x = (e.clientX - r.left) / _pageZoom, y = (e.clientY - r.top) / _pageZoom;
-      _isDrawing = true;
+            _isDrawing = true;
+      cvs._lastClientX = e.clientX;
+      cvs._lastClientY = e.clientY;
       if (_penTool === 'eraser') { eraseAtPoint(x, y); return; }
       _curStroke = { tool: _penTool, color: _penColor, size: _penSize, pts: [{ x: x, y: y, p: e.pressure || 0.5 }] };
       _strokes.push(_curStroke);
@@ -187,15 +189,18 @@
       }
     });
 
-    var endStroke = function() {
+        var endStroke = function() {
       if (!_isDrawing) return;
       _isDrawing = false;
+      var finished = _curStroke;
       _curStroke = null;
-      savePageInk();
+      if (window._tlcHwState && window._tlcHwState.isOn() && finished && finished.pts) {
+        window._tlcHwState.feedStroke(finished.pts, cvs._lastClientX, cvs._lastClientY);
+      } else {
+        savePageInk();
+      }
     };
-    cvs.addEventListener('pointerup', endStroke);
-    cvs.addEventListener('pointercancel', endStroke);
-  }
+
 
   function updatePenToolbar() {
     var bar = document.getElementById('tlcPenToolbar');
