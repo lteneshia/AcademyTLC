@@ -1,10 +1,8 @@
-/* handwriting-ocr.js — Section 1 of 2: Full Lowercase/Uppercase/Numbers/Punctuation + Word Snap */
+/* handwriting-ocr.js — Section 1 of 2: Print + Connected-Word Recognizer */
 (function() {
   var _scribbleOn = false;
   var _wordStrokes = [];
-  var _curPts = [];
   var _commitTimer = null;
-  var _activeField = null;
 
   var TEMPLATES = {
     a: [[0.8,0.3],[0.3,0.2],[0.1,0.55],[0.3,0.95],[0.8,0.8],[0.8,0.2],[0.85,1]],
@@ -48,85 +46,89 @@
     ',': [[0.55,0.65],[0.4,1]]
   };
 
-  var COMMON_WORDS = [
-    'okay','ok','help','lord','jesus','god','pray','prayer','thank','thanks','grateful','gratitude',
-    'peace','grace','faith','hope','love','joy','heart','soul','spirit','word','bible','amen','today',
-    'morning','evening','night','family','bless','blessed','blessing','strength','trust','mercy','light',
-    'healer','father','heavenly','wisdom','guide','guidance','comfort','rest','still','know','walk',
-    'with','you','your','for','the','and','that','this','have','from','will','into','are','was','been',
-    'my','me','we','us','our','his','him','her','she','he','they','them','all','not','but','can','do'
+  var DICT = [
+    'hello','hi','hey','okay','ok','help','lord','jesus','god','pray','prayer','praying','thank','thanks',
+    'grateful','gratitude','peace','grace','faith','hope','love','joy','heart','soul','spirit','word','bible',
+    'amen','today','morning','evening','night','family','bless','blessed','blessing','strength','trust','mercy',
+    'light','healer','father','heavenly','wisdom','guide','guidance','comfort','rest','still','know','walk',
+    'with','you','your','for','the','and','that','this','have','from','will','into','are','was','been','good',
+    'my','me','we','us','our','his','him','her','she','he','they','them','all','not','but','can','do','yes','no'
   ];
 
-  function resample(pts, n) {
-    if (pts.length < 2) return pts;
-    var src = pts.map(function(p) { return { x: p.x, y: p.y }; });
+  function resampleClean(pts, n) {
+    if (!pts || pts.length === 0) return [];
+    if (pts.length === 1) return Array(n).fill({ x: pts[0].x, y: pts[0].y });
     var total = 0;
-    for (var i = 1; i < src.length; i++) total += Math.hypot(src[i].x - src[i - 1].x, src[i].y - src[i - 1].y);
-    if (total < 1) return src;
-    var step = total / (n - 1), out = [{ x: src[0].x, y: src[0].y }], acc = 0;
-    for (var j = 1; j < src.length; j++) {
-      var d = Math.hypot(src[j].x - src[j - 1].x, src[j].y - src[j - 1].y);
-      while (acc + d >= step && out.length < n) {
-        var t = (step - acc) / d;
-        var nx = src[j - 1].x + t * (src[j].x - src[j - 1].x);
-        var ny = src[j - 1].y + t * (src[j].y - src[j - 1].y);
-        out.push({ x: nx, y: ny });
-        src.splice(j, 0, { x: nx, y: ny });
-        d = Math.hypot(src[j + 1].x - nx, src[j + 1].y - ny);
-        acc = 0;
-        j++;
-      }
-      acc += d;
+    for (var i = 1; i < pts.length; i++) {
+      total += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
     }
-    while (out.length < n) out.push(src[src.length - 1]);
+    if (total < 1) return Array(n).fill({ x: pts[0].x, y: pts[0].y });
+    var step = total / (n - 1), out = [{ x: pts[0].x, y: pts[0].y }], distAcc = 0;
+    for (var j = 1; j < pts.length && out.length < n; j++) {
+      var p1 = pts[j - 1], p2 = pts[j];
+      var seg = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      if (seg === 0) continue;
+      while (distAcc + seg >= step && out.length < n) {
+        var t = (step - distAcc) / seg;
+        var nx = p1.x + t * (p2.x - p1.x), ny = p1.y + t * (p2.y - p1.y);
+        out.push({ x: nx, y: ny });
+        p1 = { x: nx, y: ny };
+        seg = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        distAcc = 0;
+      }
+      distAcc += seg;
+    }
+    while (out.length < n) out.push({ x: pts[pts.length - 1].x, y: pts[pts.length - 1].y });
     return out;
   }
 
-  function matchGlyph(strokes) {
-    var flat = [];
-    strokes.forEach(function(s) { s.forEach(function(p) { flat.push(p); }); });
-    if (!flat.length) return '';
-    var xs = flat.map(function(p) { return p.x; }), ys = flat.map(function(p) { return p.y; });
+  var TPL_CACHE = {};
+  Object.keys(TEMPLATES).forEach(function(ch) {
+    TPL_CACHE[ch] = resampleClean(TEMPLATES[ch].map(function(a) { return { x: a[0], y: a[1] }; }), 24);
+  });
+
+  function scoreSingleBox(pts) {
+    if (!pts || !pts.length) return [''];
+    var xs = pts.map(function(p) { return p.x; }), ys = pts.map(function(p) { return p.y; });
     var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
     var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
     var w = maxX - minX, h = maxY - minY;
-    if (w < 9 && h < 9) return '.';
-    if (w > 16 && h < 8) return '-';
-    if (h / Math.max(4, w) > 3.5 && strokes.length === 1) return 'l';
+    if (w < 9 && h < 9) return ['.'];
+    if (w > 16 && h < 8) return ['-'];
+    if (h / Math.max(4, w) > 3.4) return ['l', 'i', '1'];
 
     var nw = Math.max(12, w), nh = Math.max(12, h);
-    var norm = resample(flat.map(function(p) { return { x: (p.x - minX) / nw, y: (p.y - minY) / nh }; }), 24);
-    var scored = Object.keys(TEMPLATES).map(function(ch) {
-      var tpl = resample(TEMPLATES[ch].map(function(a) { return { x: a[0], y: a[1] }; }), 24);
-      var dist = 0;
+    var norm = resampleClean(pts.map(function(p) { return { x: (p.x - minX) / nw, y: (p.y - minY) / nh }; }), 24);
+    var scored = Object.keys(TPL_CACHE).map(function(ch) {
+      var tpl = TPL_CACHE[ch], dist = 0;
       for (var i = 0; i < 24; i++) dist += Math.hypot(norm[i].x - tpl[i].x, norm[i].y - tpl[i].y);
       return { ch: ch, dist: dist };
     }).sort(function(a, b) { return a.dist - b.dist; });
-    return scored.slice(0, 3).map(function(x) { return x.ch; });
+    return scored.slice(0, 4).map(function(x) { return x.ch; });
   }
 
-  function snapToWord(candsList) {
-    var raw = candsList.map(function(c) { return c[0] || ''; }).join('');
-    if (raw.length < 2 || /^[0-9.,!?-]+$/.test(raw)) return raw;
-    var best = raw, bestCost = 999;
-    COMMON_WORDS.forEach(function(w) {
-      if (Math.abs(w.length - raw.length) > 1) return;
-      var cost = Math.abs(w.length - raw.length) * 1.5;
-      var len = Math.min(w.length, candsList.length);
-      for (var i = 0; i < len; i++) {
-        var idx = (candsList[i] || []).indexOf(w[i]);
-        cost += (idx === 0) ? 0 : (idx === 1) ? 0.6 : (idx === 2) ? 1.1 : 2.2;
-      }
-      if (cost < bestCost && cost <= len * 1.15) { bestCost = cost; best = w; }
-    });
-    return best;
+  function splitConnectedStroke(pts) {
+    var xs = pts.map(function(p) { return p.x; }), ys = pts.map(function(p) { return p.y; });
+    var minX = Math.min.apply(null, xs), maxX = Math.max.apply(null, xs);
+    var minY = Math.min.apply(null, ys), maxY = Math.max.apply(null, ys);
+    var w = maxX - minX, h = Math.max(18, maxY - minY);
+    var estChars = Math.round(w / (h * 0.62));
+    if (estChars <= 1) return [pts];
+    var sliceW = w / estChars, slices = [];
+    for (var k = 0; k < estChars; k++) {
+      var x0 = minX + k * sliceW - sliceW * 0.12;
+      var x1 = minX + (k + 1) * sliceW + sliceW * 0.12;
+      var sub = pts.filter(function(p) { return p.x >= x0 && p.x <= x1; });
+      if (sub.length >= 2) slices.push(sub);
+    }
+    return slices.length ? slices : [pts];
   }
 
-  function groupStrokesIntoWord(strokes) {
+  function recognizeWord(strokes) {
     if (!strokes.length) return '';
     var boxes = strokes.map(function(s) {
       var xs = s.map(function(p) { return p.x; }), ys = s.map(function(p) { return p.y; });
-      return { minX: Math.min.apply(null, xs), maxX: Math.max.apply(null, xs), minY: Math.min.apply(null, ys), maxY: Math.max.apply(null, ys), pts: s };
+      return { minX: Math.min.apply(null, xs), maxX: Math.max.apply(null, xs), pts: s };
     }).sort(function(a, b) { return a.minX - b.minX; });
 
     var groups = [[boxes[0]]], curMaxX = boxes[0].maxX;
@@ -141,73 +143,68 @@
         curMaxX = b.maxX;
       }
     }
-    var candsList = groups.map(function(g) {
-      var res = matchGlyph(g.map(function(x) { return x.pts; }));
-      return Array.isArray(res) ? res : [res];
-    });
-    return snapToWord(candsList);
-  }
 
-  window._tlcHwInsert = function(textToAdd, isRaw) {
-    var el = _activeField && document.body.contains(_activeField)
-      ? _activeField
-      : document.querySelector('#main textarea, #main input[type="text"]');
-    if (!el) return;
-    if (isRaw) {
-      if (textToAdd === 'BACK') el.value = el.value.slice(0, -1);
-      else el.value += textToAdd;
-    } else {
-      var isPunct = /^[.,!?-]+$/.test(textToAdd);
-      var sep = (!isPunct && el.value && !/[\s\n]$/.test(el.value)) ? ' ' : '';
-      var formatted = (!isPunct && (!el.value || /[.!?]\s*$/.test(el.value)))
-        ? textToAdd.charAt(0).toUpperCase() + textToAdd.slice(1)
-        : textToAdd;
-      el.value += sep + formatted;
-    }
-    el.dispatchEvent(new Event('input', { bubbles: true }));
-    el.dispatchEvent(new Event('change', { bubbles: true }));
-    if (typeof toast === 'function' && !isRaw) toast('Typed: "' + textToAdd + '"');
-  };
+    var candsList = [];
+    groups.forEach(function(g) {
+      var flat = [];
+      g.forEach(function(item) { item.pts.forEach(function(p) { flat.push(p); }); });
+      if (g.length === 1) {
+        splitConnectedStroke(flat).forEach(function(chunk) { candsList.push(scoreSingleBox(chunk)); });
+      } else {
+        candsList.push(scoreSingleBox(flat));
+      }
+    });
+
+    var raw = candsList.map(function(c) { return c[0] || ''; }).join('');
+    if (raw.length < 2 || /^[0-9.,!?-]+$/.test(raw)) return raw;
+    var best = raw, bestCost = 999;
+    DICT.forEach(function(w) {
+      if (Math.abs(w.length - raw.length) > 1) return;
+      var cost = Math.abs(w.length - raw.length) * 1.4;
+      var len = Math.min(w.length, candsList.length);
+      for (var i = 0; i < len; i++) {
+        var idx = (candsList[i] || []).indexOf(w[i]);
+        cost += (idx === 0) ? 0 : (idx === 1) ? 0.5 : (idx === 2) ? 0.9 : (idx === 3) ? 1.3 : 2.1;
+      }
+      if (cost < bestCost && cost <= len * 1.25) { bestCost = cost; best = w; }
+    });
+    return best;
+  }
 
   window._tlcHwState = {
     isOn: function() { return _scribbleOn; },
     toggle: function() {
       _scribbleOn = !_scribbleOn;
       _wordStrokes = [];
-      window._tlcHwSyncUI();
+      clearTimeout(_commitTimer);
+      if (typeof window._tlcHwSyncUI === 'function') window._tlcHwSyncUI('');
       if (_scribbleOn && typeof toast === 'function') toast('Handwriting-to-Text active.');
     },
-    onStrokeStart: function(x, y, clientX, clientY) {
-      if (!_scribbleOn) return;
-      clearTimeout(_commitTimer);
-      var under = document.elementsFromPoint(clientX, clientY).find(function(n) {
-        return n.tagName === 'TEXTAREA' || (n.tagName === 'INPUT' && n.type === 'text');
-      });
-      if (under) _activeField = under;
-      _curPts = [{ x: x, y: y }];
-    },
-    onStrokeMove: function(x, y) {
-      if (_scribbleOn && _curPts) _curPts.push({ x: x, y: y });
-    },
-    onStrokeEnd: function() {
-      if (!_scribbleOn || !_curPts.length) return;
-      _wordStrokes.push(_curPts);
-      _curPts = [];
+    feedStroke: function(pts, clientX, clientY) {
+      if (!_scribbleOn || !pts || !pts.length) return;
+      if (typeof window._tlcHwLocateField === 'function') window._tlcHwLocateField(clientX, clientY);
+      _wordStrokes.push(pts.slice());
+      var preview = recognizeWord(_wordStrokes);
+      if (typeof window._tlcHwSyncUI === 'function') window._tlcHwSyncUI(preview);
       clearTimeout(_commitTimer);
       _commitTimer = setTimeout(function() {
-        var word = groupStrokesIntoWord(_wordStrokes);
+        var finalWord = recognizeWord(_wordStrokes);
         _wordStrokes = [];
-        if (word) window._tlcHwInsert(word, false);
+        if (typeof window._tlcHwSyncUI === 'function') window._tlcHwSyncUI('');
+        if (finalWord && typeof window._tlcHwInsert === 'function') {
+          window._tlcHwInsert(finalWord, false);
+        }
         if (typeof window.clearPageInk === 'function') window.clearPageInk();
-      }, 900);
+      }, 850);
     }
   };
 })();
-/* handwriting-ocr.js — Section 2 of 2: Direct Stroke Feed & Toolbar Sync */
+/* handwriting-ocr.js — Section 2 of 2: Live Preview Pill, Field Insertion & Toolbar */
 (function() {
   window._tlcHwActiveField = null;
+  var _livePreview = '';
 
-  function findTargetField(clientX, clientY) {
+  window._tlcHwLocateField = function(clientX, clientY) {
     var cvs = document.getElementById('tlcInkCanvas');
     if (cvs && clientX != null && clientY != null) {
       var prevPE = cvs.style.pointerEvents;
@@ -217,29 +214,21 @@
       var hit = stack.find(function(n) {
         return n.tagName === 'TEXTAREA' || (n.tagName === 'INPUT' && n.type === 'text');
       });
-      if (hit) return hit;
+      if (hit) {
+        window._tlcHwActiveField = hit;
+        return hit;
+      }
     }
     if (window._tlcHwActiveField && document.body.contains(window._tlcHwActiveField)) {
       return window._tlcHwActiveField;
     }
-    return document.querySelector('#main textarea') || document.querySelector('#main input[type="text"]');
-  }
-
-  if (window._tlcHwState) {
-    window._tlcHwState.feedStroke = function(pts, clientX, clientY) {
-      if (!window._tlcHwState.isOn() || !pts || !pts.length) return;
-      var field = findTargetField(clientX, clientY);
-      if (field) window._tlcHwActiveField = field;
-      window._tlcHwState.onStrokeStart(pts[0].x, pts[0].y, clientX, clientY);
-      for (var i = 1; i < pts.length; i++) {
-        window._tlcHwState.onStrokeMove(pts[i].x, pts[i].y);
-      }
-      window._tlcHwState.onStrokeEnd();
-    };
-  }
+    var fallback = document.querySelector('#main textarea') || document.querySelector('#main input[type="text"]');
+    if (fallback) window._tlcHwActiveField = fallback;
+    return fallback;
+  };
 
   window._tlcHwInsert = function(textToAdd, isRaw) {
-    var el = findTargetField(null, null);
+    var el = window._tlcHwLocateField(null, null);
     if (!el) return;
     if (isRaw) {
       if (textToAdd === 'BACK') el.value = el.value.slice(0, -1);
@@ -254,10 +243,10 @@
     }
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
-    if (typeof toast === 'function' && !isRaw) toast('Typed: "' + textToAdd + '"');
   };
 
-  window._tlcHwSyncUI = function() {
+  window._tlcHwSyncUI = function(previewWord) {
+    if (typeof previewWord === 'string') _livePreview = previewWord;
     var bar = document.getElementById('tlcPenToolbar');
     if (!bar) return;
     var on = window._tlcHwState && window._tlcHwState.isOn();
@@ -286,16 +275,20 @@
     if (!subBar) {
       subBar = document.createElement('div');
       subBar.id = 'tlcScribbleKeys';
-      subBar.style.cssText = 'position:fixed;bottom:calc(102px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:111;background:#fffdf8;border:1px solid #c69c3a;border-radius:999px;padding:4px 10px;display:flex;gap:6px;align-items:center;box-shadow:0 4px 14px rgba(14,55,62,0.16);';
-      subBar.innerHTML =
-        '<button type="button" class="btn sm" style="padding:3px 10px;font-size:11px;" onclick="window._tlcHwInsert(\' \',true)">␣ Space</button>' +
-        '<button type="button" class="btn sm" style="padding:3px 10px;font-size:11px;" onclick="window._tlcHwInsert(\'. \',true)">.</button>' +
-        '<button type="button" class="btn sm" style="padding:3px 10px;font-size:11px;" onclick="window._tlcHwInsert(\'\\n\',true)">↵ Line</button>' +
-        '<button type="button" class="btn sm" style="padding:3px 10px;font-size:11px;color:#a23b3b;" onclick="window._tlcHwInsert(\'BACK\',true)">⌫ Back</button>';
+      subBar.style.cssText = 'position:fixed;bottom:calc(102px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:111;background:#fffdf8;border:1px solid #c69c3a;border-radius:999px;padding:4px 10px;display:flex;gap:6px;align-items:center;box-shadow:0 4px 14px rgba(14,55,62,0.16);max-width:94vw;';
       document.body.appendChild(subBar);
     }
+    var previewBadge = _livePreview
+      ? '<span style="background:#154c54;color:#fffaf0;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;">' + _livePreview + '</span>'
+      : '';
+    subBar.innerHTML =
+      previewBadge +
+      '<button type="button" class="btn sm" style="padding:3px 10px;font-size:11px;" onclick="window._tlcHwInsert(\' \',true)">␣ Space</button>' +
+      '<button type="button" class="btn sm" style="padding:3px 10px;font-size:11px;" onclick="window._tlcHwInsert(\'. \',true)">.</button>' +
+      '<button type="button" class="btn sm" style="padding:3px 10px;font-size:11px;" onclick="window._tlcHwInsert(\'\\n\',true)">↵ Line</button>' +
+      '<button type="button" class="btn sm" style="padding:3px 10px;font-size:11px;color:#a23b3b;" onclick="window._tlcHwInsert(\'BACK\',true)">⌫ Back</button>';
     subBar.style.display = 'flex';
   };
 
-  setInterval(window._tlcHwSyncUI, 300);
+  setInterval(function() { window._tlcHwSyncUI(); }, 300);
 })();
