@@ -1277,3 +1277,16 @@ body.journal-mode .side-tab-item {
   bottom: calc(62px + env(safe-area-inset-bottom)) !important;
   max-width: 96vw !important;
 }
+/* Prevent accidental text selection while Pen mode is active */
+body.pen-writing-active,
+body.pen-writing-active * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+}
+
+/* Keep toast notifications visible above the stylus toolbars */
+.toast {
+  z-index: 220 !important;
+  bottom: calc(148px + env(safe-area-inset-bottom)) !important;
+}
