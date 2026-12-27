@@ -203,8 +203,10 @@
     }
   };
 })();
-/* handwriting-ocr.js — Section 2 of 2: Reliable Field Detection & Auto-Convert */
+/* handwriting-ocr.js — Section 2 of 2: Keyboard-Free Field Targeting & Auto-Convert */
 (function() {
+  window._tlcHwActiveField = null;
+
   window._tlcHwSyncUI = function() {
     var bar = document.getElementById('tlcPenToolbar');
     if (!bar) return;
@@ -245,12 +247,41 @@
     subBar.style.display = 'flex';
   };
 
+  // Override _tlcHwInsert to target the exact detected field without opening the keyboard
+  var origInsert = window._tlcHwInsert;
+  window._tlcHwInsert = function(textToAdd, isRaw) {
+    var el = (window._tlcHwActiveField && document.body.contains(window._tlcHwActiveField))
+      ? window._tlcHwActiveField
+      : document.querySelector('#main textarea, #main input[type="text"]');
+    if (!el) {
+      if (typeof origInsert === 'function') origInsert(textToAdd, isRaw);
+      return;
+    }
+    if (isRaw) {
+      if (textToAdd === 'BACK') el.value = el.value.slice(0, -1);
+      else el.value += textToAdd;
+    } else {
+      var isPunct = /^[.,!?-]+$/.test(textToAdd);
+      var sep = (!isPunct && el.value && !/[\s\n]$/.test(el.value)) ? ' ' : '';
+      var formatted = (!isPunct && (!el.value || /[.!?]\s*$/.test(el.value)))
+        ? textToAdd.charAt(0).toUpperCase() + textToAdd.slice(1)
+        : textToAdd;
+      el.value += sep + formatted;
+    }
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    if (typeof toast === 'function' && !isRaw) toast('Typed: "' + textToAdd + '"');
+  };
+
   function hookInkCanvas() {
     var cvs = document.getElementById('tlcInkCanvas');
     if (cvs && !cvs.dataset.hwHooked) {
       cvs.dataset.hwHooked = '1';
       cvs.addEventListener('pointerdown', function(e) {
         if (!window._tlcHwState || !window._tlcHwState.isOn()) return;
+        if (document.activeElement && document.activeElement.blur) {
+          document.activeElement.blur();
+        }
         var prevPE = cvs.style.pointerEvents;
         cvs.style.pointerEvents = 'none';
         var elUnder = document.elementFromPoint(e.clientX, e.clientY);
@@ -260,6 +291,9 @@
         if (!field) {
           field = document.querySelector('#main textarea, #main input[type="text"]');
         }
+        if (field) {
+          window._tlcHwActiveField = field;
+        }
         var r = cvs.getBoundingClientRect();
         window._tlcHwState.onStrokeStart(
           e.clientX - r.left,
@@ -267,9 +301,6 @@
           e.clientX,
           e.clientY
         );
-        if (field) {
-          field.focus({ preventScroll: true });
-        }
       }, true);
 
       cvs.addEventListener('pointermove', function(e) {
