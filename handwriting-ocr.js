@@ -203,7 +203,7 @@
     }
   };
 })();
-/* handwriting-ocr.js — Section 2 of 2: Compact Icon Toggle & Canvas Hook */
+/* handwriting-ocr.js — Section 2 of 2: Reliable Field Detection & Auto-Convert */
 (function() {
   window._tlcHwSyncUI = function() {
     var bar = document.getElementById('tlcPenToolbar');
@@ -251,16 +251,37 @@
       cvs.dataset.hwHooked = '1';
       cvs.addEventListener('pointerdown', function(e) {
         if (!window._tlcHwState || !window._tlcHwState.isOn()) return;
+        var prevPE = cvs.style.pointerEvents;
+        cvs.style.pointerEvents = 'none';
+        var elUnder = document.elementFromPoint(e.clientX, e.clientY);
+        cvs.style.pointerEvents = prevPE;
+
+        var field = elUnder && elUnder.closest('textarea, input[type="text"]');
+        if (!field) {
+          field = document.querySelector('#main textarea, #main input[type="text"]');
+        }
         var r = cvs.getBoundingClientRect();
-        window._tlcHwState.onStrokeStart(e.clientX - r.left, e.clientY - r.top, e.clientX, e.clientY);
+        window._tlcHwState.onStrokeStart(
+          e.clientX - r.left,
+          e.clientY - r.top,
+          e.clientX,
+          e.clientY
+        );
+        if (field) {
+          field.focus({ preventScroll: true });
+        }
       }, true);
+
       cvs.addEventListener('pointermove', function(e) {
         if (!window._tlcHwState || !window._tlcHwState.isOn()) return;
         var r = cvs.getBoundingClientRect();
         window._tlcHwState.onStrokeMove(e.clientX - r.left, e.clientY - r.top);
       }, true);
+
       var finish = function() {
-        if (window._tlcHwState && window._tlcHwState.isOn()) window._tlcHwState.onStrokeEnd();
+        if (window._tlcHwState && window._tlcHwState.isOn()) {
+          window._tlcHwState.onStrokeEnd();
+        }
       };
       cvs.addEventListener('pointerup', finish, true);
       cvs.addEventListener('pointercancel', finish, true);
@@ -268,5 +289,5 @@
     window._tlcHwSyncUI();
   }
 
-  setInterval(hookInkCanvas, 350);
+  setInterval(hookInkCanvas, 300);
 })();
