@@ -66,8 +66,9 @@
     });
   }
 
-  window.toggleStylusMode = function() {
+    window.toggleStylusMode = function() {
     _penActive = !_penActive;
+    document.body.classList.toggle('pen-writing-active', _penActive);
     if (!_penActive && _pageZoom !== 1) {
       _pageZoom = 1;
       var shell = document.querySelector('.journal-book-shell');
@@ -79,6 +80,7 @@
       toast('Pen active — draw with 1 finger, scroll/zoom with 2 fingers.');
     }
   };
+
 
   window.setPenTool = function(tool, color, size) {
     _penTool = tool;
