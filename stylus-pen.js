@@ -110,7 +110,7 @@
     });
     if (_strokes.length !== before) { savePageInk(); redrawInkCanvas(); }
   }
-  /* stylus-pen.js — Section 2 of 2: 1-Finger Draw, 2-Finger Scroll/Zoom & Toolbar */
+  /* stylus-pen.js — Section 2 of 2: 1-Finger Draw, 2-Finger Scroll/Zoom, OCR Hook & Toolbar */
   function bindInkEvents(cvs) {
     if (cvs.dataset.inkBound) return;
     cvs.dataset.inkBound = '1';
@@ -146,7 +146,6 @@
       _pinch.mx = mx;
       _pinch.my = my;
 
-      // Only zoom if fingers deliberately pinch/spread beyond a 28px deadzone
       var deltaDist = dist - _pinch.dist;
       if (Math.abs(deltaDist) > 28 && _pinch.dist > 10) {
         var effectiveRatio = (dist - (deltaDist > 0 ? 28 : -28)) / _pinch.dist;
@@ -155,7 +154,6 @@
         if (shell) shell.style.zoom = _pageZoom.toFixed(2);
       }
     }, { passive: false });
-
 
     cvs.addEventListener('touchend', function(e) {
       if (e.touches.length < 2) _pinch = null;
@@ -168,7 +166,7 @@
       cvs.setPointerCapture(e.pointerId);
       var r = cvs.getBoundingClientRect();
       var x = (e.clientX - r.left) / _pageZoom, y = (e.clientY - r.top) / _pageZoom;
-            _isDrawing = true;
+      _isDrawing = true;
       cvs._lastClientX = e.clientX;
       cvs._lastClientY = e.clientY;
       if (_penTool === 'eraser') { eraseAtPoint(x, y); return; }
@@ -189,7 +187,7 @@
       }
     });
 
-        var endStroke = function() {
+    var endStroke = function() {
       if (!_isDrawing) return;
       _isDrawing = false;
       var finished = _curStroke;
@@ -200,7 +198,9 @@
         savePageInk();
       }
     };
-
+    cvs.addEventListener('pointerup', endStroke);
+    cvs.addEventListener('pointercancel', endStroke);
+  }
 
   function updatePenToolbar() {
     var bar = document.getElementById('tlcPenToolbar');
