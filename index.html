@@ -168,12 +168,49 @@
 
 <script>
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.getRegistrations().then(function(regs) {
-      regs.forEach(function(r) { r.unregister(); });
+    window.addEventListener('load', function() {
+      navigator.serviceWorker.register('./sw.js').catch(function(err) {
+        console.warn('SW registration skipped:', err);
+      });
     });
   }
+
+  window.preloadAllImages = function() {
+    var imgs = [
+      './splash.png',
+      './icon-192.png',
+      './assets/votd-botanical.png',
+      './assets/page-corner-tl.png',
+      './assets/desk-bg.png',
+      './assets/floral-divider.png',
+      './assets/floral-wreath.png',
+      './assets/sticker-sheet.png'
+      /* Add any other filenames from your assets/ folder here */
+    ];
+
+    var tasks = imgs.map(function(src) {
+      return new Promise(function(resolve) {
+        var img = new Image();
+        img.src = src;
+        if (img.decode) {
+          img.decode().then(resolve).catch(resolve);
+        } else {
+          img.onload = resolve;
+          img.onerror = resolve;
+        }
+      });
+    });
+
+    return Promise.race([
+      Promise.all(tasks),
+      new Promise(function(r) { setTimeout(r, 3000); })
+    ]);
+  };
+
   boot();
 </script>
+
+
 </body>
 </html>
 
