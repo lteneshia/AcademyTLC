@@ -99,14 +99,18 @@ var TLC_PLAN_LIBRARY = [
       return out;
     }
   },
-  {
+   {
     id: 'monthly_isaiah_john',
     tier: 'Monthly',
     title: 'Prophecy & Fulfillment (30 Days)',
     days: 30,
     blurb: 'Key chapters of Isaiah paired alongside the Gospel of John.',
     generate: function() {
-      var isaiahChs =;
+      var isaiahChs = [
+        1, 2, 6, 7, 9, 11, 12, 25, 26, 28,
+        30, 32, 35, 40, 41, 42, 43, 44, 45, 49,
+        50, 52, 53, 54, 55, 58, 60, 61, 65, 66
+      ];
       var out = [];
       for (var i = 0; i < 30; i++) {
         var johnCh = i < 21 ? ('John ' + (i + 1)) : ('1 John ' + ((i - 21) % 5 + 1));
