@@ -5677,7 +5677,7 @@ function downloadVerseCardImage() {
 }
 
   // Scripture reference & Academy TLC branding footer
-  var refY = Math.min(840, startY + lines.length * lineH + 46);
+  var refY = Math.min(845, startY + lines.length * lineH + 46);
   ctx.font = 'bold 28px Arial, sans-serif';
   ctx.fillStyle = '#1B6B78';
   ctx.fillText((d.ref + (d.tr ? ' · ' + d.tr : '')).toUpperCase(), 540, refY);
@@ -5705,7 +5705,15 @@ function downloadVerseCardImage() {
       toast('Verse card image saved!');
     }
   }, 'image/png');
+  };
+
+  var img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = function() { renderCardCanvas(img); };
+  img.onerror = function() { renderCardCanvas(null); };
+  img.src = './assets/header-wreath.png';
 }
+
 
 
 
