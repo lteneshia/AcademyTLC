@@ -230,7 +230,7 @@ var TLC_PLAN_LIBRARY = [
       }
       return out;
     }
-  }
+  },
      /* -------------------- 365-DAY BIBLE-IN-A-YEAR PLANS -------------------- */
   {
     id: 'yearly_classic',
