@@ -1046,6 +1046,11 @@ function wreathArt(widthPx) {
     '<img class="tlc-clean-wreath" src="' + cur + '" alt="Academy T.L.C." style="width:' + w + 'px;max-width:56%;height:auto;display:inline-block;"></div>';
 }
 
+function emptyArt() {
+  var cur = (window._cleanArtMap && window._cleanArtMap.divider_v2) || BLANK_PX;
+  return '<div class="emptyart" style="text-align:center;margin:0 auto 10px;">' +
+    '<img data-clean-art="divider" src="' + cur + '" alt="Academy T.L.C." style="width:220px;max-width:76%;height:auto;display:inline-block;"></div>';
+}
 
 
 var ICONS = {
