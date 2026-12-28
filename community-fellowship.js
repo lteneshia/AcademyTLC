@@ -124,3 +124,185 @@ function checkIncomingInviteParam_() {
     }
   } catch (e) {}
 }
+/* -------------------- FELLOWSHIP CHAT & READING ENCOURAGEMENT -------------------- */
+
+async function openFriendChat_(friendId, presetContext) {
+  UI.activeChatFriendId = friendId;
+  UI.chatPresetContext = presetContext || '';
+  UI.commSubTab = 'chat';
+  render();
+  await fetchFriendMessages_(friendId);
+}
+
+async function fetchFriendMessages_(friendId) {
+  if (!friendId) return;
+  var myId = getMyDeviceId_();
+  try {
+    var rows = await sbFetch_(
+      '/rest/v1/tlc_messages?or=(and(sender_id.eq.' + myId + ',recipient_id.eq.' + friendId + '),and(sender_id.eq.' + friendId + ',recipient_id.eq.' + myId + '))&order=created_at.asc&limit=80'
+    );
+    window._tlcFriendMessages = rows || [];
+    render();
+    setTimeout(function() {
+      var box = document.getElementById('tlc_chat_scroll');
+      if (box) box.scrollTop = box.scrollHeight;
+    }, 60);
+  } catch (e) {}
+}
+
+async function sendFriendMessage_() {
+  var friendId = UI.activeChatFriendId;
+  var inp = document.getElementById('tlc_chat_input');
+  var text = inp ? inp.value.trim() : '';
+  if (!friendId || !text) return;
+
+  var myId = getMyDeviceId_();
+  var myName = (cfg().name || localStorage.getItem('tlc_user_name_v1') || 'Friend').trim();
+  var ctx = UI.chatPresetContext || '';
+
+  inp.value = '';
+  UI.chatPresetContext = '';
+
+  try {
+    await sbFetch_('/rest/v1/tlc_messages', {
+      method: 'POST',
+      headers: { 'Prefer': 'return=minimal' },
+      body: JSON.stringify([{
+        sender_id: myId,
+        sender_name: myName,
+        recipient_id: friendId,
+        plan_context: ctx,
+        body: text
+      }])
+    });
+    await fetchFriendMessages_(friendId);
+  } catch (err) {
+    toast('Could not send message: ' + (err.message || err));
+  }
+}
+
+function removeFriendConnection_(friendId, friendName) {
+  confirmBox('Remove ' + (friendName || 'this friend') + ' from your Friends Circle?', 'Remove Friend', async function() {
+    var myId = getMyDeviceId_();
+    try {
+      await sbFetch_('/rest/v1/tlc_friendships?or=(and(requester_id.eq.' + myId + ',addressee_id.eq.' + friendId + '),and(requester_id.eq.' + friendId + ',addressee_id.eq.' + myId + '))', {
+        method: 'DELETE'
+      });
+      if (UI.activeChatFriendId === friendId) UI.activeChatFriendId = '';
+      toast('Friend removed.');
+      await loadFellowshipData_();
+    } catch (e) {
+      toast('Could not remove friend.');
+    }
+  });
+}
+function renderFriendsCircleTab_() {
+  var myCode = getMyFriendCode_();
+  var friends = window._tlcFriends || [];
+  var blocked = JSON.parse(localStorage.getItem('tlc_blocked_friends_v1') || '[]');
+  var visibleFriends = friends.filter(function(f) { return blocked.indexOf(f.device_id) < 0; });
+
+  var h = '<div class="card" style="padding:18px 20px; margin-bottom:16px; border-top:4px solid var(--gold); background:var(--gold2);">';
+  h += '  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">';
+  h += '    <div>';
+  h += '      <div class="ey" style="font-size:11px; color:var(--rose-d);">Your Fellowship Invite Code</div>';
+  h += '      <div style="font-size:22px; font-weight:700; letter-spacing:0.08em; color:var(--ink); margin-top:2px;">' + esc(myCode) + '</div>';
+  h += '    </div>';
+  h += '    <div style="display:flex; gap:8px; flex-wrap:wrap;">';
+  h += '      <button type="button" class="btn sm" onclick="copyText(\'' + esc(myCode) + '\', \'Friend code copied!\')">' + ic('copy') + ' Copy Code</button>';
+  h += '      <button type="button" class="btn sm pri" onclick="shareFriendInviteLink_()">💌 Invite Friend</button>';
+  h += '    </div>';
+  h += '  </div>';
+  h += '  <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap;">';
+  h += '    <input type="text" id="tlc_add_code_in" placeholder="Enter a friend\'s code (e.g. TLC-8X4K2)" style="flex:1; min-width:180px; background:var(--card);">';
+  h += '    <button type="button" class="btn sm pri" onclick="connectByFriendCode_()">+ Add Friend</button>';
+  h += '  </div>';
+  h += '</div>';
+
+  if (!visibleFriends.length) {
+    h += '<div class="card empty">' + emptyArt() + '<h3>Walk Together in the Word</h3><p>Share your Friend Code or tap <b>Invite Friend</b> above to connect with friends, see what reading plans they are following, and encourage one another in Christ.</p></div>';
+    return h;
+  }
+
+  h += '<div class="stack" style="gap:12px;">';
+  visibleFriends.forEach(function(fr) {
+    var pct = parseInt(fr.active_plan_pct, 10) || 0;
+    var planTitle = fr.active_plan_title || 'Academy T.L.C. Group Plan';
+    h += '<div class="card" style="padding:16px 18px; border-left:4px solid var(--rose);">';
+    h += '  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">';
+    h += '    <div style="flex:1; min-width:180px;">';
+    h += '      <b style="font-size:17px; color:var(--ink);">' + esc(fr.display_name || 'Friend') + '</b>';
+    h += '      <span class="mu sm" style="margin-left:6px;">(' + esc(fr.friend_code) + ')</span>';
+    h += '      <div class="mu sm" style="margin-top:4px;">📖 Reading: <b style="color:var(--rose-d);">' + esc(planTitle) + '</b> · ' + pct + '%</div>';
+    h += '    </div>';
+    h += '    <div style="display:flex; gap:6px; flex-wrap:wrap;">';
+    h += '      <button type="button" class="btn sm pri" onclick="openFriendChat_(\'' + esc(fr.device_id) + '\')">💬 Message</button>';
+    h += '      <button type="button" class="btn sm" style="border-color:var(--gold); background:var(--gold2);" onclick="openFriendChat_(\'' + esc(fr.device_id) + '\', \'📖 ' + esc(planTitle) + ' (' + pct + '%)\')">🙌 Encourage</button>';
+    h += '      <button type="button" class="btn sm ghost" style="color:var(--mu);" onclick="removeFriendConnection_(\'' + esc(fr.device_id) + '\',\'' + esc(fr.display_name) + '\')" title="Remove Friend">✕</button>';
+    h += '    </div>';
+    h += '  </div>';
+    h += '  <div class="prog" style="height:7px; border-radius:7px; background:var(--paper2); overflow:hidden; margin-top:10px;"><i style="display:block; height:100%; width:' + pct + '%; background:linear-gradient(90deg, var(--rose), var(--gold));"></i></div>';
+    h += '</div>';
+  });
+  h += '</div>';
+  return h;
+}
+
+function renderFellowshipChatTab_() {
+  var friends = window._tlcFriends || [];
+  if (!friends.length) {
+    return '<div class="card empty">' + emptyArt() + '<h3>No Friends Connected Yet</h3><p>Add a friend using their Friend Code in the <b>Friends</b> tab to start chatting and sharing scripture.</p><button type="button" class="btn pri" onclick="UI.commSubTab=\'friends\';render()">Go to Friends Circle</button></div>';
+  }
+
+  var activeId = UI.activeChatFriendId || friends[0].device_id;
+  if (UI.activeChatFriendId !== activeId) {
+    UI.activeChatFriendId = activeId;
+    setTimeout(function() { fetchFriendMessages_(activeId); }, 40);
+  }
+  var activeFriend = friends.filter(function(f) { return f.device_id === activeId; })[0] || friends[0];
+  var myId = getMyDeviceId_();
+  var msgs = window._tlcFriendMessages || [];
+
+  var h = '<div class="chips" style="margin-bottom:12px;">' + friends.map(function(fr) {
+    var on = (fr.device_id === activeId);
+    return '<button type="button" class="chip' + (on ? ' on' : '') + '" onclick="openFriendChat_(\'' + esc(fr.device_id) + '\')">💬 ' + esc(fr.display_name) + '</button>';
+  }).join('') + '</div>';
+
+  h += '<div class="card" style="padding:16px; display:flex; flex-direction:column;">';
+  h += '  <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:10px; border-bottom:1px solid var(--line); margin-bottom:10px;">';
+  h += '    <div><b style="color:var(--rose-d); font-size:16px;">Chat with ' + esc(activeFriend.display_name) + '</b><div class="mu sm" style="font-size:11.5px;">📖 ' + esc(activeFriend.active_plan_title || 'Reading Plan') + ' (' + (activeFriend.active_plan_pct || 0) + '%)</div></div>';
+  h += '    <button type="button" class="btn sm ghost" onclick="fetchFriendMessages_(\'' + esc(activeId) + '\')">↻ Refresh</button>';
+  h += '  </div>';
+
+  h += '  <div id="tlc_chat_scroll" style="height:290px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding:6px 4px; margin-bottom:10px;">';
+  if (!msgs.length) {
+    h += '  <p class="mu sm" style="text-align:center; margin:auto;">No messages yet. Say hello or share a verse that blessed you today!</p>';
+  }
+  msgs.forEach(function(m) {
+    var isMe = (m.sender_id === myId);
+    var bubbleStyle = isMe
+      ? 'align-self:flex-end; background:var(--rose); color:#fff; border-radius:16px 16px 4px 16px;'
+      : 'align-self:flex-start; background:var(--paper2); color:var(--ink); border:1px solid var(--line); border-radius:16px 16px 16px 4px;';
+    h += '  <div style="max-width:80%; padding:10px 14px; font-size:14.5px; line-height:1.4; ' + bubbleStyle + '">';
+    if (m.plan_context) {
+      h += '  <div style="font-size:11px; font-weight:700; opacity:0.88; margin-bottom:4px; border-bottom:1px solid rgba(255,255,255,0.25); padding-bottom:2px;">' + esc(m.plan_context) + '</div>';
+    }
+    h += '    <div>' + nl(m.body) + '</div>';
+    h += '  </div>';
+  });
+  h += '  </div>';
+
+  if (UI.chatPresetContext) {
+    h += '  <div style="display:flex; justify-content:space-between; align-items:center; background:var(--gold2); border:1px solid var(--gold); padding:6px 10px; border-radius:8px; font-size:12px; margin-bottom:8px;">';
+    h += '    <span>Encouraging on: <b>' + esc(UI.chatPresetContext) + '</b></span>';
+    h += '    <button type="button" class="link" onclick="UI.chatPresetContext=\'\';render()">✕</button>';
+    h += '  </div>';
+  }
+
+  h += '  <form onsubmit="event.preventDefault();sendFriendMessage_();" style="display:flex; gap:8px;">';
+  h += '    <input type="text" id="tlc_chat_input" placeholder="Write an encouraging message or verse..." style="flex:1; min-width:0;" required>';
+  h += '    <button type="submit" class="btn sm pri">Send</button>';
+  h += '  </form>';
+  h += '</div>';
+  return h;
+}
