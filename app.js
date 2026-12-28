@@ -943,13 +943,11 @@ function divider() {
 }
 
 function emptyArt() {
-  return '<svg class="emptyart" viewBox="0 0 180 105" aria-hidden="true">' +
-    tlcOliveBranch(22, 82, 0.8, -32, false) +
-    tlcOliveBranch(158, 82, 0.8, 32, true) +
-    tlcDoveMark(90, 38, 1.15) +
-    tlcCrossEmblem(90, 72, 22, TLC_PALETTE.gold) +
-    '</svg>';
+  return '<div class="emptyart" style="text-align:center;margin:0 auto 12px;">' +
+    '<img src="./splash.png" alt="Academy T.L.C." style="width:130px;max-width:48%;height:auto;border-radius:18px;border:1.5px solid var(--gold);box-shadow:0 6px 18px rgba(15,74,83,0.14);display:inline-block;">' +
+    '</div>';
 }
+
 
 
 var ICONS = {
@@ -5581,7 +5579,7 @@ function openVerseCard(ref, text, tr) {
   window._shareCardData = { ref: ref, text: text, tr: tr || '' };
   window._shareCardTxt = '“' + text + '” — ' + ref + (tr ? ' (' + tr + ')' : '');
   var body = '<div style="background:#FDFBF7;border:2px solid #D4AF37;border-radius:20px;padding:28px 22px;text-align:center;position:relative;overflow:hidden;box-shadow:0 10px 28px rgba(15,74,83,0.12);">' +
-    '  <div style="opacity:0.35;margin-bottom:-12px;">' + emptyArt() + '</div>' +
+       '  <div style="margin-bottom:8px;"><img src="./splash.png" alt="Academy T.L.C." style="width:74px;height:74px;object-fit:cover;border-radius:50%;border:1.5px solid #D4AF37;box-shadow:0 4px 12px rgba(15,74,83,0.15);"></div>' +
     '  <div style="font-family:var(--serif);font-style:italic;font-size:22px;line-height:1.5;color:#1B2A32;margin:8px 0 14px;position:relative;">“' + esc(text) + '”</div>' +
     '  <div style="font-family:var(--sans);font-weight:600;font-size:13px;letter-spacing:0.12em;text-transform:uppercase;color:#1B6B78;">' + esc(ref) + (tr ? ' · ' + esc(tr) : '') + '</div>' +
     divider() +
