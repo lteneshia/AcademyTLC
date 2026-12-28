@@ -3443,7 +3443,8 @@ function vAdminPlan() {
 
     h += '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">';
     h += '  <button type="button" class="btn sm" onclick="UI.planFullListMode=false;render()">‹ Back to Daily Cards</button>';
-    if (activePlans.length > 1 && meta.id !== 'group_live') {
+    if (activePlans.length > 1) {
+
       h += '<button type="button" class="btn sm ghost" style="color:var(--mu);" onclick="UI.planFullListMode=false;removeActivePlanFromList(\'' + esc(meta.id) + '\')">✕ Leave Plan</button>';
     }
     h += '</div>';
@@ -3549,7 +3550,8 @@ function vAdminPlan() {
     h += '    </div>';
     h += '    <div style="display:flex; gap:6px; flex-wrap:wrap;">';
     h += '      <button type="button" class="btn sm" style="border-color:var(--gold); background:var(--gold2);" onclick="openFullScheduleForPlan(\'' + esc(pl.id) + '\')">📅 Full Schedule</button>';
-    if (activePlans.length > 1 && pl.id !== 'group_live') {
+        if (activePlans.length > 1) {
+
       h += '    <button type="button" class="btn sm ghost" style="color:var(--mu);" onclick="removeActivePlanFromList(\'' + esc(pl.id) + '\')" title="Leave Plan">✕</button>';
     }
     h += '    </div>';
