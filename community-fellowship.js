@@ -77,33 +77,48 @@ function openAvatarPickerModal_() {
       '<span style="font-size:24px;">' + a.emoji + '</span>' +
       '<span style="font-size:11px;font-weight:600;color:var(--ink);">' + esc(a.label) + '</span>' +
       '</button>';
-   });
+  });
   body += '</div>';
 
   body += '<div class="ey" style="font-size:11px;color:var(--sage);margin-bottom:8px;">Or Pick a Faith &amp; Fellowship Character</div>';
-  body += '<div id="tlc_people_sticker_grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:175px;overflow-y:auto;padding:6px;margin-bottom:14px;background:var(--paper2);border-radius:12px;">';
-  if (window._tlcPeopleAvatarStickers && window._tlcPeopleAvatarStickers.length) {
-    window._tlcPeopleAvatarStickers.forEach(function(cropUrl, idx) {
-      body += '<button type="button" onclick="selectStickerAvatar_(window._tlcPeopleAvatarStickers[' + idx + '])" style="padding:4px;border-radius:50%;border:1.5px solid var(--gold);background:#FDFBF7;aspect-ratio:1;overflow:hidden;">' +
-        '<img src="' + cropUrl + '" alt="Character Sticker" style="width:100%;height:100%;object-fit:contain;"></button>';
-    });
-  } else {
-    body += '<div class="mu sm" style="grid-column:1/-1;text-align:center;padding:12px;">Loading character stickers...</div>';
-    setTimeout(function() {
-      if (typeof loadPeopleStickerAvatars_ === 'function') {
-        loadPeopleStickerAvatars_(function() {
-          if (document.getElementById('tlc_people_sticker_grid')) openAvatarPickerModal_();
-        });
-      }
-    }, 30);
-  }
-  body += '</div>';
+  body += '<button type="button" class="btn" style="width:100%;justify-content:center;border-color:var(--gold);background:var(--gold2);margin-bottom:16px;" onclick="openCharacterStickerAvatarModal_()">✨ Browse Character Stickers</button>';
 
   body += '<div class="ey" style="font-size:11px;color:var(--sage);margin-bottom:8px;">Or Upload Your Own Photo / Sticker</div>';
   body += '<label class="btn pri" style="width:100%;justify-content:center;cursor:pointer;">📷 Choose Photo From Device' +
     '<input type="file" accept="image/*" hidden onchange="handleAvatarPhotoUpload_(this.files && this.files[0])"></label>';
 
   openModal('Choose Profile Photo', body, '<button type="button" class="btn" onclick="closeModal()">Done</button>');
+}
+
+function openCharacterStickerAvatarModal_() {
+  var list = window._tlcPeopleAvatarStickers || [];
+  if (!list.length) {
+    openModal(
+      'Choose a Character Sticker',
+      '<div style="text-align:center;padding:28px 12px;" class="mu">' + ic('today', 'spin') + ' Loading Faith &amp; Fellowship stickers...</div>',
+      '<button type="button" class="btn" onclick="openAvatarPickerModal_()">‹ Back</button>'
+    );
+    loadPeopleStickerAvatars_(function() {
+      openCharacterStickerAvatarModal_();
+    });
+    return;
+  }
+
+  var gridHtml = '<p class="mu sm" style="margin-top:0;margin-bottom:12px;">Tap any character sticker below to set it as your profile avatar.</p>';
+  gridHtml += '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;max-height:58vh;overflow-y:auto;padding:6px;">';
+  list.forEach(function(cropUrl, idx) {
+    gridHtml += '<button type="button" onclick="selectStickerAvatar_(window._tlcPeopleAvatarStickers[' + idx + '])" ' +
+      'style="width:100%;height:96px;min-height:96px;padding:8px;border-radius:16px;border:1.5px solid var(--gold);background:#FDFBF7;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(15,74,83,0.08);">' +
+      '<img src="' + cropUrl + '" alt="Character Sticker" style="width:74px;height:74px;object-fit:contain;display:block;">' +
+      '</button>';
+  });
+  gridHtml += '</div>';
+
+  openModal(
+    'Choose a Character Sticker',
+    gridHtml,
+    '<button type="button" class="btn" onclick="openAvatarPickerModal_()">‹ Back to Avatars</button>'
+  );
 }
 
 
