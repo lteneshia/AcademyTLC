@@ -177,15 +177,90 @@
 
   window.preloadAllImages = function() {
     var imgs = [
+      // Root & Main Assets (14)
       './splash.png',
       './icon-192.png',
-      './assets/votd-botanical.png',
-      './assets/page-corner-tl.png',
+      './assets/icon.png',
+      './assets/splash.png',
+      './assets/corner-floral.png',
       './assets/desk-bg.png',
       './assets/floral-divider.png',
-      './assets/floral-wreath.png',
-      './assets/sticker-sheet.png'
-      /* Add any other filenames from your assets/ folder here */
+      './assets/floral-tl.png',
+      './assets/header-wreath.png',
+      './assets/journal-sheet.png',
+      './assets/page-corner-tl.png',
+      './assets/page-frame-gold.png',
+      './assets/page-frame-soft.png',
+      './assets/parchment-blank.jpg',
+      './assets/parchment-lined.jpg',
+      './assets/votd-botanical.png',
+
+      // Bible Tabs (2)
+      './assets/bible-tabs/nt-tabs.png',
+      './assets/bible-tabs/ot-tabs.png',
+
+      // Stickers: Daily Life (16)
+      './assets/stickers/daily-life/life-1.jpg',
+      './assets/stickers/daily-life/life-2.jpg',
+      './assets/stickers/daily-life/life-3.jpg',
+      './assets/stickers/daily-life/life-4.jpg',
+      './assets/stickers/daily-life/life-5.jpg',
+      './assets/stickers/daily-life/life-6.jpg',
+      './assets/stickers/daily-life/life-7.jpg',
+      './assets/stickers/daily-life/life-8.jpg',
+      './assets/stickers/daily-life/life-9.jpg',
+      './assets/stickers/daily-life/life-10.jpg',
+      './assets/stickers/daily-life/life-11.jpg',
+      './assets/stickers/daily-life/life-12.jpg',
+      './assets/stickers/daily-life/life-13.jpg',
+      './assets/stickers/daily-life/life-14.jpg',
+      './assets/stickers/daily-life/life-15.jpg',
+      './assets/stickers/daily-life/life-16.jpg',
+
+      // Stickers: Faith & Fellowship (13)
+      './assets/stickers/faith-and-fellowship/people-1.jpg',
+      './assets/stickers/faith-and-fellowship/people-2.jpg',
+      './assets/stickers/faith-and-fellowship/people-3.jpg',
+      './assets/stickers/faith-and-fellowship/people-4.jpg',
+      './assets/stickers/faith-and-fellowship/people-5.jpg',
+      './assets/stickers/faith-and-fellowship/people-6.jpg',
+      './assets/stickers/faith-and-fellowship/people-7.jpg',
+      './assets/stickers/faith-and-fellowship/people-8.jpg',
+      './assets/stickers/faith-and-fellowship/people-9.jpg',
+      './assets/stickers/faith-and-fellowship/people-10.jpg',
+      './assets/stickers/faith-and-fellowship/people-11.jpg',
+      './assets/stickers/faith-and-fellowship/people-12.jpg',
+      './assets/stickers/faith-and-fellowship/people-13.jpg',
+
+      // Stickers: Florals & Gold (5)
+      './assets/stickers/florals-and-gold/gold-1.jpg',
+      './assets/stickers/florals-and-gold/gold-2.jpg',
+      './assets/stickers/florals-and-gold/gold-3.jpg',
+      './assets/stickers/florals-and-gold/gold-4.jpg',
+      './assets/stickers/florals-and-gold/gold-5.jpg',
+
+      // Stickers: Holidays (3)
+      './assets/stickers/holidays/holiday-1.jpg',
+      './assets/stickers/holidays/holiday-2.jpg',
+      './assets/stickers/holidays/holiday-3.jpg',
+
+      // Stickers: Scripture (9)
+      './assets/stickers/scripture/scripture-1.jpg',
+      './assets/stickers/scripture/scripture-2.jpg',
+      './assets/stickers/scripture/scripture-3.jpg',
+      './assets/stickers/scripture/scripture-4.jpg',
+      './assets/stickers/scripture/scripture-5.jpg',
+      './assets/stickers/scripture/scripture-6.jpg',
+      './assets/stickers/scripture/scripture-7.jpg',
+      './assets/stickers/scripture/scripture-8.jpg',
+      './assets/stickers/scripture/scripture-9.jpg',
+
+      // Stickers: Tabs & Dates (5)
+      './assets/stickers/tabs-and-dates/tab-1.jpg',
+      './assets/stickers/tabs-and-dates/tab-2.jpg',
+      './assets/stickers/tabs-and-dates/tab-3.jpg',
+      './assets/stickers/tabs-and-dates/tab-4.jpg',
+      './assets/stickers/tabs-and-dates/tab-5.jpg'
     ];
 
     var tasks = imgs.map(function(src) {
@@ -201,9 +276,10 @@
       });
     });
 
+    // Wait for all images to decode (3.5s max safety cap so offline mode never hangs)
     return Promise.race([
       Promise.all(tasks),
-      new Promise(function(r) { setTimeout(r, 3000); })
+      new Promise(function(r) { setTimeout(r, 3500); })
     ]);
   };
 
