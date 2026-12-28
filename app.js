@@ -3381,131 +3381,213 @@ function renderTodayReadingQuickCard(targetDate) {
 /**
  * Renders the standalone viewport tab streaming clean text columns with sliding toggle switches.
  */
-/**
- * Renders the standalone viewport tab streaming clean text columns with sliding toggle switches and a progress bar.
- */
+function getPlanProgressFor_(rows, doneMap) {
+  if (!rows || rows.length <= 1) return { pct: 0, text: '0 of 0 readings completed' };
+  doneMap = doneMap || {};
+  var total = 0, done = 0;
+  for (var i = 1; i < rows.length; i++) {
+    var r = rows[i];
+    if (!r || r.length < 2) continue;
+    if (r[1] && r[1] !== 'None Assigned' && r[1] !== 'Rest Day') {
+      total++;
+      if (doneMap[i + '_1']) done++;
+    }
+    if (r[2] && r[2] !== 'None Assigned' && r[2] !== 'Rest Day') {
+      total++;
+      if (doneMap[i + '_2']) done++;
+    }
+  }
+  var pct = total > 0 ? Math.round((done / total) * 100) : 0;
+  return { pct: pct, text: done + ' of ' + total + ' readings completed' };
+}
+
+function stepPlanCardDay(planId, delta, maxIdx) {
+  UI.planCardIdx = UI.planCardIdx || {};
+  var cur = UI.planCardIdx[planId] || 1;
+  var next = Math.max(1, Math.min(maxIdx, cur + delta));
+  UI.planCardIdx[planId] = next;
+  render();
+}
+
+function openFullScheduleForPlan(planId) {
+  UI.activePlanTabId = planId;
+  UI.planMonth = '';
+  UI.planFullListMode = true;
+  if (typeof syncActivePlanToGlobal_ === 'function') syncActivePlanToGlobal_();
+  render();
+}
+
 function vAdminPlan() {
-  var meta = (typeof getActivePlanMeta_ === 'function') ? getActivePlanMeta_() : { title: 'Academy T.L.C. Group Plan' };
   var h = '<div onclick="if(event.target.tagName===\'H1\')tapSecretAdmin_()">' +
-    ph('Reading Plan', '📋 Daily Calendar', 'Active Plan: ' + meta.title,
+    ph('Reading Plan', '📋 Daily Focus', 'Cycle through daily readings for each active plan, or tap Full Schedule to view every date.',
       '<button type="button" class="btn sm pri" onclick="openReadingPlanPickerModal()">📚 Choose Plan</button>'
     ) +
     '</div>';
-  var activePlans = (typeof getActivePlansList_ === 'function') ? getActivePlansList_() : [meta];
-  if (activePlans.length > 1) {
-    h += '<div class="seg" style="margin-bottom:12px; overflow-x:auto; flex-wrap:nowrap;">' +
-      activePlans.map(function(ap) {
-        var on = (ap.id === meta.id);
-        return '<button type="button" class="' + (on ? 'on' : '') + '" style="white-space:nowrap;" onclick="switchActivePlanSubTab(\'' + esc(ap.id) + '\')">' + esc(ap.title) + '</button>';
-      }).join('') +
-      '</div>';
-  }
-  if (activePlans.length > 1 && meta.id !== 'group_live') {
-    h += '<div style="display:flex; justify-content:flex-end; margin-bottom:10px;">' +
-      '<button type="button" class="btn sm ghost" style="color:var(--mu);" onclick="removeActivePlanFromList(\'' + esc(meta.id) + '\')">✕ Leave This Plan</button>' +
-      '</div>';
-  }
 
-  h += renderAdminPlanProgressBar();
-
-  var list = window._rawAdminPlan || null;
-  if (!list) {
+  if (!window._liveGroupPlanRows && !window._rawAdminPlan) {
     setTimeout(loadDirectAdminPlan, 50);
-    h += '<div class="card" style="text-align:center; padding:30px;"><div id="loading_spinner" class="mu">' + ic('today', 'spin') + ' Streaming layout...</div></div>';
+    return h + '<div class="card" style="text-align:center; padding:30px;"><div class="mu">' + ic('today', 'spin') + ' Loading reading plans...</div></div>';
+  }
+
+  var activePlans = (typeof getActivePlansList_ === 'function') ? getActivePlansList_() : [{ id: 'group_live', title: 'Academy T.L.C. Group Plan', rows: window._rawAdminPlan || [] }];
+  S.adminPlanProgressById = S.adminPlanProgressById || {};
+  UI.planCardIdx = UI.planCardIdx || {};
+
+  // MODE A: Full Calendar List View (when user taps "Full Schedule" on any plan card)
+  if (UI.planFullListMode) {
+    var meta = (typeof getActivePlanMeta_ === 'function') ? getActivePlanMeta_() : activePlans[0];
+    var list = (typeof getPlanRowsByMeta_ === 'function') ? getPlanRowsByMeta_(meta) : (window._rawAdminPlan || []);
+    var doneMap = S.adminPlanProgressById[meta.id] || {};
+    var prog = getPlanProgressFor_(list, doneMap);
+
+    h += '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">';
+    h += '  <button type="button" class="btn sm" onclick="UI.planFullListMode=false;render()">‹ Back to Daily Cards</button>';
+    if (activePlans.length > 1 && meta.id !== 'group_live') {
+      h += '<button type="button" class="btn sm ghost" style="color:var(--mu);" onclick="UI.planFullListMode=false;removeActivePlanFromList(\'' + esc(meta.id) + '\')">✕ Leave Plan</button>';
+    }
+    h += '</div>';
+
+    h += '<div class="card" style="margin-bottom:14px; padding:16px 20px;">';
+    h += '  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">';
+    h += '    <b style="color:var(--rose-d); font-size:17px;">' + esc(meta.title) + '</b>';
+    h += '    <span class="tag sage" style="font-weight:600;">' + prog.pct + '%</span>';
+    h += '  </div>';
+    h += '  <div class="prog" style="height:10px; border-radius:10px; background:var(--paper2); overflow:hidden; margin:8px 0 6px;"><i style="display:block; height:100%; width:' + prog.pct + '%; background:linear-gradient(90deg, var(--rose), var(--gold)); border-radius:10px;"></i></div>';
+    h += '  <div class="mu sm">' + esc(prog.text) + '</div>';
+    h += '</div>';
+
+    var months = [];
+    for (var mIdx = 1; mIdx < list.length; mIdx++) {
+      var dStr = String((list[mIdx] && list[mIdx][0]) || '').trim();
+      if (dStr.length >= 7 && months.indexOf(dStr.slice(0, 7)) < 0) months.push(dStr.slice(0, 7));
+    }
+    var useMonthly = (list.length - 1 > 31 && months.length > 1);
+    var curYm = today().slice(0, 7);
+    if (!UI.planMonth || months.indexOf(UI.planMonth) < 0) {
+      UI.planMonth = months.indexOf(curYm) >= 0 ? curYm : (months[0] || curYm);
+    }
+    if (useMonthly) {
+      var pos = months.indexOf(UI.planMonth);
+      var prevYm = pos > 0 ? months[pos - 1] : '';
+      var nextYm = (pos >= 0 && pos < months.length - 1) ? months[pos + 1] : '';
+      var dtObj = pd(UI.planMonth + '-01');
+      var mLabel = dtObj ? (MONL[dtObj.getMonth()] + ' ' + dtObj.getFullYear()) : UI.planMonth;
+      h += '<div class="card" style="padding:10px 14px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between;">';
+      h += '  <button type="button" class="btn sm" ' + (prevYm ? 'onclick="UI.planMonth=\'' + prevYm + '\';render()"' : 'disabled style="opacity:0.4;"') + '>‹ Prev</button>';
+      h += '  <div style="text-align:center;"><b style="color:var(--rose-d);">' + esc(mLabel) + '</b><div class="mu sm" style="font-size:11px;">Month ' + (pos + 1) + ' of ' + months.length + '</div></div>';
+      h += '  <button type="button" class="btn sm" ' + (nextYm ? 'onclick="UI.planMonth=\'' + nextYm + '\';render()"' : 'disabled style="opacity:0.4;"') + '>Next ›</button>';
+      h += '</div>';
+    }
+
+    var sw = 'position:relative; display:inline-block; width:34px; height:20px; flex:none;';
+    var sl = 'position:absolute; cursor:pointer; inset:0; border-radius:34px; transition:.3s;';
+    h += '<div class="stack" style="gap:10px;">';
+    for (var i = 1; i < list.length; i++) {
+      var row = list[i];
+      if (!row || row.length < 2) continue;
+      if (useMonthly && String(row[0]).slice(0, 7) !== UI.planMonth) continue;
+      var isTdy = (row[0] === today());
+      h += '<div' + (isTdy ? ' id="today_reading_card"' : '') + ' class="card" style="padding:14px 18px;' + (isTdy ? 'border:2px solid var(--rose);background:var(--blush);' : '') + '">';
+      h += '  <span class="ey" style="color:var(--sage); font-weight:600; display:block; margin-bottom:6px;">' + esc(fmtD(row[0]) || row[0]) + (isTdy ? ' · Active Today' : '') + '</span>';
+      [1, 2].forEach(function(col) {
+        if (!row[col]) return;
+        var k = i + '_' + col;
+        var dn = !!doneMap[k];
+        h += '<div style="display:flex; align-items:center; gap:12px; margin-top:8px;">';
+        h += '  <label style="' + sw + '" onclick="event.stopPropagation(); toggleMultiPlanCheck(\'' + esc(meta.id) + '\',\'' + k + '\')">';
+        h += '    <span style="' + sl + ' background:' + (dn ? 'var(--rose)' : 'var(--line)') + ';"></span>';
+        h += '    <span style="position:absolute; height:14px; width:14px; left:3px; bottom:3px; border-radius:50%; background:#fff; transition:.3s;' + (dn ? 'transform:translateX(14px);' : '') + '"></span>';
+        h += '  </label>';
+        h += '  <span style="font-size:15.5px; font-weight:500;">Reading ' + col + ': <span style="color:var(--rose); text-decoration:underline; cursor:pointer; font-weight:600;" onclick="routeToBiblePassage(\'' + esc(row[col]) + '\')">' + esc(row[col]) + '</span></span>';
+        h += '</div>';
+      });
+      h += '</div>';
+    }
+    h += '</div>';
+    setTimeout(function() {
+      var el = document.getElementById('today_reading_card');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 120);
     return h;
   }
+  // MODE B: Stacked Interactive Daily Cards (One Card Per Active Reading Plan)
+  var sw2 = 'position:relative; display:inline-block; width:36px; height:22px; flex:none;';
+  var sl2 = 'position:absolute; cursor:pointer; inset:0; border-radius:34px; transition:.3s;';
+  var tStr = today();
 
+  h += '<div class="stack" style="gap:16px;">';
+  activePlans.forEach(function(pl) {
+    var rows = (typeof getPlanRowsByMeta_ === 'function') ? getPlanRowsByMeta_(pl) : (window._rawAdminPlan || []);
+    var doneMap = S.adminPlanProgressById[pl.id] || {};
+    var prog = getPlanProgressFor_(rows, doneMap);
+    var totalDays = Math.max(0, rows.length - 1);
 
-  // Collect all unique YYYY-MM months present in the active plan
-  var months = [];
-  for (var mIdx = 1; mIdx < list.length; mIdx++) {
-    var dStr = String((list[mIdx] && list[mIdx][0]) || '').trim();
-    if (dStr.length >= 7) {
-      var ym = dStr.slice(0, 7);
-      if (months.indexOf(ym) < 0) months.push(ym);
-    }
-  }
-
-  var useMonthlyPaging = (list.length - 1 > 31 && months.length > 1);
-  var curYm = today().slice(0, 7);
-  if (!UI.planMonth || months.indexOf(UI.planMonth) < 0) {
-    UI.planMonth = months.indexOf(curYm) >= 0 ? curYm : (months[0] || curYm);
-  }
-
-  if (useMonthlyPaging) {
-    var pos = months.indexOf(UI.planMonth);
-    var prevYm = pos > 0 ? months[pos - 1] : '';
-    var nextYm = (pos >= 0 && pos < months.length - 1) ? months[pos + 1] : '';
-    var dtObj = pd(UI.planMonth + '-01');
-    var monthLabel = dtObj ? (MONL[dtObj.getMonth()] + ' ' + dtObj.getFullYear()) : UI.planMonth;
-
-    h += '<div class="card" style="padding:10px 14px; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:8px;">';
-    h += '  <button type="button" class="btn sm" ' + (prevYm ? 'onclick="UI.planMonth=\'' + prevYm + '\';render()"' : 'disabled style="opacity:0.4;"') + '>‹ Prev</button>';
-    h += '  <div style="text-align:center;">';
-    h += '    <b style="color:var(--rose-d); font-size:16px;">' + esc(monthLabel) + '</b>';
-    h += '    <div class="mu sm" style="font-size:11.5px;">Month ' + (pos + 1) + ' of ' + months.length + '</div>';
-    h += '  </div>';
-    h += '  <button type="button" class="btn sm" ' + (nextYm ? 'onclick="UI.planMonth=\'' + nextYm + '\';render()"' : 'disabled style="opacity:0.4;"') + '>Next ›</button>';
-    h += '</div>';
-  }
-
-  S.adminPlanDone = S.adminPlanDone || {};
-  var switchStyle = 'position:relative; display:inline-block; width:34px; height:20px; flex:none;';
-  var sliderStyle = 'position:absolute; cursor:pointer; inset:0; border-radius:34px; transition:.3s;';
-
-  h += '<div class="stack" style="gap:12px;">';
-  for (var i = 1; i < list.length; i++) {
-    var row = list[i];
-    if (!row || row.length < 2) continue;
-
-    var dateVal = row[0];
-    var plan1Val = row[1];
-    var plan2Val = row[2];
-    if (!dateVal && !plan1Val && !plan2Val) continue;
-    if (useMonthlyPaging && String(dateVal).slice(0, 7) !== UI.planMonth) continue;
-
-    var isToday = (dateVal === today());
-    var cardStyle = isToday ? 'border: 2px solid var(--rose); background: var(--blush);' : '';
-    var cardIdAttr = isToday ? ' id="today_reading_card"' : '';
-
-    h += '<div' + cardIdAttr + ' class="card" style="padding:14px 18px; ' + cardStyle + '">';
-    h += '  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">';
-    h += '    <div style="flex:1; min-width:0;">';
-    h += '      <span class="ey" style="color:var(--sage); font-weight:600; display:block; margin-bottom:6px;">' + esc(fmtD(dateVal) || dateVal) + '</span>';
-
-    var key1 = i + '_1';
-    var isDone1 = !!S.adminPlanDone[key1];
-    h += '      <div style="display:flex; align-items:center; gap:12px; margin-top:8px;">';
-    h += '        <label style="' + switchStyle + '" onclick="event.stopPropagation(); toggleAdminPlanCheck(\'' + key1 + '\')">';
-    h += '          <span style="' + sliderStyle + ' background:' + (isDone1 ? 'var(--rose)' : 'var(--line)') + ';"></span>';
-    h += '          <span style="position:absolute; height:14px; width:14px; left:3px; bottom:3px; border-radius:50%; background:#fff; transition:.3s; ' + (isDone1 ? 'transform:translateX(14px);' : '') + '"></span>';
-    h += '        </label>';
-    h += '        <h3 style="margin:0; color:var(--ink); font-size:16px; font-weight:500;">Reading 1: <span style="color:var(--rose); text-decoration:underline; cursor:pointer; font-weight:600;" onclick="routeToBiblePassage(\'' + esc(plan1Val) + '\')">' + esc(plan1Val || 'None Assigned') + '</span></h3>';
-    h += '      </div>';
-
-    if (plan2Val) {
-      var key2 = i + '_2';
-      var isDone2 = !!S.adminPlanDone[key2];
-      h += '      <div style="display:flex; align-items:center; gap:12px; margin-top:10px;">';
-      h += '        <label style="' + switchStyle + '" onclick="event.stopPropagation(); toggleAdminPlanCheck(\'' + key2 + '\')">';
-      h += '          <span style="' + sliderStyle + ' background:' + (isDone2 ? 'var(--rose)' : 'var(--line)') + ';"></span>';
-      h += '          <span style="position:absolute; height:14px; width:14px; left:3px; bottom:3px; border-radius:50%; background:#fff; transition:.3s; ' + (isDone2 ? 'transform:translateX(14px);' : '') + '"></span>';
-      h += '        </label>';
-      h += '        <h3 style="margin:0; color:var(--ink); font-size:16px; font-weight:500;">Reading 2: <span style="color:var(--rose); text-decoration:underline; cursor:pointer; font-weight:600;" onclick="routeToBiblePassage(\'' + esc(plan2Val) + '\')">' + esc(plan2Val || 'None Assigned') + '</span></h3>';
-      h += '      </div>';
+    if (!totalDays) {
+      h += '<div class="card" style="padding:18px;"><b>' + esc(pl.title) + '</b><p class="mu sm">No dates loaded yet.</p></div>';
+      return;
     }
 
+    if (!UI.planCardIdx[pl.id]) {
+      var foundIdx = 1;
+      for (var rIdx = 1; rIdx < rows.length; rIdx++) {
+        if (String(rows[rIdx][0] || '').trim() === tStr) { foundIdx = rIdx; break; }
+      }
+      UI.planCardIdx[pl.id] = foundIdx;
+    }
+
+    var curIdx = Math.max(1, Math.min(totalDays, UI.planCardIdx[pl.id]));
+    var activeRow = rows[curIdx] || [tStr, 'Rest Day', ''];
+    var rowDate = String(activeRow[0] || '').trim();
+    var isTodayCard = (rowDate === tStr);
+
+    h += '<div class="card" style="padding:18px 20px; border-top:4px solid var(--rose);">';
+    h += '  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap; margin-bottom:8px;">';
+    h += '    <div style="flex:1; min-width:180px;">';
+    h += '      <h3 style="margin:0; color:var(--rose-d); font-size:19px;">' + esc(pl.title) + '</h3>';
+    h += '      <div class="mu sm" style="margin-top:2px;">' + esc(prog.text) + ' · <b>' + prog.pct + '%</b></div>';
     h += '    </div>';
-    if (isToday) h += '    <span class="tag sage" style="font-weight:600;">Active Today</span>';
+    h += '    <div style="display:flex; gap:6px; flex-wrap:wrap;">';
+    h += '      <button type="button" class="btn sm" style="border-color:var(--gold); background:var(--gold2);" onclick="openFullScheduleForPlan(\'' + esc(pl.id) + '\')">📅 Full Schedule</button>';
+    if (activePlans.length > 1 && pl.id !== 'group_live') {
+      h += '    <button type="button" class="btn sm ghost" style="color:var(--mu);" onclick="removeActivePlanFromList(\'' + esc(pl.id) + '\')" title="Leave Plan">✕</button>';
+    }
+    h += '    </div>';
+    h += '  </div>';
+
+    h += '  <div class="prog" style="height:8px; border-radius:8px; background:var(--paper2); overflow:hidden; margin-bottom:14px;"><i style="display:block; height:100%; width:' + prog.pct + '%; background:linear-gradient(90deg, var(--rose), var(--gold)); border-radius:8px; transition:width 0.3s ease;"></i></div>';
+
+    h += '  <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:var(--paper2); padding:8px 12px; border-radius:12px; margin-bottom:12px;">';
+    h += '    <button type="button" class="btn sm" ' + (curIdx > 1 ? 'onclick="stepPlanCardDay(\'' + esc(pl.id) + '\',-1,' + totalDays + ')"' : 'disabled style="opacity:0.4;"') + '>‹ Prev</button>';
+    h += '    <div style="text-align:center;">';
+    h += '      <div style="font-weight:700; color:var(--ink); font-size:15px;">' + esc(fmtD(rowDate, true) || rowDate) + '</div>';
+    h += '      <div class="mu sm" style="font-size:11.5px;">Day ' + curIdx + ' of ' + totalDays + (isTodayCard ? ' · <b style="color:var(--rose-d);">Today</b>' : '') + '</div>';
+    h += '    </div>';
+    h += '    <button type="button" class="btn sm" ' + (curIdx < totalDays ? 'onclick="stepPlanCardDay(\'' + esc(pl.id) + '\',1,' + totalDays + ')"' : 'disabled style="opacity:0.4;"') + '>Next ›</button>';
+    h += '  </div>';
+
+    h += '  <div class="stack" style="gap:10px;">';
+    [1, 2].forEach(function(col) {
+      var passage = String(activeRow[col] || '').trim();
+      if (!passage) return;
+      var k = curIdx + '_' + col;
+      var isDone = !!doneMap[k];
+      var isRest = (passage === 'Rest Day' || passage === 'None Assigned');
+      h += '  <div style="display:flex; align-items:center; gap:12px; padding:8px 12px; border-radius:10px; background:var(--blush); border:1px solid var(--rose2);">';
+      h += '    <label style="' + sw2 + '" onclick="event.stopPropagation(); toggleMultiPlanCheck(\'' + esc(pl.id) + '\',\'' + k + '\')">';
+      h += '      <span style="' + sl2 + ' background:' + (isDone ? 'var(--rose)' : 'var(--line)') + ';"></span>';
+      h += '      <span style="position:absolute; height:16px; width:16px; left:3px; bottom:3px; border-radius:50%; background:#fff; transition:.3s;' + (isDone ? 'transform:translateX(14px);' : '') + '"></span>';
+      h += '    </label>';
+      if (isRest) {
+        h += '  <span class="mu" style="font-size:15px; font-weight:500;">Reading ' + col + ': ' + esc(passage) + '</span>';
+      } else {
+        h += '  <span style="font-size:15.5px; font-weight:500; color:var(--ink);">Reading ' + col + ': <span style="color:var(--rose); text-decoration:underline; cursor:pointer; font-weight:600;" onclick="routeToBiblePassage(\'' + esc(passage) + '\')">' + esc(passage) + '</span></span>';
+      }
+      h += '  </div>';
+    });
     h += '  </div>';
     h += '</div>';
-  }
+  });
   h += '</div>';
-
-  setTimeout(function() {
-    var todayCard = document.getElementById('today_reading_card');
-    if (todayCard) todayCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, 120);
 
   return h;
 }
