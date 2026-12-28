@@ -942,13 +942,60 @@ function divider() {
     '</svg>';
 }
 
+var BLANK_PX = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+window._cleanArtMap = {};
+
+function stripBakedCheckerboard(src, cacheKey, flipV, cb) {
+  if (window._cleanArtMap[cacheKey]) { if (cb) cb(window._cleanArtMap[cacheKey]); return; }
+  try {
+    var saved = localStorage.getItem('tlc_art_' + cacheKey);
+    if (saved) { window._cleanArtMap[cacheKey] = saved; if (cb) cb(saved); return; }
+  } catch (e) {}
+
+  var img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = function() {
+    var scale = Math.min(1, 560 / img.width);
+    var cv = document.createElement('canvas');
+    cv.width = Math.round(img.width * scale);
+    cv.height = Math.round(img.height * scale);
+    var ctx = cv.getContext('2d');
+    if (flipV) { ctx.translate(0, cv.height); ctx.scale(1, -1); }
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    var im = ctx.getImageData(0, 0, cv.width, cv.height), d = im.data;
+    for (var i = 0; i < d.length; i += 4) {
+      var r = d[i], g = d[i + 1], b = d[i + 2];
+      var maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+      if ((maxC - minC) < 16 && maxC > 175) d[i + 3] = 0;
+    }
+    ctx.putImageData(im, 0, 0);
+    var outUrl = cv.toDataURL('image/png');
+    window._cleanArtMap[cacheKey] = outUrl;
+    try { localStorage.setItem('tlc_art_' + cacheKey, outUrl); } catch (e) {}
+    if (cb) cb(outUrl);
+  };
+  img.onerror = function() { if (cb) cb(src); };
+  img.src = src;
+}
+
+stripBakedCheckerboard('./assets/header-wreath.png', 'wreath', false, function(u) {
+  qa('img[data-clean-art="wreath"]').forEach(function(el) { el.src = u; });
+});
+stripBakedCheckerboard('./assets/floral-divider.png', 'divider_flip', true, function(u) {
+  qa('img[data-clean-art="divider"]').forEach(function(el) { el.src = u; });
+});
+
+function wreathArt(widthPx) {
+  var w = widthPx || 150;
+  var cur = window._cleanArtMap.wreath || BLANK_PX;
+  return '<div class="emptyart" style="text-align:center;margin:0 auto 10px;">' +
+    '<img data-clean-art="wreath" src="' + cur + '" alt="Academy T.L.C." style="width:' + w + 'px;max-width:56%;height:auto;display:inline-block;"></div>';
+}
+
 function emptyArt() {
-  return '<svg class="emptyart" viewBox="0 0 180 105" aria-hidden="true">' +
-    tlcOliveBranch(22, 82, 0.8, -32, false) +
-    tlcOliveBranch(158, 82, 0.8, 32, true) +
-    tlcDoveMark(90, 38, 1.15) +
-    tlcCrossEmblem(90, 72, 22, TLC_PALETTE.gold) +
-    '</svg>';
+  var cur = window._cleanArtMap.divider_flip || BLANK_PX;
+  return '<div class="emptyart" style="text-align:center;margin:0 auto 10px;">' +
+    '<img data-clean-art="divider" src="' + cur + '" alt="Academy T.L.C." style="width:190px;max-width:68%;height:auto;display:inline-block;"></div>';
 }
 
 function getCleanWreathUrl(cb) {
@@ -1896,7 +1943,7 @@ function vPrayerWall() {
 
   var list = window._groupPrayers;
   if (!list.length) {
-    return h + '<div class="card empty">' + wreathArt(135) + '<h3>No community requests posted yet</h3><p>Have a prayer need on your heart? Tap Submit Request above to send it privately to our team or request it on the wall.</p><button class="btn pri" onclick="openGroupPrayerForm()">' + ic('plus') + ' Submit Prayer Request</button></div>';
+    return h + '<div class="card empty">' + emptyArt() + '<h3>No community requests posted yet</h3><p>Have a prayer need on your heart? Tap Submit Request above to send it privately to our team or request it on the wall.</p><button class="btn pri" onclick="openGroupPrayerForm()">' + ic('plus') + ' Submit Prayer Request</button></div>';
   }
 
   var prayedMap = (S.settings.groupWallPrayed && S.settings.groupWallPrayed.data) || {};
@@ -1909,7 +1956,7 @@ function vPrayerWall() {
   });
 
   if (!visibleList.length) {
-    return h + '<div class="card empty">' + wreathArt(135) + '<h3>No community requests to display</h3><p>Have a prayer need on your heart? Tap Submit Request above to send it privately to our team or request it on the wall.</p><button class="btn pri" onclick="openGroupPrayerForm()">' + ic('plus') + ' Submit Prayer Request</button></div>';
+    return h + '<div class="card empty">' + emptyArt() + '<h3>No community requests to display</h3><p>Have a prayer need on your heart? Tap Submit Request above to send it privately to our team or request it on the wall.</p><button class="btn pri" onclick="openGroupPrayerForm()">' + ic('plus') + ' Submit Prayer Request</button></div>';
   }
 
   h += '<div class="stack" style="gap:12px;">' + visibleList.map(function(item) {
@@ -2040,7 +2087,7 @@ function vAnswered() {
   if (list.length) {
     h += '<div style="margin-bottom:14px;"><button type="button" class="btn sm" style="border-color:var(--gold); background:var(--gold2);" onclick="openTestimonyKeepsake()">📥 Export Keepsake</button></div>';
   }
-  if (!list.length) return h + '<div class="card empty">' + wreathArt(135) + '<h3>No answered prayers yet</h3><p>When God answers a prayer on your list, tap <b>Answered</b> to record His faithfulness here.</p></div>';
+  if (!list.length) return h + '<div class="card empty">' + emptyArt() + '<h3>No answered prayers yet</h3><p>When God answers a prayer on your list, tap <b>Answered</b> to record His faithfulness here.</p></div>';
   h += '<div class="stack">' + list.map(function (p) {
     var w = p.start && p.answeredOn ? daysBetween(p.start, p.answeredOn) : null;
     return '<div class="card ans" style="padding:18px 20px; cursor:pointer;" onclick="markAnswered(\'' + p.id + '\')">' +
@@ -2057,6 +2104,7 @@ function vAnswered() {
   }).join('') + '</div>';
   return h;
 }
+
 
 
 
@@ -3004,21 +3052,18 @@ function boot() {
  * Renders the permanent Daily Welcome screen layout that displays on every single login.
  */
 function showDailyWelcomeScreen() {
-          var content = '<div style="text-align:center; padding:10px 0;">' + 
-                '  ' + emptyArt() + 
-                '  <div style="font-family:var(--sans); font-size:26px; font-weight:700; color:var(--rose-d); margin:16px 0 4px; line-height:1.2;">WELCOME TO </div>' +
-                '  <div style="font-family:var(--serif); font-style:italic; font-size:26px; color:var(--sage); margin-bottom:12px;">Academy of The Lord\'s Children</div>' +
-                '  <p style="font-family:var(--serif); font-size:17px; line-height:1.5; color:var(--ink); margin:0 0 20px;">Where Jesus is the cornerstone. We are so glad you are here!</p>' +
-                '</div>';
+  var content = '<div style="text-align:center; padding:10px 0;">' +
+    '  ' + wreathArt(150) +
+    '  <div style="font-family:var(--sans); font-size:26px; font-weight:700; color:var(--rose-d); margin:16px 0 4px; line-height:1.2;">WELCOME TO </div>' +
+    '  <div style="font-family:var(--serif); font-style:italic; font-size:26px; color:var(--sage); margin-bottom:12px;">Academy of The Lord\'s Children</div>' +
+    '  <p style="font-family:var(--serif); font-size:17px; line-height:1.5; color:var(--ink); margin:0 0 20px;">Where Jesus is the cornerstone. We are so glad you are here!</p>' +
+    '</div>';
 
-
-
-
-                
   var footer = '<button class="btn pri" style="width:100%; font-weight:600; padding:12px;" onclick="progressFromWelcomeScreen()">Step out in Faith</button>';
-  
+
   openModal('Academy T.L.C', content, footer, false); // False completely prevents closing by clicking outside the box
 }
+
 
 /**
  * Validates whether the user is a newcomer or a returning member upon progression.
@@ -5617,7 +5662,7 @@ function openVerseCard(ref, text, tr) {
   window._shareCardData = { ref: ref, text: text, tr: tr || '' };
   window._shareCardTxt = '“' + text + '” — ' + ref + (tr ? ' (' + tr + ')' : '');
   var body = '<div style="background:#FDFBF7;border:2px solid #D4AF37;border-radius:20px;padding:28px 22px;text-align:center;position:relative;overflow:hidden;box-shadow:0 10px 28px rgba(15,74,83,0.12);">' +
-    '  <div style="margin-bottom:6px;"><img src="./assets/header-wreath.png" alt="Academy T.L.C." style="width:110px;height:auto;display:inline-block;mix-blend-mode:multiply;"></div>' +
+    emptyArt() +
     '  <div style="font-family:var(--serif);font-style:italic;font-size:22px;line-height:1.5;color:#1B2A32;margin:8px 0 14px;position:relative;">“' + esc(text) + '”</div>' +
     '  <div style="font-family:var(--sans);font-weight:600;font-size:13px;letter-spacing:0.12em;text-transform:uppercase;color:#1B6B78;">' + esc(ref) + (tr ? ' · ' + esc(tr) : '') + '</div>' +
     divider() +
@@ -5634,7 +5679,7 @@ function downloadVerseCardImage() {
   var d = window._shareCardData;
   if (!d) return;
 
-  var renderCardCanvas = function(wreathImg) {
+  var renderCardCanvas = function(divImg) {
     var cv = document.createElement('canvas');
     cv.width = 1080; cv.height = 1080;
     var ctx = cv.getContext('2d');
@@ -5647,13 +5692,10 @@ function downloadVerseCardImage() {
     ctx.lineWidth = 2;
     ctx.strokeRect(68, 68, 944, 944);
 
-    if (wreathImg && wreathImg.width) {
-      var targetW = 240;
-      var targetH = Math.round((wreathImg.height / wreathImg.width) * targetW);
-      ctx.save();
-      ctx.globalCompositeOperation = 'multiply';
-      ctx.drawImage(wreathImg, (1080 - targetW) / 2, 105, targetW, targetH);
-      ctx.restore();
+    if (divImg && divImg.width) {
+      var targetW = 340;
+      var targetH = Math.round((divImg.height / divImg.width) * targetW);
+      ctx.drawImage(divImg, (1080 - targetW) / 2, 115, targetW, targetH);
     }
 
     var fullText = '“' + d.text + '”';
@@ -5706,11 +5748,12 @@ function downloadVerseCardImage() {
     }, 'image/png');
   };
 
-  var img = new Image();
-  img.crossOrigin = 'anonymous';
-  img.onload = function() { renderCardCanvas(img); };
-  img.onerror = function() { renderCardCanvas(null); };
-  img.src = './assets/header-wreath.png';
+  stripBakedCheckerboard('./assets/floral-divider.png', 'divider_flip', true, function(cleanUrl) {
+    var img = new Image();
+    img.onload = function() { renderCardCanvas(img); };
+    img.onerror = function() { renderCardCanvas(null); };
+    img.src = cleanUrl;
+  });
 }
 
 
