@@ -1103,8 +1103,10 @@ function counts(k) {
   if (k === 'prayers') return active().length;
   if (k === 'answered') return answered().length;
   if (k === 'journal') return entries().length;
+  if (k === 'prayerWall') return window._tlcTotalUnread || '';
   return '';
 }
+
 function render() {
   var v = UI.view;
   $('side').innerHTML = '<div class="brand">' + headerArt() + '<div class="nm" style="font-size: 32px; font-weight: 400; line-height: 1.1; color: var(--rose-d);">Academy TLC</div><div class="sub" style="font-size: 11px; margin-top: 6px; font-weight: 500;">Where Jesus is the cornerstone</div></div>' +
@@ -1962,7 +1964,8 @@ function vPrayerWall() {
   }
 
   h += '<div class="seg" style="margin-bottom:14px;">' +
-    [['wall', '🙏 Prayer Wall'], ['friends', '👥 Friends (' + (window._tlcFriends ? window._tlcFriends.length : 0) + ')'], ['chat', '💬 Fellowship Chat']].map(function(t) {
+       [['wall', '🙏 Prayer Wall'], ['friends', '👥 Friends (' + (window._tlcFriends ? window._tlcFriends.length : 0) + ')'], ['chat', '💬 Chat' + (window._tlcTotalUnread ? ' (' + window._tlcTotalUnread + ')' : '')]].map(function(t) {
+
       return '<button type="button" class="' + (UI.commSubTab === t[0] ? 'on' : '') + '" onclick="UI.commSubTab=\'' + t[0] + '\';if(typeof loadFellowshipData_===\'function\')loadFellowshipData_();render()">' + t[1] + '</button>';
     }).join('') +
     '</div>';
