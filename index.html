@@ -175,7 +175,7 @@
     });
   }
 
-   window.preloadAllImages = function() {
+  window.preloadAllImages = function() {
     // Tier 1: Critical UI & Welcome Modal images (must finish decoding before splash hides)
     var criticalImgs = [
       './splash.png',
@@ -267,23 +267,24 @@
       }));
     }
 
+    // Pre-clean the welcome wreath before hiding the splash screen
+    var cleanWreathTask = new Promise(function(resolve) {
+      if (typeof getCleanWreathUrl === 'function') {
+        getCleanWreathUrl(function() { resolve(); });
+      } else {
+        resolve();
+      }
+    });
+
     // Start decoding sticker sheets quietly in the background without blocking Tier 1
     setTimeout(function() { decodeList(stickerImgs); }, 400);
 
-    // Block splash screen until ALL critical UI images (including header-wreath.png) finish decoding (8s safety cap)
+    // Block splash screen until ALL critical UI images AND wreath cleanup finish (8s safety cap)
     return Promise.race([
-      decodeList(criticalImgs),
+      Promise.all([decodeList(criticalImgs), cleanWreathTask]),
       new Promise(function(r) { setTimeout(r, 8000); })
     ]);
   };
 
   boot();
 </script>
-
-
-</body>
-</html>
-
-
-
-
