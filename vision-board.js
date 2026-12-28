@@ -1,18 +1,6 @@
-/* vision-board.js — Section 1 of 3: State, Photos, Text & Bible Cache */
+/* vision-board.js — Complete Interactive Vision Board */
 var VB_STORAGE_KEY = 'tlc_vision_board_v1';
 var _vbSelectedId = null;
-window._vbVerseChoices = [];
-window._vbBibleMem = null;
-
-var VB_BOOK_COUNTS = (typeof BOOKS !== 'undefined' && Array.isArray(BOOKS)) ? BOOKS : [
-  ['Genesis',50],['Exodus',40],['Leviticus',27],['Numbers',36],['Deuteronomy',34],['Joshua',24],['Judges',21],['Ruth',4],
-  ['1 Samuel',31],['2 Samuel',24],['1 Kings',22],['2 Kings',25],['1 Chronicles',29],['2 Chronicles',36],['Ezra',10],['Nehemiah',13],['Esther',10],
-  ['Job',42],['Psalms',150],['Proverbs',31],['Ecclesiastes',12],['Song of Solomon',8],['Isaiah',66],['Jeremiah',52],['Lamentations',5],
-  ['Ezekiel',48],['Daniel',12],['Hosea',14],['Joel',3],['Amos',9],['Obadiah',1],['Jonah',4],['Micah',7],['Nahum',3],['Habakkuk',3],['Zephaniah',3],['Haggai',2],['Zechariah',14],['Malachi',4],
-  ['Matthew',28],['Mark',16],['Luke',24],['John',21],['Acts',28],['Romans',16],['1 Corinthians',16],['2 Corinthians',13],['Galatians',6],['Ephesians',6],
-  ['Philippians',4],['Colossians',4],['1 Thessalonians',5],['2 Thessalonians',3],['1 Timothy',6],['2 Timothy',4],['Titus',3],['Philemon',1],
-  ['Hebrews',13],['James',5],['1 Peter',5],['2 Peter',3],['1 John',5],['2 John',1],['3 John',1],['Jude',1],['Revelation',22]
-];
 
 function loadVisionBoardState() {
   try {
@@ -59,8 +47,15 @@ window.addVisionTextBox = function() {
   var st = loadVisionBoardState();
   var uid = 'vb_txt_' + Date.now();
   st.items.push({
-    uid: uid, type: 'text', text: 'Write your vision & make it plain...',
-    font: 'Lora', color: '#0f4a53', x: 50, y: 130, w: 225, rot: 0
+    uid: uid,
+    type: 'text',
+    text: 'Write your vision & make it plain...',
+    font: 'Lora',
+    color: '#0f4a53',
+    x: 50,
+    y: 130,
+    w: 225,
+    rot: 0
   });
   _vbSelectedId = uid;
   saveVisionBoardState(st);
@@ -89,9 +84,19 @@ window.uploadVisionImage = function(input) {
       c.width = Math.round(img.width * scale);
       c.height = Math.round(img.height * scale);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      var dataUrl = c.toDataURL('image/jpeg', 0.82);
+
       var st = loadVisionBoardState();
       var uid = 'vb_img_' + Date.now();
-      st.items.push({ uid: uid, type: 'image', src: c.toDataURL('image/jpeg', 0.82), x: 50, y: 170, w: 185, rot: 0 });
+      st.items.push({
+        uid: uid,
+        type: 'image',
+        src: dataUrl,
+        x: 50,
+        y: 170,
+        w: 185,
+        rot: 0
+      });
       _vbSelectedId = uid;
       saveVisionBoardState(st);
       render();
@@ -108,71 +113,7 @@ window.openVisionStickers = function() {
   if (topBtn) { topBtn.click(); return; }
   if (typeof toast === 'function') toast('Tap ✦ Stickers in the top bar to place stickers!');
 };
-
-async function getWorkingBibleData() {
-  if (window._vbBibleMem) return window._vbBibleMem;
-  if (typeof BIBLE_CACHE !== 'undefined') {
-    if (BIBLE_CACHE.BSB && BIBLE_CACHE.BSB.Genesis) { window._vbBibleMem = BIBLE_CACHE.BSB; return window._vbBibleMem; }
-    if (BIBLE_CACHE.KJV && BIBLE_CACHE.KJV.Genesis) { window._vbBibleMem = BIBLE_CACHE.KJV; return window._vbBibleMem; }
-  }
-  if (typeof loadLocalBible === 'function') {
-    try {
-      var loaded = await loadLocalBible('BSB');
-      if (loaded && loaded.Genesis) { window._vbBibleMem = loaded; return window._vbBibleMem; }
-    } catch (e) {}
-  }
-  var urls = ['./bsb.json', './kjv.json', 'bsb.json', 'kjv.json'];
-  for (var i = 0; i < urls.length; i++) {
-    try {
-      var res = await fetch(urls[i]);
-      if (res.ok) {
-        var json = await res.json();
-        if (json && json.Genesis) { window._vbBibleMem = json; return window._vbBibleMem; }
-      }
-    } catch (err) {}
-  }
-  return null;
-}
-
-/* vision-board.js — Section 2 of 3: Scripture Picker Modal & Export Image */
-window.syncVbChapters = function() {
-  var bk = ((document.getElementById('vb_b_book') || {}).value || 'Psalms').trim();
-  var chSel = document.getElementById('vb_b_chap');
-  if (!chSel) return;
-  var found = VB_BOOK_COUNTS.find(function(b) { return b[0] === bk; });
-  var maxCh = found ? found[1] : 50;
-  var opts = '';
-  for (var c = 1; c <= maxCh; c++) opts += '<option value="' + c + '">' + c + '</option>';
-  chSel.innerHTML = opts;
-  window.syncVbVerses();
-};
-
-window.syncVbVerses = function() {
-  var bk = ((document.getElementById('vb_b_book') || {}).value || 'Psalms').trim();
-  var ch = String((document.getElementById('vb_b_chap') || {}).value || '1').trim();
-  var vsSel = document.getElementById('vb_b_ver');
-  if (!vsSel) return;
-  var maxVs = (bk === 'Psalms' && ch === '119') ? 176 : 60;
-  if (window._vbBibleMem && window._vbBibleMem[bk] && window._vbBibleMem[bk][ch]) {
-    maxVs = Object.keys(window._vbBibleMem[bk][ch]).length || maxVs;
-  }
-  var opts = '';
-  for (var v = 1; v <= maxVs; v++) opts += '<option value="' + v + '">' + v + '</option>';
-  vsSel.innerHTML = opts;
-};
-
-window.addDecoratedVerseToBoard = function(ref, text) {
-  var st = loadVisionBoardState();
-  var uid = 'vb_verse_' + Date.now();
-  st.items.push({
-    uid: uid, type: 'verse', ref: ref, text: text,
-    font: 'Lora', color: '#0f4a53', x: 50, y: 200, w: 265, rot: 0
-  });
-  _vbSelectedId = uid;
-  saveVisionBoardState(st);
-  render();
-  if (typeof toast === 'function') toast('Scripture card added to Vision Board!');
-};
+window._vbVerseChoices = [];
 
 window.pickVisionVerseIdx = function(idx) {
   var item = window._vbVerseChoices[idx];
@@ -181,46 +122,13 @@ window.pickVisionVerseIdx = function(idx) {
   if (m) m.remove();
 };
 
-window.insertBibleLookupToVision = async function() {
-  var statusEl = document.getElementById('vbLookupStatus');
-  var btn = document.getElementById('vbAddVerseSubmitBtn');
-  var bk = ((document.getElementById('vb_b_book') || {}).value || 'Psalms').trim();
-  var ch = String((document.getElementById('vb_b_chap') || {}).value || '1').trim();
-  var vs = String((document.getElementById('vb_b_ver') || {}).value || '1').trim();
-  var refLabel = bk + ' ' + ch + ':' + vs;
-
-  if (btn) { btn.disabled = true; btn.textContent = 'Adding...'; }
-  if (statusEl) { statusEl.style.display = 'block'; statusEl.style.color = '#0f4a53'; statusEl.textContent = 'Loading ' + refLabel + '...'; }
-
-  var store = await getWorkingBibleData();
-  var bookKey = store ? Object.keys(store).find(function(k) { return k.toLowerCase().trim() === bk.toLowerCase(); }) : null;
-  var foundText = (bookKey && store[bookKey] && store[bookKey][ch] && store[bookKey][ch][vs]) ? store[bookKey][ch][vs] : '';
-
-  if (!foundText && typeof lookupSingleVerseOffline_ === 'function') {
-    try {
-      var res = await lookupSingleVerseOffline_(refLabel, 'BSB');
-      if (res && res.ok) foundText = res.text;
-    } catch (e) {}
-  }
-
-  if (!foundText) {
-    if (btn) { btn.disabled = false; btn.textContent = '+ Add This Bible Verse'; }
-    if (statusEl) { statusEl.style.color = '#8c3b3b'; statusEl.textContent = 'Verse ' + refLabel + ' does not exist—try a lower verse number.'; }
-    return;
-  }
-
-  window._vbVerseChoices.push({ ref: refLabel, text: foundText });
-  window.pickVisionVerseIdx(window._vbVerseChoices.length - 1);
-};
-
 window.openVisionVersePicker = function() {
   var old = document.getElementById('vbVerseModal');
   if (old) old.remove();
-  getWorkingBibleData();
 
-  var savedList = (typeof S !== 'undefined' && S.verses)
-    ? Object.values(S.verses).filter(function(v) { return v && !String(v.id || '').startsWith('sys_v_'); })
-    : [];
+  var savedList = (typeof S !== 'undefined' && Array.isArray(S.scriptures)) ? S.scriptures : [];
+  var hlMap = (typeof S !== 'undefined' && S.highlights) ? S.highlights : {};
+  var hlKeys = Object.keys(hlMap);
 
   var presets = [
     { ref: 'Habakkuk 2:2', text: 'Write the vision, and make it plain upon tables, that he may run that readeth it.' },
@@ -232,52 +140,113 @@ window.openVisionVersePicker = function() {
   ];
 
   window._vbVerseChoices = [];
-  var pillSelCss = 'width:100%;min-width:0;padding:8px 14px;border-radius:999px;border:1.5px solid #d5bc82;background:#fffdf8;color:#142b44;font-size:0.86rem;font-weight:600;box-sizing:border-box;';
+  var books = (typeof BIBLE_BOOKS !== 'undefined')
+    ? BIBLE_BOOKS.map(function(b) { return b[0]; })
+    : ['Genesis', 'Psalms', 'Proverbs', 'Isaiah', 'Matthew', 'John', 'Romans', 'Philippians'];
 
   var m = document.createElement('div');
   m.id = 'vbVerseModal';
-  m.style.cssText = 'position:fixed;inset:0;background:rgba(14,55,62,0.58);backdrop-filter:blur(4px);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;';
-  m.onpointerdown = function(e) { e.stopPropagation(); };
-  m.onclick = function(e) { e.stopPropagation(); if (e.target === m) m.remove(); };
+  m.style.cssText = 'position:fixed;inset:0;background:rgba(14,55,62,0.58);backdrop-filter:blur(4px);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;';
+  m.onclick = function(e) { if (e.target === m) m.remove(); };
 
-  var inner = '<div class="card" style="width:100%;max-width:480px;max-height:84vh;overflow-y:auto;padding:20px;background:#fffdf8;border:1.5px solid #c69c3a;border-radius:22px;">';
-  inner += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;"><h3 style="margin:0;color:#0f4a53;">Add Decorated Scripture Card</h3><button type="button" class="iconbtn" onclick="document.getElementById(\'vbVerseModal\').remove()">✕</button></div>';
-
-  inner += '<div style="background:rgba(243,234,219,0.75);border:1px solid rgba(198,156,58,0.45);border-radius:16px;padding:14px;margin-bottom:16px;">';
-  inner += '<div class="ey" style="font-size:10.5px;margin-bottom:10px;color:#0f4a53;">1. Pick Any Verse From The Bible</div>';
-  inner += '<div style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px;">';
-  inner += '  <div><label class="ey" style="display:block;font-size:10px;margin-bottom:4px;color:#6d5f4e;">Book</label><select id="vb_b_book" style="' + pillSelCss + '" onchange="syncVbChapters()">' + VB_BOOK_COUNTS.map(function(bk) { return '<option value="' + esc(bk[0]) + '"' + (bk[0] === 'Psalms' ? ' selected' : '') + '>' + esc(bk[0]) + '</option>'; }).join('') + '</select></div>';
-  inner += '  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">';
-  inner += '    <div><label class="ey" style="display:block;font-size:10px;margin-bottom:4px;color:#6d5f4e;">Chapter</label><select id="vb_b_chap" style="' + pillSelCss + '" onchange="syncVbVerses()"></select></div>';
-  inner += '    <div><label class="ey" style="display:block;font-size:10px;margin-bottom:4px;color:#6d5f4e;">Verse</label><select id="vb_b_ver" style="' + pillSelCss + '"></select></div>';
+  var inner = '<div class="card" style="width:100%;max-width:500px;max-height:84vh;overflow-y:auto;padding:20px;background:#fffdf8;border:1.5px solid #c69c3a;border-radius:20px;box-shadow:0 16px 40px rgba(14,55,62,0.3);">';
+  inner += '  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">';
+  inner += '    <h3 style="margin:0;color:#0f4a53;">Add Decorated Scripture Card</h3>';
+  inner += '    <button type="button" class="iconbtn" onclick="document.getElementById(\'vbVerseModal\').remove()">✕</button>';
   inner += '  </div>';
-  inner += '</div>';
-  inner += '<div id="vbLookupStatus" style="display:none;font-size:12.5px;color:#8c3b3b;margin-bottom:8px;font-weight:600;"></div>';
-  inner += '<button type="button" id="vbAddVerseSubmitBtn" class="btn sm pri" style="width:100%;border-radius:999px;padding:10px 16px;" onclick="insertBibleLookupToVision()">+ Add This Bible Verse</button></div>';
 
-  if (savedList.length) {
-    inner += '<div style="margin-bottom:16px;"><div class="ey" style="font-size:10.5px;margin-bottom:8px;color:#0f4a53;">2. Your Saved Verses</div>';
+  inner += '  <div style="background:rgba(243,234,219,0.75);border:1px solid rgba(198,156,58,0.45);border-radius:14px;padding:12px;margin-bottom:14px;">';
+  inner += '    <div class="ey" style="font-size:10.5px;margin-bottom:8px;color:#0f4a53;">1. Pick Any Verse From The Bible</div>';
+  inner += '    <div style="display:grid;grid-template-columns:1.5fr 0.7fr 0.7fr;gap:6px;margin-bottom:8px;">';
+  inner += '      <select id="vb_b_book">' + books.map(function(bk) { return '<option value="' + esc(bk) + '">' + esc(bk) + '</option>'; }).join('') + '</select>';
+  inner += '      <input type="number" id="vb_b_chap" min="1" value="1" placeholder="Ch">';
+  inner += '      <input type="number" id="vb_b_ver" min="1" value="1" placeholder="Vs">';
+  inner += '    </div>';
+  inner += '    <button type="button" class="btn sm pri" style="width:100%;" onclick="insertBibleLookupToVision()">+ Add This Bible Verse</button>';
+  inner += '  </div>';
+
+  if (savedList.length || hlKeys.length) {
+    inner += '  <div style="margin-bottom:14px;">';
+    inner += '    <div class="ey" style="font-size:10.5px;margin-bottom:6px;color:#0f4a53;">2. Your Saved &amp; Highlighted Verses</div>';
     savedList.slice(0, 8).forEach(function(sv) {
-      var ref = sv.ref || 'Saved Verse', txt = sv.text || '';
+      var ref = sv.ref || 'Saved Verse', txt = sv.text || sv.verse || '';
       var idx = window._vbVerseChoices.push({ ref: ref, text: txt }) - 1;
-      inner += '<div onclick="pickVisionVerseIdx(' + idx + ')" style="padding:10px 12px;border:1px solid rgba(198,156,58,0.4);border-radius:14px;margin-bottom:8px;cursor:pointer;background:#fff;"><b>⭐ ' + esc(ref) + '</b><div class="mu sm" style="margin-top:2px;">' + esc(txt.slice(0, 100)) + '</div></div>';
+      inner += '<div onclick="pickVisionVerseIdx(' + idx + ')" style="padding:8px 10px;border:1px solid rgba(198,156,58,0.35);border-radius:10px;margin-bottom:6px;cursor:pointer;background:#fff;"><b>⭐ ' + esc(ref) + '</b><div class="mu sm">' + esc(txt.slice(0, 95)) + '</div></div>';
     });
-    inner += '</div>';
+    hlKeys.slice(0, 6).forEach(function(hk) {
+      var hObj = hlMap[hk];
+      var hTxt = (typeof hObj === 'string') ? hObj : (hObj && hObj.text ? hObj.text : '');
+      if (hTxt) {
+        var idx = window._vbVerseChoices.push({ ref: hk, text: hTxt }) - 1;
+        inner += '<div onclick="pickVisionVerseIdx(' + idx + ')" style="padding:8px 10px;border:1px solid rgba(198,156,58,0.35);border-radius:10px;margin-bottom:6px;cursor:pointer;background:#fff;"><b>🖍️ ' + esc(hk) + '</b><div class="mu sm">' + esc(hTxt.slice(0, 95)) + '</div></div>';
+      }
+    });
+    inner += '  </div>';
   }
 
-  inner += '<div class="ey" style="font-size:10.5px;margin-bottom:8px;color:#0f4a53;">3. Vision &amp; Promise Presets</div>';
+  inner += '  <div class="ey" style="font-size:10.5px;margin-bottom:6px;color:#0f4a53;">3. Vision &amp; Promise Presets</div>';
   presets.forEach(function(pr) {
     var idx = window._vbVerseChoices.push(pr) - 1;
-    inner += '<div onclick="pickVisionVerseIdx(' + idx + ')" style="padding:10px 12px;border:1px solid rgba(198,156,58,0.4);border-radius:14px;margin-bottom:8px;cursor:pointer;background:#fff;"><b>📖 ' + esc(pr.ref) + '</b><div class="mu sm" style="margin-top:2px;">' + esc(pr.text) + '</div></div>';
+    inner += '<div onclick="pickVisionVerseIdx(' + idx + ')" style="padding:8px 10px;border:1px solid rgba(198,156,58,0.35);border-radius:10px;margin-bottom:6px;cursor:pointer;background:#fff;"><b>📖 ' + esc(pr.ref) + '</b><div class="mu sm">' + esc(pr.text) + '</div></div>';
   });
 
   inner += '</div>';
   m.innerHTML = inner;
   document.body.appendChild(m);
-  window.syncVbChapters();
 };
 
-/* vision-board.js — Part 3A: PNG Image Export & Toolbar HTML */
+
+window.insertBibleLookupToVision = function() {
+  var bkEl = document.getElementById('vb_b_book');
+  var chEl = document.getElementById('vb_b_chap');
+  var vsEl = document.getElementById('vb_b_ver');
+  var bk = bkEl ? bkEl.value : 'Psalms';
+  var ch = chEl ? (parseInt(chEl.value, 10) || 1) : 1;
+  var vs = vsEl ? (parseInt(vsEl.value, 10) || 1) : 1;
+  var refLabel = bk + ' ' + ch + ':' + vs;
+  var foundText = '';
+
+  if (typeof getOfflinePassage === 'function') {
+    var res = getOfflinePassage(refLabel, (typeof UI !== 'undefined' && UI.bibleVer) ? UI.bibleVer : 'kjv');
+    if (res && res.verses && res.verses.length) {
+      foundText = res.verses.map(function(v) { return v.text; }).join(' ');
+    }
+  }
+  if (!foundText && typeof window.BIBLE_OFFLINE === 'object') {
+    var verObj = window.BIBLE_OFFLINE[(typeof UI !== 'undefined' && UI.bibleVer) || 'kjv'] || window.BIBLE_OFFLINE.kjv;
+    if (verObj && verObj[bk] && verObj[bk][ch] && verObj[bk][ch][vs]) {
+      foundText = verObj[bk][ch][vs];
+    }
+  }
+  if (!foundText) {
+    if (typeof toast === 'function') toast('Verse not found—check chapter/verse number.');
+    return;
+  }
+  addDecoratedVerseToBoard(refLabel, foundText);
+  var m = document.getElementById('vbVerseModal');
+  if (m) m.remove();
+};
+
+window.addDecoratedVerseToBoard = function(ref, text) {
+  var st = loadVisionBoardState();
+  var uid = 'vb_verse_' + Date.now();
+  st.items.push({
+    uid: uid,
+    type: 'verse',
+    ref: ref,
+    text: text,
+    font: 'Lora',
+    color: '#0f4a53',
+    x: 50,
+    y: 200,
+    w: 265,
+    rot: 0
+  });
+  _vbSelectedId = uid;
+  saveVisionBoardState(st);
+  render();
+  if (typeof toast === 'function') toast('Scripture card added to Vision Board!');
+};
 window.exportVisionBoardImage = function() {
   var canvasEl = document.getElementById('visionBoardCanvas');
   if (!canvasEl) return;
@@ -364,7 +333,6 @@ window.exportVisionBoardImage = function() {
     if (typeof toast === 'function') toast('Could not export image on this browser.');
   }
 };
-
 window.vVisionBoard = function() {
   var st = loadVisionBoardState();
   var selItem = st.items.find(function(x) { return x.uid === _vbSelectedId; });
@@ -386,7 +354,7 @@ window.vVisionBoard = function() {
   h += '      <button type="button" class="btn sm" style="border-color:#c69c3a;" onclick="exportVisionBoardImage()">📥 Save Image</button>';
   h += '    </div>';
   h += '  </div>';
-  /* vision-board.js — Part 3B: Canvas Items & Drag/Resize Handlers */
+
   if (selItem) {
     h += '  <div id="vbTransformBar" style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(197,155,72,0.35);display:flex;flex-wrap:wrap;gap:6px;align-items:center;">';
     h += '    <span class="ey" style="font-size:10px;">Arrange:</span>';
@@ -454,46 +422,101 @@ window.vVisionBoard = function() {
   h += '</div>';
   return h;
 };
-
 document.addEventListener('pointerdown', function(e) {
   var canvas = document.getElementById('visionBoardCanvas');
   if (!canvas) return;
-  if (e.target === canvas) { if (_vbSelectedId) { _vbSelectedId = null; render(); } return; }
+
+  if (e.target === canvas) {
+    if (_vbSelectedId) {
+      _vbSelectedId = null;
+      render();
+    }
+    return;
+  }
+
   var resUid = e.target.dataset && e.target.dataset.vbResize;
   if (resUid) {
-    e.stopPropagation(); e.preventDefault();
+    e.stopPropagation();
+    e.preventDefault();
     var st = loadVisionBoardState(), it = st.items.find(function(x) { return x.uid === resUid; });
     if (!it) return;
     var sx = e.clientX, sw = it.w, box = e.target.parentElement;
-    var onMove = function(mv) { it.w = Math.max(90, sw + (mv.clientX - sx) * 1.3); box.style.width = it.w + 'px'; };
-    var onUp = function() { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); saveVisionBoardState(st); };
-    window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
+    var onMove = function(mv) {
+      it.w = Math.max(90, sw + (mv.clientX - sx) * 1.3);
+      box.style.width = it.w + 'px';
+    };
+    var onUp = function() {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      saveVisionBoardState(st);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
     return;
   }
+
   if (e.target.tagName === 'BUTTON') return;
+
   var wrap = e.target.closest('.vb-item');
   if (!wrap) return;
+
   var uid = wrap.dataset.uid;
   var isDragPill = e.target.dataset && e.target.dataset.vbDrag;
   var isTextEditor = e.target.classList && e.target.classList.contains('vb-text-box');
+
   if (isTextEditor && _vbSelectedId === uid && !isDragPill) return;
-  e.preventDefault(); _vbSelectedId = uid;
+
+  e.preventDefault();
+  _vbSelectedId = uid;
+
   var st2 = loadVisionBoardState(), it2 = st2.items.find(function(x) { return x.uid === uid; });
   if (!it2) return;
-  var cw = canvas.clientWidth || 1, ch = canvas.clientHeight || 660;
-  var sx2 = e.clientX, sy2 = e.clientY, startLeftPx = (it2.x / 100) * cw, startTopPx = it2.y, moved = false;
+
+  var cw = canvas.clientWidth || 1;
+  var ch = canvas.clientHeight || 660;
+  var sx2 = e.clientX, sy2 = e.clientY;
+  var startLeftPx = (it2.x / 100) * cw;
+  var startTopPx = it2.y;
+  var moved = false;
+
   var move = function(mv) {
-    var dx = mv.clientX - sx2, dy = mv.clientY - sy2;
+    var dx = mv.clientX - sx2;
+    var dy = mv.clientY - sy2;
     if (Math.abs(dx) > 2 || Math.abs(dy) > 2) moved = true;
     if (!moved) return;
-    it2.x = Number(((Math.max(24, Math.min(cw - 24, startLeftPx + dx)) / cw) * 100).toFixed(2));
-    it2.y = Math.round(Math.max(24, Math.min(ch - 24, startTopPx + dy)));
-    wrap.style.left = it2.x + '%'; wrap.style.top = it2.y + 'px';
+
+    var nextLeftPx = Math.max(24, Math.min(cw - 24, startLeftPx + dx));
+    var nextTopPx = Math.max(24, Math.min(ch - 24, startTopPx + dy));
+    it2.x = Number(((nextLeftPx / cw) * 100).toFixed(2));
+    it2.y = Math.round(nextTopPx);
+
+    wrap.style.left = it2.x + '%';
+    wrap.style.top = it2.y + 'px';
   };
+
   var up = function() {
-    window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
-    if (moved) saveVisionBoardState(st2);
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    if (moved) {
+      saveVisionBoardState(st2);
+    }
     render();
   };
-  window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+
+  window.addEventListener('pointermove', move);
+  window.addEventListener('pointerup', up);
 });
+
+/* Direct Event Binding for Vision Board 'Verse' Button (Ignores Modal Buttons) */
+document.addEventListener('click', function(e) {
+  if (e.target.closest('#vbVerseModal')) return;
+  var btn = e.target.closest('button');
+  if (!btn) return;
+  if (UI && UI.view === 'vision' && btn.textContent && btn.textContent.indexOf('Verse') !== -1) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (typeof window.openVisionVersePicker === 'function') {
+      window.openVisionVersePicker();
+    }
+  }
+}, true);
