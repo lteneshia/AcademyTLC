@@ -998,54 +998,53 @@ stripBakedCheckerboard('./assets/floral-divider.png', 'divider_v2', false, funct
   qa('img[data-clean-art="divider"]').forEach(function(el) { el.src = u; });
 }, true);
 
-function wreathArt(widthPx) {
-  var w = widthPx || 150;
-  var cur = window._cleanArtMap.wreath || BLANK_PX;
-  return '<div class="emptyart" style="text-align:center;margin:0 auto 10px;">' +
-    '<img data-clean-art="wreath" src="' + cur + '" alt="Academy T.L.C." style="width:' + w + 'px;max-width:56%;height:auto;display:inline-block;"></div>';
-}
-
-function emptyArt() {
-  var cur = window._cleanArtMap.divider_v2 || BLANK_PX;
-  return '<div class="emptyart" style="text-align:center;margin:0 auto 10px;">' +
-    '<img data-clean-art="divider" src="' + cur + '" alt="Academy T.L.C." style="width:220px;max-width:76%;height:auto;display:inline-block;"></div>';
-}
-
-
 function getCleanWreathUrl(cb) {
-  if (window._cleanWreathDataUrl) { cb(window._cleanWreathDataUrl); return; }
+  if (window._cleanWreathDataUrl) { if (cb) cb(window._cleanWreathDataUrl); return; }
+  try {
+    var saved = localStorage.getItem('tlc_clean_wreath_v1');
+    if (saved) {
+      window._cleanWreathDataUrl = saved;
+      if (cb) cb(saved);
+      return;
+    }
+  } catch (e) {}
+
   var img = new Image();
   img.crossOrigin = 'anonymous';
   img.onload = function() {
+    var maxDim = 420;
+    var scale = Math.min(1, maxDim / Math.max(img.width, img.height));
     var cv = document.createElement('canvas');
-    cv.width = img.width; cv.height = img.height;
+    cv.width = Math.round(img.width * scale);
+    cv.height = Math.round(img.height * scale);
     var ctx = cv.getContext('2d');
-    ctx.drawImage(img, 0, 0);
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
     var im = ctx.getImageData(0, 0, cv.width, cv.height), d = im.data;
     for (var i = 0; i < d.length; i += 4) {
       var r = d[i], g = d[i + 1], b = d[i + 2];
       if ((Math.max(r, g, b) - Math.min(r, g, b)) < 16 && Math.max(r, g, b) > 175) d[i + 3] = 0;
     }
     ctx.putImageData(im, 0, 0);
-    window._cleanWreathDataUrl = cv.toDataURL('image/png');
-    cb(window._cleanWreathDataUrl);
+    var cleanUrl = cv.toDataURL('image/png');
+    window._cleanWreathDataUrl = cleanUrl;
+    try { localStorage.setItem('tlc_clean_wreath_v1', cleanUrl); } catch (e) {}
+    if (cb) cb(cleanUrl);
   };
-  img.onerror = function() { cb('./assets/header-wreath.png'); };
+  img.onerror = function() { if (cb) cb('./assets/header-wreath.png'); };
   img.src = './assets/header-wreath.png';
 }
 
 function wreathArt(widthPx) {
-  var w = widthPx || 130;
-  setTimeout(function() {
+  var w = widthPx || 150;
+  var cur = window._cleanWreathDataUrl || (window._cleanArtMap && window._cleanArtMap.wreath) || BLANK_PX;
+  if (!window._cleanWreathDataUrl) {
     getCleanWreathUrl(function(url) {
       qa('img.tlc-clean-wreath').forEach(function(el) { el.src = url; });
     });
-  }, 10);
+  }
   return '<div class="emptyart" style="text-align:center;margin:0 auto 10px;">' +
-    '<img class="tlc-clean-wreath" src="' + (window._cleanWreathDataUrl || './assets/header-wreath.png') + '" alt="Academy T.L.C." style="width:' + w + 'px;max-width:52%;height:auto;display:inline-block;">' +
-    '</div>';
+    '<img class="tlc-clean-wreath" src="' + cur + '" alt="Academy T.L.C." style="width:' + w + 'px;max-width:56%;height:auto;display:inline-block;"></div>';
 }
-
 
 
 
