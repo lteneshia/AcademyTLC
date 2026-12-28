@@ -3424,6 +3424,7 @@ function vAdminPlan() {
     ) +
     '</div>';
 
+
   if (!window._liveGroupPlanRows && !window._rawAdminPlan) {
     setTimeout(loadDirectAdminPlan, 50);
     return h + '<div class="card" style="text-align:center; padding:30px;"><div class="mu">' + ic('today', 'spin') + ' Loading reading plans...</div></div>';
