@@ -162,18 +162,29 @@
     cvs.addEventListener('pointerdown', function(e) {
       if (!_penActive || _pinch) return;
       if (e.button && e.button !== 0) return;
+
+      // Pass touches inside text fields straight through to native OS handwriting (Apple Scribble / S-Pen / Gboard)
+      var prevPE = cvs.style.pointerEvents;
+      cvs.style.pointerEvents = 'none';
+      var under = document.elementFromPoint(e.clientX, e.clientY);
+      cvs.style.pointerEvents = prevPE;
+      var textField = under && under.closest('textarea, input[type="text"], input[type="search"], [contenteditable="true"]');
+      if (textField) {
+        textField.focus();
+        return;
+      }
+
       e.preventDefault();
       cvs.setPointerCapture(e.pointerId);
       var r = cvs.getBoundingClientRect();
       var x = (e.clientX - r.left) / _pageZoom, y = (e.clientY - r.top) / _pageZoom;
       _isDrawing = true;
-      cvs._lastClientX = e.clientX;
-      cvs._lastClientY = e.clientY;
       if (_penTool === 'eraser') { eraseAtPoint(x, y); return; }
       _curStroke = { tool: _penTool, color: _penColor, size: _penSize, pts: [{ x: x, y: y, p: e.pressure || 0.5 }] };
       _strokes.push(_curStroke);
       redrawInkCanvas();
     });
+
 
     cvs.addEventListener('pointermove', function(e) {
       if (!_isDrawing || !_penActive || _pinch) return;
