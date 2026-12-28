@@ -12,6 +12,7 @@ const ASSETS = [
   './daily-planner.js',
   './daily-spread.js',
   './app.js',
+  './reading-plans.js',
   './journal-polish.js',
   './monthly-focus.js',
   './study-bookshelf.js',
