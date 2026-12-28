@@ -5676,6 +5676,7 @@ function downloadVerseCardImage() {
   img.src = './assets/header-wreath.png';
 }
 
+
   // Scripture reference & Academy TLC branding footer
   var refY = Math.min(845, startY + lines.length * lineH + 46);
   ctx.font = 'bold 28px Arial, sans-serif';
