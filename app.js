@@ -3383,9 +3383,11 @@ function renderTodayReadingQuickCard() {
  */
 function vAdminPlan() {
   var meta = (typeof getActivePlanMeta_ === 'function') ? getActivePlanMeta_() : { title: 'Academy T.L.C. Group Plan' };
-  var h = ph('Reading Plan', '📋 Daily Calendar', 'Active Plan: ' + meta.title,
-    '<button type="button" class="btn sm pri" onclick="openReadingPlanPickerModal()">📚 Choose Plan</button>'
-  );
+  var h = '<div onclick="if(event.target.tagName===\'H1\')tapSecretAdmin_()">' +
+    ph('Reading Plan', '📋 Daily Calendar', 'Active Plan: ' + meta.title,
+      '<button type="button" class="btn sm pri" onclick="openReadingPlanPickerModal()">📚 Choose Plan</button>'
+    ) +
+    '</div>';
 
   h += renderAdminPlanProgressBar();
 
@@ -3395,6 +3397,7 @@ function vAdminPlan() {
     h += '<div class="card" style="text-align:center; padding:30px;"><div id="loading_spinner" class="mu">' + ic('today', 'spin') + ' Streaming layout...</div></div>';
     return h;
   }
+
 
   // Collect all unique YYYY-MM months present in the active plan
   var months = [];
