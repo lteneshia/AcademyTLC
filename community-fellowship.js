@@ -79,6 +79,13 @@ function openAvatarPickerModal_() {
       '</button>';
   });
   body += '</div>';
+  body += '<div class="ey" style="font-size:11px;color:var(--sage);margin-bottom:8px;">Or Pick From Sticker Sheets</div>';
+  body += '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:165px;overflow-y:auto;padding:4px;margin-bottom:14px;background:var(--paper2);border-radius:12px;">';
+  TLC_AVATAR_STICKERS.forEach(function(sUrl) {
+    body += '<button type="button" onclick="selectStickerAvatar_(\'' + esc(sUrl) + '\')" style="padding:4px;border-radius:50%;border:1.5px solid var(--gold);background:#fff;aspect-ratio:1;overflow:hidden;">' +
+      '<img src="' + esc(sUrl) + '" alt="Sticker" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"></button>';
+  });
+  body += '</div>';
 
   body += '<div class="ey" style="font-size:11px;color:var(--sage);margin-bottom:8px;">Or Upload Your Own Photo / Sticker</div>';
   body += '<label class="btn pri" style="width:100%;justify-content:center;cursor:pointer;">📷 Choose Photo From Device' +
@@ -120,6 +127,113 @@ function handleAvatarPhotoUpload_(fileObj) {
     img.src = reader.result;
   };
   reader.readAsDataURL(fileObj);
+}
+/* -------------------- STICKER AVATAR PICKER & UNREAD BADGES -------------------- */
+
+var TLC_AVATAR_STICKERS = [
+  './assets/stickers/florals-and-gold/gold-1.jpg',
+  './assets/stickers/florals-and-gold/gold-2.jpg',
+  './assets/stickers/florals-and-gold/gold-3.jpg',
+  './assets/stickers/florals-and-gold/gold-4.jpg',
+  './assets/stickers/florals-and-gold/gold-5.jpg',
+  './assets/stickers/faith-and-fellowship/people-1.jpg',
+  './assets/stickers/faith-and-fellowship/people-2.jpg',
+  './assets/stickers/faith-and-fellowship/people-3.jpg',
+  './assets/stickers/faith-and-fellowship/people-4.jpg',
+  './assets/stickers/scripture/scripture-1.jpg',
+  './assets/stickers/scripture/scripture-2.jpg',
+  './assets/stickers/scripture/scripture-3.jpg',
+  './assets/stickers/daily-life/life-1.jpg',
+  './assets/stickers/daily-life/life-2.jpg',
+  './assets/stickers/holidays/holiday-1.jpg',
+  './assets/stickers/tabs-and-dates/tab-1.jpg'
+];
+
+function selectStickerAvatar_(stickerSrc) {
+  var img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = function() {
+    var size = 140;
+    var cv = document.createElement('canvas');
+    cv.width = size;
+    cv.height = size;
+    var ctx = cv.getContext('2d');
+    ctx.fillStyle = '#FDFBF7';
+    ctx.fillRect(0, 0, size, size);
+    var minSide = Math.min(img.width, img.height);
+    var sx = (img.width - minSide) / 2;
+    var sy = (img.height - minSide) / 2;
+    ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+    var dataUrl = cv.toDataURL('image/jpeg', 0.85);
+    localStorage.setItem('tlc_my_avatar_v1', dataUrl);
+    syncMyFellowshipProfile_();
+    closeModal();
+    render();
+    toast('Sticker avatar saved!');
+  };
+  img.onerror = function() {
+    localStorage.setItem('tlc_my_avatar_v1', stickerSrc);
+    syncMyFellowshipProfile_();
+    closeModal();
+    render();
+    toast('Sticker avatar saved!');
+  };
+  img.src = stickerSrc;
+}
+
+window._tlcUnreadByFriend = window._tlcUnreadByFriend || {};
+window._tlcTotalUnread = 0;
+
+function getReadTimestampsMap_() {
+  try { return JSON.parse(localStorage.getItem('tlc_chat_read_ts_v1') || '{}'); } catch (e) { return {}; }
+}
+
+function markFriendChatRead_(friendId) {
+  if (!friendId) return;
+  var map = getReadTimestampsMap_();
+  map[friendId] = new Date().toISOString();
+  localStorage.setItem('tlc_chat_read_ts_v1', JSON.stringify(map));
+  if (window._tlcUnreadByFriend) delete window._tlcUnreadByFriend[friendId];
+  recalcTotalUnread_();
+}
+
+function recalcTotalUnread_() {
+  var sum = 0;
+  Object.keys(window._tlcUnreadByFriend || {}).forEach(function(k) {
+    sum += (window._tlcUnreadByFriend[k] || 0);
+  });
+  window._tlcTotalUnread = sum;
+}
+
+async function pollUnreadMessages_() {
+  var myId = getMyDeviceId_();
+  try {
+    var rows = await sbFetch_(
+      '/rest/v1/tlc_messages?select=id,sender_id,created_at&recipient_id=eq.' + myId + '&order=created_at.desc&limit=100'
+    );
+    var readMap = getReadTimestampsMap_();
+    var counts = {};
+    (rows || []).forEach(function(m) {
+      var lastSeen = readMap[m.sender_id] || '';
+      if (!lastSeen || m.created_at > lastSeen) {
+        if (UI.view === 'prayerWall' && UI.commSubTab === 'chat' && UI.activeChatFriendId === m.sender_id) {
+          markFriendChatRead_(m.sender_id);
+        } else {
+          counts[m.sender_id] = (counts[m.sender_id] || 0) + 1;
+        }
+      }
+    });
+    var prevTotal = window._tlcTotalUnread || 0;
+    window._tlcUnreadByFriend = counts;
+    recalcTotalUnread_();
+    if (window._tlcTotalUnread !== prevTotal) render();
+  } catch (e) {}
+}
+
+if (!window._tlcUnreadPollerStarted) {
+  window._tlcUnreadPollerStarted = true;
+  setTimeout(pollUnreadMessages_, 1800);
+  setInterval(pollUnreadMessages_, 18000);
 }
 
 function syncMyFellowshipProfile_() {
@@ -243,6 +357,8 @@ async function fetchFriendMessages_(friendId) {
       '/rest/v1/tlc_messages?or=(and(sender_id.eq.' + myId + ',recipient_id.eq.' + friendId + '),and(sender_id.eq.' + friendId + ',recipient_id.eq.' + myId + '))&order=created_at.asc&limit=80'
     );
     window._tlcFriendMessages = rows || [];
+         markFriendChatRead_(friendId);
+
     render();
     setTimeout(function() {
       var box = document.getElementById('tlc_chat_scroll');
@@ -357,7 +473,6 @@ function renderFriendsCircleTab_() {
   return h;
 }
 
-
 function renderFellowshipChatTab_() {
   var friends = window._tlcFriends || [];
   if (!friends.length) {
@@ -372,10 +487,13 @@ function renderFellowshipChatTab_() {
   var activeFriend = friends.filter(function(f) { return f.device_id === activeId; })[0] || friends[0];
   var myId = getMyDeviceId_();
   var msgs = window._tlcFriendMessages || [];
+  var unreadMap = window._tlcUnreadByFriend || {};
 
   var h = '<div class="chips" style="margin-bottom:12px;">' + friends.map(function(fr) {
     var on = (fr.device_id === activeId);
-    return '<button type="button" class="chip' + (on ? ' on' : '') + '" onclick="openFriendChat_(\'' + esc(fr.device_id) + '\')">💬 ' + esc(fr.display_name) + '</button>';
+    var uCnt = unreadMap[fr.device_id] || 0;
+    var badge = uCnt ? ' <span style="background:var(--gold);color:var(--ink);border-radius:99px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:4px;">' + uCnt + '</span>' : '';
+    return '<button type="button" class="chip' + (on ? ' on' : '') + '" onclick="openFriendChat_(\'' + esc(fr.device_id) + '\')">💬 ' + esc(fr.display_name) + badge + '</button>';
   }).join('') + '</div>';
 
   h += '<div class="card" style="padding:16px; display:flex; flex-direction:column;">';
