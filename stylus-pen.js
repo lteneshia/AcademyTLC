@@ -66,7 +66,7 @@
     });
   }
 
-  window.toggleStylusMode = function() {
+    window.toggleStylusMode = function() {
     _penActive = !_penActive;
     document.body.classList.toggle('pen-writing-active', _penActive);
     if (!_penActive && _pageZoom !== 1) {
@@ -80,6 +80,7 @@
       toast('Pen active — draw with 1 finger, scroll/zoom with 2 fingers.');
     }
   };
+
 
   window.setPenTool = function(tool, color, size) {
     _penTool = tool;
@@ -109,7 +110,7 @@
     });
     if (_strokes.length !== before) { savePageInk(); redrawInkCanvas(); }
   }
-  /* stylus-pen.js — Section 2 of 2: Gestures, Drawing, Toolbar & Sync */
+  /* stylus-pen.js — Section 2 of 2: 1-Finger Draw, 2-Finger Scroll/Zoom, OCR Hook & Toolbar */
   function bindInkEvents(cvs) {
     if (cvs.dataset.inkBound) return;
     cvs.dataset.inkBound = '1';
@@ -158,16 +159,19 @@
       if (e.touches.length < 2) _pinch = null;
     }, { passive: true });
 
-    cvs.addEventListener('pointerdown', function(e) {
+     cvs.addEventListener('pointerdown', function(e) {
       if (!_penActive || _pinch) return;
       if (e.button && e.button !== 0) return;
 
+      // Check if the user touched inside a text box
       var prevPE = cvs.style.pointerEvents;
       cvs.style.pointerEvents = 'none';
       var under = document.elementFromPoint(e.clientX, e.clientY);
       var textField = under && under.closest('textarea, input[type="text"], input[type="search"], [contenteditable="true"]');
 
       if (textField) {
+        // Leave canvas pointer-events: none while writing in this text box so OS Scribble/Handwriting works natively
+        // Restore canvas ink once the user taps outside the text box
         var restoreCanvas = function(ev) {
           if (!ev.target.closest('textarea, input[type="text"], input[type="search"], [contenteditable="true"]')) {
             if (_penActive) cvs.style.pointerEvents = 'auto';
@@ -190,6 +194,8 @@
       redrawInkCanvas();
     });
 
+
+
     cvs.addEventListener('pointermove', function(e) {
       if (!_isDrawing || !_penActive || _pinch) return;
       e.preventDefault();
@@ -205,8 +211,13 @@
     var endStroke = function() {
       if (!_isDrawing) return;
       _isDrawing = false;
+      var finished = _curStroke;
       _curStroke = null;
-      savePageInk();
+      if (window._tlcHwState && window._tlcHwState.isOn() && finished && finished.pts) {
+        window._tlcHwState.feedStroke(finished.pts, cvs._lastClientX, cvs._lastClientY);
+      } else {
+        savePageInk();
+      }
     };
     cvs.addEventListener('pointerup', endStroke);
     cvs.addEventListener('pointercancel', endStroke);
