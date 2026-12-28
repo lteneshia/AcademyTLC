@@ -159,21 +159,30 @@
       if (e.touches.length < 2) _pinch = null;
     }, { passive: true });
 
-    cvs.addEventListener('pointerdown', function(e) {
+     cvs.addEventListener('pointerdown', function(e) {
       if (!_penActive || _pinch) return;
       if (e.button && e.button !== 0) return;
 
-      // Pass touches inside text fields straight through to native OS handwriting (Apple Scribble / S-Pen / Gboard)
+      // Check if the user touched inside a text box
       var prevPE = cvs.style.pointerEvents;
       cvs.style.pointerEvents = 'none';
       var under = document.elementFromPoint(e.clientX, e.clientY);
-      cvs.style.pointerEvents = prevPE;
       var textField = under && under.closest('textarea, input[type="text"], input[type="search"], [contenteditable="true"]');
+
       if (textField) {
-        textField.focus();
+        // Leave canvas pointer-events: none while writing in this text box so OS Scribble/Handwriting works natively
+        // Restore canvas ink once the user taps outside the text box
+        var restoreCanvas = function(ev) {
+          if (!ev.target.closest('textarea, input[type="text"], input[type="search"], [contenteditable="true"]')) {
+            if (_penActive) cvs.style.pointerEvents = 'auto';
+            document.removeEventListener('pointerdown', restoreCanvas, true);
+          }
+        };
+        document.addEventListener('pointerdown', restoreCanvas, true);
         return;
       }
 
+      cvs.style.pointerEvents = prevPE;
       e.preventDefault();
       cvs.setPointerCapture(e.pointerId);
       var r = cvs.getBoundingClientRect();
@@ -184,6 +193,7 @@
       _strokes.push(_curStroke);
       redrawInkCanvas();
     });
+
 
 
     cvs.addEventListener('pointermove', function(e) {
