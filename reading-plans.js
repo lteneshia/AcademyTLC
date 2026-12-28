@@ -391,6 +391,7 @@ function openReadingPlanPickerModal(filterTier) {
   var cur = getActivePlanMeta_();
   var preservedStart = ($('rp_start_date') && $('rp_start_date').value) || cur.startDate || today();
   var tiers = ['All', 'Group', 'Weekly', 'Monthly', 'Yearly', 'My Plans', 'Community'];
+  var isAdm = (typeof isPrayerAdminUnlocked_ === 'function') && isPrayerAdminUnlocked_();
 
   var body = '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">';
   body += '  <span class="mu sm" style="flex:1;">Pick a plan &amp; start date, or build your own.</span>';
@@ -412,6 +413,7 @@ function openReadingPlanPickerModal(filterTier) {
   }
   filtered.forEach(function(p) {
     var isOn = (cur.id === p.id);
+    var isComm = String(p.id).indexOf('comm_') === 0;
     var cardBorder = isOn ? 'border:2px solid var(--rose); background:var(--blush);' : 'border:1px solid var(--line); background:var(--card);';
     var badgeCls = p.isGroup ? 'gold' : (p.tier === 'Weekly' || p.tier === 'Community' ? '' : 'sage');
     body += '<div style="padding:14px; border-radius:14px; ' + cardBorder + '">';
@@ -427,6 +429,10 @@ function openReadingPlanPickerModal(filterTier) {
     }
     if (p.isCustom) {
       body += '  <button type="button" class="btn sm" style="border-color:var(--gold); background:var(--gold2);" onclick="publishCustomPlanToCommunity(\'' + esc(p.id) + '\')">🌍 Share to Community</button>';
+      body += '  <button type="button" class="btn sm ghost" style="color:var(--rose);" onclick="deleteCustomLocalPlan(\'' + esc(p.id) + '\')">Delete</button>';
+    }
+    if (isAdm && isComm) {
+      body += '  <button type="button" class="btn sm ghost" style="color:var(--rose);" onclick="deletePublishedCommunityPlan(\'' + esc(p.id) + '\')">Delete Published</button>';
     }
     body += '  </div>';
     body += '</div>';
@@ -435,6 +441,7 @@ function openReadingPlanPickerModal(filterTier) {
 
   openModal('Choose a Reading Plan', body, '<button type="button" class="btn" onclick="closeModal()">Close</button>');
 }
+
 
 function resetCurrentPlanProgress(planId) {
   confirmBox('Reset your checkmarks for this plan back to 0%?', 'Reset to 0%', function() {
@@ -596,6 +603,41 @@ function publishCustomPlanToCommunity(planId) {
       openReadingPlanPickerModal('Community');
     }).catch(function(err) {
       toast('Could not publish plan: ' + err.message);
+    });
+  });
+}
+function deleteCustomLocalPlan(planId) {
+  confirmBox('Delete this custom plan from your device?', 'Delete Plan', function() {
+    var existing = (S.settings.tlc_custom_plans && S.settings.tlc_custom_plans.data) || [];
+    var next = existing.filter(function(p) { return p.id !== planId; });
+    put('settings', { id: 'tlc_custom_plans', data: next }, true);
+    if (getActivePlanMeta_().id === planId) {
+      activateLibraryPlan('group_live');
+    } else {
+      openReadingPlanPickerModal(_rpFilterTier);
+    }
+    toast('Custom plan deleted.');
+  });
+}
+
+function deletePublishedCommunityPlan(commId) {
+  var rawUuid = String(commId).replace(/^comm_/, '');
+  var pin = sessionStorage.getItem('tlc_admin_pin') || '';
+  confirmBox('Permanently delete this published plan from the Community tab for all users?', 'Delete Published Plan', function() {
+    sbFetch_('/rest/v1/rpc/admin_delete_community_plan', {
+      method: 'POST',
+      body: JSON.stringify({ p_id: rawUuid, p_pin: pin })
+    }).then(function() {
+      window._communityPlansLoaded = false;
+      window._communityPlans = (window._communityPlans || []).filter(function(p) { return p.id !== commId; });
+      if (getActivePlanMeta_().id === commId) {
+        activateLibraryPlan('group_live');
+      } else {
+        openReadingPlanPickerModal(_rpFilterTier);
+      }
+      toast('Published plan deleted from Community!');
+    }).catch(function(err) {
+      toast('Could not delete plan: ' + err.message);
     });
   });
 }
