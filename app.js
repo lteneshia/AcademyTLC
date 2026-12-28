@@ -945,7 +945,7 @@ function divider() {
 var BLANK_PX = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 window._cleanArtMap = {};
 
-function stripBakedCheckerboard(src, cacheKey, flipV, cb) {
+function stripBakedCheckerboard(src, cacheKey, flipV, cb, trimBlank) {
   if (window._cleanArtMap[cacheKey]) { if (cb) cb(window._cleanArtMap[cacheKey]); return; }
   try {
     var saved = localStorage.getItem('tlc_art_' + cacheKey);
@@ -963,12 +963,25 @@ function stripBakedCheckerboard(src, cacheKey, flipV, cb) {
     if (flipV) { ctx.translate(0, cv.height); ctx.scale(1, -1); }
     ctx.drawImage(img, 0, 0, cv.width, cv.height);
     var im = ctx.getImageData(0, 0, cv.width, cv.height), d = im.data;
+    var maxY = 0;
     for (var i = 0; i < d.length; i += 4) {
       var r = d[i], g = d[i + 1], b = d[i + 2];
       var maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
-      if ((maxC - minC) < 16 && maxC > 175) d[i + 3] = 0;
+      if ((maxC - minC) < 16 && maxC > 175) {
+        d[i + 3] = 0;
+      } else if (d[i + 3] > 20) {
+        var py = Math.floor((i / 4) / cv.width);
+        if (py > maxY) maxY = py;
+      }
     }
     ctx.putImageData(im, 0, 0);
+    if (trimBlank && maxY > 10 && maxY + 8 < cv.height) {
+      var trimmed = document.createElement('canvas');
+      trimmed.width = cv.width;
+      trimmed.height = maxY + 8;
+      trimmed.getContext('2d').drawImage(cv, 0, 0);
+      cv = trimmed;
+    }
     var outUrl = cv.toDataURL('image/png');
     window._cleanArtMap[cacheKey] = outUrl;
     try { localStorage.setItem('tlc_art_' + cacheKey, outUrl); } catch (e) {}
@@ -980,10 +993,10 @@ function stripBakedCheckerboard(src, cacheKey, flipV, cb) {
 
 stripBakedCheckerboard('./assets/header-wreath.png', 'wreath', false, function(u) {
   qa('img[data-clean-art="wreath"]').forEach(function(el) { el.src = u; });
-});
-stripBakedCheckerboard('./assets/floral-divider.png', 'divider_flip', true, function(u) {
+}, false);
+stripBakedCheckerboard('./assets/floral-divider.png', 'divider_v2', false, function(u) {
   qa('img[data-clean-art="divider"]').forEach(function(el) { el.src = u; });
-});
+}, true);
 
 function wreathArt(widthPx) {
   var w = widthPx || 150;
@@ -993,10 +1006,11 @@ function wreathArt(widthPx) {
 }
 
 function emptyArt() {
-  var cur = window._cleanArtMap.divider_flip || BLANK_PX;
+  var cur = window._cleanArtMap.divider_v2 || BLANK_PX;
   return '<div class="emptyart" style="text-align:center;margin:0 auto 10px;">' +
-    '<img data-clean-art="divider" src="' + cur + '" alt="Academy T.L.C." style="width:190px;max-width:68%;height:auto;display:inline-block;"></div>';
+    '<img data-clean-art="divider" src="' + cur + '" alt="Academy T.L.C." style="width:220px;max-width:76%;height:auto;display:inline-block;"></div>';
 }
+
 
 function getCleanWreathUrl(cb) {
   if (window._cleanWreathDataUrl) { cb(window._cleanWreathDataUrl); return; }
@@ -5748,13 +5762,14 @@ function downloadVerseCardImage() {
     }, 'image/png');
   };
 
-  stripBakedCheckerboard('./assets/floral-divider.png', 'divider_flip', true, function(cleanUrl) {
+  stripBakedCheckerboard('./assets/floral-divider.png', 'divider_v2', false, function(cleanUrl) {
     var img = new Image();
     img.onload = function() { renderCardCanvas(img); };
     img.onerror = function() { renderCardCanvas(null); };
     img.src = cleanUrl;
-  });
+  }, true);
 }
+
 
 
 
