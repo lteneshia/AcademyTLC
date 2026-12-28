@@ -1277,13 +1277,20 @@ body.journal-mode .side-tab-item {
   bottom: calc(62px + env(safe-area-inset-bottom)) !important;
   max-width: 96vw !important;
 }
-/* Prevent accidental text selection while Pen mode is active */
-body.pen-writing-active,
-body.pen-writing-active * {
-  -webkit-user-select: none !important;
-  user-select: none !important;
-  -webkit-touch-callout: none !important;
+/* Prevent accidental page selection while drawing, but keep text boxes 100% native */
+body.pen-writing-active {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
+
+body.pen-writing-active textarea,
+body.pen-writing-active input,
+body.pen-writing-active [contenteditable="true"] {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+}
+
 
 /* Keep toast notifications visible above the stylus toolbars */
 .toast {
