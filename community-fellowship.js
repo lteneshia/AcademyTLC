@@ -22,6 +22,105 @@ function getMyFriendCode_() {
   }
   return code;
 }
+/* -------------------- PROFILE AVATARS (DEFAULTS, STICKERS & PHOTO UPLOAD) -------------------- */
+
+var TLC_DEFAULT_AVATARS = [
+  { id: 'dove', label: 'Peace Dove', emoji: '🕊️', bg: '#E1ECF2', border: '#2A556F' },
+  { id: 'cross', label: 'Golden Cross', emoji: '✝️', bg: '#FCF5E3', border: '#D4AF37' },
+  { id: 'bible', label: 'Open Word', emoji: '📖', bg: '#D3EAE8', border: '#1B6B78' },
+  { id: 'pray', label: 'Prayer Hands', emoji: '🙏', bg: '#FBF3EB', border: '#E2723B' },
+  { id: 'floral', label: 'Grace Rose', emoji: '🌸', bg: '#FBE9E7', border: '#C97B7B' },
+  { id: 'sunrise', label: 'New Mercies', emoji: '🌅', bg: '#FFF3E0', border: '#E2723B' },
+  { id: 'olive', label: 'Olive Branch', emoji: '🌿', bg: '#E8F3EE', border: '#1B6B78' },
+  { id: 'crown', label: 'Crown of Life', emoji: '👑', bg: '#FCF5E3', border: '#C89E31' }
+];
+
+function getMyAvatarValue_() {
+  return localStorage.getItem('tlc_my_avatar_v1') || 'preset:dove';
+}
+
+function renderAvatarBadge_(avatarVal, nameStr, sizePx) {
+  var sz = sizePx || 44;
+  var valStr = String(avatarVal || '').trim();
+  var wrapStyle = 'width:' + sz + 'px;height:' + sz + 'px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 2px 8px rgba(15,74,83,0.12);';
+
+  if (valStr.indexOf('data:image/') === 0 || valStr.indexOf('./') === 0 || valStr.indexOf('http') === 0) {
+    return '<div style="' + wrapStyle + 'border:2px solid var(--gold);background:#fff;">' +
+      '<img src="' + esc(valStr) + '" alt="Avatar" style="width:100%;height:100%;object-fit:cover;"></div>';
+  }
+
+  var presetKey = valStr.indexOf('preset:') === 0 ? valStr.slice(7) : 'dove';
+  var found = TLC_DEFAULT_AVATARS.filter(function(a) { return a.id === presetKey; })[0];
+  if (found) {
+    return '<div style="' + wrapStyle + 'background:' + found.bg + ';border:2px solid ' + found.border + ';font-size:' + Math.round(sz * 0.52) + 'px;">' + found.emoji + '</div>';
+  }
+
+  var initial = (String(nameStr || 'B').trim().charAt(0) || 'B').toUpperCase();
+  return '<div style="' + wrapStyle + 'background:var(--gold2);border:2px solid var(--gold);color:var(--rose-d);font-weight:700;font-size:' + Math.round(sz * 0.44) + 'px;">' + esc(initial) + '</div>';
+}
+
+function openAvatarPickerModal_() {
+  var cur = getMyAvatarValue_();
+  var myName = (cfg().name || localStorage.getItem('tlc_user_name_v1') || 'Believer').trim();
+
+  var body = '<div style="text-align:center;margin-bottom:14px;">' +
+    renderAvatarBadge_(cur, myName, 74) +
+    '<div class="mu sm" style="margin-top:6px;">Choose a default faith emblem, a sticker, or upload your own photo</div>' +
+    '</div>';
+
+  body += '<div class="ey" style="font-size:11px;color:var(--sage);margin-bottom:8px;">Default Faith Avatars</div>';
+  body += '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px;">';
+  TLC_DEFAULT_AVATARS.forEach(function(a) {
+    var isSel = (cur === 'preset:' + a.id);
+    var st = isSel ? 'border:2px solid var(--rose);background:var(--blush);' : 'border:1px solid var(--line);background:var(--card);';
+    body += '<button type="button" onclick="selectPresetAvatar_(\'' + a.id + '\')" style="padding:10px 4px;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:4px;' + st + '">' +
+      '<span style="font-size:24px;">' + a.emoji + '</span>' +
+      '<span style="font-size:11px;font-weight:600;color:var(--ink);">' + esc(a.label) + '</span>' +
+      '</button>';
+  });
+  body += '</div>';
+
+  body += '<div class="ey" style="font-size:11px;color:var(--sage);margin-bottom:8px;">Or Upload Your Own Photo / Sticker</div>';
+  body += '<label class="btn pri" style="width:100%;justify-content:center;cursor:pointer;">📷 Choose Photo From Device' +
+    '<input type="file" accept="image/*" hidden onchange="handleAvatarPhotoUpload_(this.files && this.files[0])"></label>';
+
+  openModal('Choose Profile Photo', body, '<button type="button" class="btn" onclick="closeModal()">Done</button>');
+}
+
+function selectPresetAvatar_(presetId) {
+  localStorage.setItem('tlc_my_avatar_v1', 'preset:' + presetId);
+  syncMyFellowshipProfile_();
+  openAvatarPickerModal_();
+  render();
+  toast('Profile avatar updated!');
+}
+
+function handleAvatarPhotoUpload_(fileObj) {
+  if (!fileObj) return;
+  var reader = new FileReader();
+  reader.onload = function() {
+    var img = new Image();
+    img.onload = function() {
+      var size = 140;
+      var cv = document.createElement('canvas');
+      cv.width = size;
+      cv.height = size;
+      var ctx = cv.getContext('2d');
+      var minSide = Math.min(img.width, img.height);
+      var sx = (img.width - minSide) / 2;
+      var sy = (img.height - minSide) / 2;
+      ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+      var dataUrl = cv.toDataURL('image/jpeg', 0.8);
+      localStorage.setItem('tlc_my_avatar_v1', dataUrl);
+      syncMyFellowshipProfile_();
+      closeModal();
+      render();
+      toast('Profile photo updated!');
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(fileObj);
+}
 
 function syncMyFellowshipProfile_() {
   var myId = getMyDeviceId_();
@@ -39,6 +138,7 @@ function syncMyFellowshipProfile_() {
       device_id: myId,
       friend_code: myCode,
       display_name: myName,
+      avatar_url: getMyAvatarValue_(),
       active_plan_title: meta.title || 'Academy T.L.C. Group Plan',
       active_plan_pct: prog.pct || 0,
       updated_at: new Date().toISOString()
@@ -68,6 +168,7 @@ async function loadFellowshipData_() {
   } catch (e) {}
   render();
 }
+
 
 function shareFriendInviteLink_() {
   var myCode = getMyFriendCode_();
@@ -198,17 +299,22 @@ function removeFriendConnection_(friendId, friendName) {
 }
 function renderFriendsCircleTab_() {
   var myCode = getMyFriendCode_();
+  var myName = (cfg().name || localStorage.getItem('tlc_user_name_v1') || 'Believer').trim();
   var friends = window._tlcFriends || [];
   var blocked = JSON.parse(localStorage.getItem('tlc_blocked_friends_v1') || '[]');
   var visibleFriends = friends.filter(function(f) { return blocked.indexOf(f.device_id) < 0; });
 
   var h = '<div class="card" style="padding:18px 20px; margin-bottom:16px; border-top:4px solid var(--gold); background:var(--gold2);">';
-  h += '  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">';
-  h += '    <div>';
-  h += '      <div class="ey" style="font-size:11px; color:var(--rose-d);">Your Fellowship Invite Code</div>';
-  h += '      <div style="font-size:22px; font-weight:700; letter-spacing:0.08em; color:var(--ink); margin-top:2px;">' + esc(myCode) + '</div>';
+  h += '  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">';
+  h += '    <div style="display:flex; align-items:center; gap:12px;">';
+  h += '      <div onclick="openAvatarPickerModal_()" style="cursor:pointer;" title="Change Profile Photo">' + renderAvatarBadge_(getMyAvatarValue_(), myName, 54) + '</div>';
+  h += '      <div>';
+  h += '        <div class="ey" style="font-size:11px; color:var(--rose-d);">Your Fellowship Invite Code</div>';
+  h += '        <div style="font-size:21px; font-weight:700; letter-spacing:0.08em; color:var(--ink); margin-top:2px;">' + esc(myCode) + '</div>';
+  h += '      </div>';
   h += '    </div>';
   h += '    <div style="display:flex; gap:8px; flex-wrap:wrap;">';
+  h += '      <button type="button" class="btn sm" onclick="openAvatarPickerModal_()">🖼️ Edit Photo</button>';
   h += '      <button type="button" class="btn sm" onclick="copyText(\'' + esc(myCode) + '\', \'Friend code copied!\')">' + ic('copy') + ' Copy Code</button>';
   h += '      <button type="button" class="btn sm pri" onclick="shareFriendInviteLink_()">💌 Invite Friend</button>';
   h += '    </div>';
@@ -230,10 +336,13 @@ function renderFriendsCircleTab_() {
     var planTitle = fr.active_plan_title || 'Academy T.L.C. Group Plan';
     h += '<div class="card" style="padding:16px 18px; border-left:4px solid var(--rose);">';
     h += '  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">';
-    h += '    <div style="flex:1; min-width:180px;">';
-    h += '      <b style="font-size:17px; color:var(--ink);">' + esc(fr.display_name || 'Friend') + '</b>';
-    h += '      <span class="mu sm" style="margin-left:6px;">(' + esc(fr.friend_code) + ')</span>';
-    h += '      <div class="mu sm" style="margin-top:4px;">📖 Reading: <b style="color:var(--rose-d);">' + esc(planTitle) + '</b> · ' + pct + '%</div>';
+    h += '    <div style="display:flex; align-items:center; gap:12px; flex:1; min-width:190px;">';
+    h +=        renderAvatarBadge_(fr.avatar_url, fr.display_name, 46);
+    h += '      <div>';
+    h += '        <b style="font-size:17px; color:var(--ink);">' + esc(fr.display_name || 'Friend') + '</b>';
+    h += '        <span class="mu sm" style="margin-left:6px;">(' + esc(fr.friend_code) + ')</span>';
+    h += '        <div class="mu sm" style="margin-top:4px;">📖 Reading: <b style="color:var(--rose-d);">' + esc(planTitle) + '</b> · ' + pct + '%</div>';
+    h += '      </div>';
     h += '    </div>';
     h += '    <div style="display:flex; gap:6px; flex-wrap:wrap;">';
     h += '      <button type="button" class="btn sm pri" onclick="openFriendChat_(\'' + esc(fr.device_id) + '\')">💬 Message</button>';
@@ -247,6 +356,7 @@ function renderFriendsCircleTab_() {
   h += '</div>';
   return h;
 }
+
 
 function renderFellowshipChatTab_() {
   var friends = window._tlcFriends || [];
@@ -269,8 +379,11 @@ function renderFellowshipChatTab_() {
   }).join('') + '</div>';
 
   h += '<div class="card" style="padding:16px; display:flex; flex-direction:column;">';
-  h += '  <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:10px; border-bottom:1px solid var(--line); margin-bottom:10px;">';
-  h += '    <div><b style="color:var(--rose-d); font-size:16px;">Chat with ' + esc(activeFriend.display_name) + '</b><div class="mu sm" style="font-size:11.5px;">📖 ' + esc(activeFriend.active_plan_title || 'Reading Plan') + ' (' + (activeFriend.active_plan_pct || 0) + '%)</div></div>';
+  h += '  <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding-bottom:10px; border-bottom:1px solid var(--line); margin-bottom:10px;">';
+  h += '    <div style="display:flex; align-items:center; gap:10px;">';
+  h +=        renderAvatarBadge_(activeFriend.avatar_url, activeFriend.display_name, 38);
+  h += '      <div><b style="color:var(--rose-d); font-size:16px;">Chat with ' + esc(activeFriend.display_name) + '</b><div class="mu sm" style="font-size:11.5px;">📖 ' + esc(activeFriend.active_plan_title || 'Reading Plan') + ' (' + (activeFriend.active_plan_pct || 0) + '%)</div></div>';
+  h += '    </div>';
   h += '    <button type="button" class="btn sm ghost" onclick="fetchFriendMessages_(\'' + esc(activeId) + '\')">↻ Refresh</button>';
   h += '  </div>';
 
