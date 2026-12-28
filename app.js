@@ -1488,7 +1488,8 @@ function vToday() {
 
   var progress = getAdminPlanProgress();
   h += '<div class="grid g2" style="margin-top:16px">';
-  h += '  <div class="card"><div class="hd"><h3>Reading Plan Progress</h3><button class="link" onclick="go(\'adminPlan\')">Full Schedule</button></div>' + renderTodayReadingQuickCard() +
+    h += '  <div class="card"><div class="hd"><h3>Reading Plan Progress</h3><button class="link" onclick="go(\'adminPlan\')">Full Schedule</button></div>' + renderTodayReadingQuickCard(t) +
+
        '    <div class="prog" style="height:10px; border-radius:10px; background:var(--paper2); overflow:hidden; margin:12px 0 6px;"><i style="display:block; height:100%; width:' + progress.pct + '%; background:linear-gradient(90deg, var(--rose), var(--gold));"></i></div>' +
        '    <div style="display:flex; justify-content:space-between;"><span class="mu sm">' + esc(progress.text) + '</span><span class="tag sage">' + progress.pct + '% Complete</span></div></div>';
   h += '  <div class="card"><div class="streak"><div><div class="big">' + st.cur + '</div></div><div><div class="ey">Day streak</div><div class="mu sm">' + (st.today ? 'You showed up today. Well done.' : 'Spend a few minutes with Him today.') + '</div></div></div><div class="mu sm" style="margin-top:10px">Longest ' + plural(st.best, 'day') + ' · ' + plural(st.total, 'day') + ' with Him</div></div>';
@@ -2596,31 +2597,13 @@ h += renderFaithBadges();
   h += '    <h2 style="margin:0; color:var(--rose-d);">' + fmtD(sDate, true) + '</h2>';
   if (sDate === today()) h += '    <span class="tag sage" style="font-weight:600;">Today Focus</span>';
   h += '  </div>';
-    // Section A: Hyperlinked Reading Plan Assignments Puller
+    // Section A: Hyperlinked Reading Plan Assignments Puller (All Active Plans)
   h += '  <div style="margin-bottom:16px;">';
   h += '    <span class="ey" style="color:var(--sage); font-weight:600; display:block; margin-bottom:4px;">Assigned Readings</span>';
-  
-  var readingsFound = false;
-  if (window._rawAdminPlan) {
-    window._rawAdminPlan.forEach(function(planRow) {
-      if (planRow && planRow.concat().shift() === sDate) {
-        readingsFound = true;
-        
-        // Safely separating the columns using explicit methods instead of brackets
-        var workingRowCopy = planRow.concat();
-        var rowDate = workingRowCopy.shift();
-        var rowReading1 = workingRowCopy.shift();
-        var rowReading2 = workingRowCopy.shift();
-        
-        h += '  <div style="margin-top:4px;"><b style="color:var(--ink); font-size:14px;">Reading 1:</b> <span style="color:var(--rose); text-decoration:underline; font-weight:600; cursor:pointer;" onclick="routeToBiblePassage(\'' + esc(rowReading1) + '\')">' + esc(rowReading1 || 'None Assigned') + '</span></div>';
-        if (rowReading2) {
-          h += '  <div style="margin-top:4px;"><b style="color:var(--ink); font-size:14px;">Reading 2:</b> <span style="color:var(--rose); text-decoration:underline; font-weight:600; cursor:pointer;" onclick="routeToBiblePassage(\'' + esc(rowReading2) + '\')">' + esc(rowReading2 || 'None Assigned') + '</span></div>';
-        }
-      }
-    });
-  }
-  if (!readingsFound) h += '  <div class="mu sm" style="font-style:italic;">No custom reading assignments populated in schedule matrix for this specific date.</div>';
+  var calReadingsHtml = renderMultiPlanDateReadings_(sDate);
+  h += calReadingsHtml || '<div class="mu sm" style="font-style:italic;">No custom reading assignments populated in schedule matrix for this specific date.</div>';
   h += '  </div>';
+
 
 
 
@@ -3236,27 +3219,24 @@ function loadDemo() {
 function loadDirectAdminPlan() {
   return gas('api_fetch_raw_admin_plan')
     .then(function(res) {
-      if (Array.isArray(res)) {
-        window._rawAdminPlan = res;
-        window._groupAnnouncement = '';
-      } else {
-        window._rawAdminPlan = (res && res.rows) || [];
-        window._groupAnnouncement = (res && res.announcement) || '';
-      }
-      if (typeof applySavedUserReadingPlan_ === 'function') {
-        applySavedUserReadingPlan_();
-      }
+      var rows = Array.isArray(res) ? res : ((res && res.rows) || []);
+      window._liveGroupPlanRows = rows;
+      window._rawAdminPlan = rows;
+      window._groupAnnouncement = Array.isArray(res) ? '' : ((res && res.announcement) || '');
+      if (typeof syncActivePlanToGlobal_ === 'function') syncActivePlanToGlobal_();
       render();
       checkGroupAnnouncementPop();
     })
     .catch(function(e) {
-      if (typeof applySavedUserReadingPlan_ === 'function' && applySavedUserReadingPlan_()) {
+      if (typeof syncActivePlanToGlobal_ === 'function') {
+        syncActivePlanToGlobal_();
         render();
         return;
       }
       toast('Error loading reading plan: ' + e.message);
     });
 }
+
 
 
 
@@ -3316,63 +3296,86 @@ function renderAdminPlanProgressBar() {
   return html;
 }
 
-
-function renderTodayReadingQuickCard() {
-  var list = window._rawAdminPlan || [];
+function toggleMultiPlanCheck(planId, key) {
   var tDate = today();
-  var foundIdx = -1;
-  var plan1Val = '';
-  var plan2Val = '';
+  S.adminPlanProgressById = S.adminPlanProgressById || {};
+  var map = S.adminPlanProgressById[planId] || {};
+  var isDone = !!map[key];
 
-  for (var i = 1; i < list.length; i++) {
-    var row = list.slice(i, i + 1).pop();
-    if (!row) continue;
-    var rowCopy = row.slice();
-    var dVal = String(rowCopy.shift() || '').trim();
-    if (dVal === tDate) {
-      foundIdx = i;
-      plan1Val = String(rowCopy.shift() || '').trim();
-      plan2Val = String(rowCopy.shift() || '').trim();
-      break;
-    }
+  if (isDone) {
+    delete map[key];
+  } else {
+    map[key] = tDate;
+    toast('Reading marked complete!');
   }
 
-  if (foundIdx < 0) {
-    return '<div class="mu sm" style="margin:10px 0 6px; font-style:italic;">No reading scheduled for today—check Full Schedule for upcoming dates.</div>';
+  S.adminPlanProgressById[planId] = map;
+  if (typeof getActivePlanMeta_ === 'function' && getActivePlanMeta_().id === planId) {
+    S.adminPlanDone = map;
+    put('settings', { id: 'admin_plan_progress_save', data: map }, true);
   }
+  put('settings', { id: 'admin_plan_progress_by_id', data: S.adminPlanProgressById }, true);
 
-  S.adminPlanDone = S.adminPlanDone || {};
+  var rPlanId = cfg().plan || 'sys_matrix_log';
+  var rRec = S.reading[rPlanId] || { id: rPlanId, plan: 'matrix', start: tDate, done: {}, created: Date.now() };
+  rRec.done = rRec.done || {};
+  if (!isDone) {
+    rRec.done[Object.keys(rRec.done).length] = tDate;
+  }
+  put('reading', rRec, true);
+  if (!cfg().plan) setCfg('plan', rPlanId);
+  render();
+}
+
+function renderMultiPlanDateReadings_(targetDate) {
+  var plans = (typeof getActivePlansList_ === 'function') ? getActivePlansList_() : [{ id: 'group_live', title: 'Reading Plan', rows: window._rawAdminPlan || [] }];
+  S.adminPlanProgressById = S.adminPlanProgressById || {};
   var sw = 'position:relative; display:inline-block; width:34px; height:20px; flex:none;';
   var sl = 'position:absolute; cursor:pointer; inset:0; border-radius:34px; transition:.3s;';
-  var out = '<div style="margin:10px 0 12px; padding:10px 12px; border-radius:12px; background:var(--blush); border:1px solid var(--rose2);">';
-  out += '<div class="ey" style="font-size:10.5px; margin-bottom:6px; color:var(--rose-d);">Today\'s Assigned Reading</div>';
+  var sections = [];
 
-  var items = [{ idx: 1, val: plan1Val }];
-  if (plan2Val) items.push({ idx: 2, val: plan2Val });
+  plans.forEach(function(pl) {
+    var rows = (typeof getPlanRowsByMeta_ === 'function') ? getPlanRowsByMeta_(pl) : (window._rawAdminPlan || []);
+    var doneMap = S.adminPlanProgressById[pl.id] || {};
+    for (var i = 1; i < rows.length; i++) {
+      var row = rows[i];
+      if (!row || String(row[0] || '').trim() !== targetDate) continue;
 
-  items.forEach(function(item) {
-    var key = foundIdx + '_' + item.idx;
-    var isDone = !!S.adminPlanDone[key];
-    var bg = isDone ? 'var(--rose)' : 'var(--line)';
-    var dot = isDone ? 'transform:translateX(14px);' : '';
-    var isRest = (!item.val || item.val === 'Rest Day' || item.val === 'None Assigned');
+      var items = [{ idx: 1, val: String(row[1] || '').trim() }];
+      if (String(row[2] || '').trim()) items.push({ idx: 2, val: String(row[2] || '').trim() });
 
-    out += '<div style="display:flex; align-items:center; gap:10px; margin-top:6px;">';
-    out += '  <label style="' + sw + '" onclick="event.stopPropagation(); toggleAdminPlanCheck(\'' + key + '\')">';
-    out += '    <span style="' + sl + ' background:' + bg + ';"></span>';
-    out += '    <span style="position:absolute; height:14px; width:14px; left:3px; bottom:3px; border-radius:50%; background:#fff; transition:.3s; ' + dot + '"></span>';
-    out += '  </label>';
-    if (isRest) {
-      out += '  <span class="mu sm" style="font-weight:500;">Reading ' + item.idx + ': ' + esc(item.val || 'Rest Day') + '</span>';
-    } else {
-      out += '  <span style="font-size:14.5px; font-weight:500; color:var(--ink);">Reading ' + item.idx + ': <span style="color:var(--rose); text-decoration:underline; cursor:pointer; font-weight:600;" onclick="routeToBiblePassage(\'' + esc(item.val) + '\')">' + esc(item.val) + '</span></span>';
+      var block = '<div style="margin-top:8px; padding:10px 12px; border-radius:12px; background:var(--blush); border:1px solid var(--rose2);">';
+      block += '<div class="ey" style="font-size:10.5px; margin-bottom:6px; color:var(--rose-d);">📖 ' + esc(pl.title) + '</div>';
+
+      items.forEach(function(item) {
+        var key = i + '_' + item.idx;
+        var isDone = !!doneMap[key];
+        var isRest = (!item.val || item.val === 'Rest Day' || item.val === 'None Assigned');
+        block += '<div style="display:flex; align-items:center; gap:10px; margin-top:6px;">';
+        block += '  <label style="' + sw + '" onclick="event.stopPropagation(); toggleMultiPlanCheck(\'' + esc(pl.id) + '\',\'' + key + '\')">';
+        block += '    <span style="' + sl + ' background:' + (isDone ? 'var(--rose)' : 'var(--line)') + ';"></span>';
+        block += '    <span style="position:absolute; height:14px; width:14px; left:3px; bottom:3px; border-radius:50%; background:#fff; transition:.3s; ' + (isDone ? 'transform:translateX(14px);' : '') + '"></span>';
+        block += '  </label>';
+        if (isRest) {
+          block += '  <span class="mu sm" style="font-weight:500;">Reading ' + item.idx + ': ' + esc(item.val || 'Rest Day') + '</span>';
+        } else {
+          block += '  <span style="font-size:14.5px; font-weight:500; color:var(--ink);">Reading ' + item.idx + ': <span style="color:var(--rose); text-decoration:underline; cursor:pointer; font-weight:600;" onclick="routeToBiblePassage(\'' + esc(item.val) + '\')">' + esc(item.val) + '</span></span>';
+        }
+        block += '</div>';
+      });
+      block += '</div>';
+      sections.push(block);
     }
-    out += '</div>';
   });
 
-  out += '</div>';
-  return out;
+  return sections.join('');
 }
+function renderTodayReadingQuickCard(targetDate) {
+  var d = targetDate || today();
+  var html = renderMultiPlanDateReadings_(d);
+  return html || '<div class="mu sm" style="margin:10px 0 6px; font-style:italic;">No reading scheduled for this date—check Full Schedule for upcoming dates.</div>';
+}
+
 
 
 /**
@@ -3388,6 +3391,20 @@ function vAdminPlan() {
       '<button type="button" class="btn sm pri" onclick="openReadingPlanPickerModal()">📚 Choose Plan</button>'
     ) +
     '</div>';
+  var activePlans = (typeof getActivePlansList_ === 'function') ? getActivePlansList_() : [meta];
+  if (activePlans.length > 1) {
+    h += '<div class="seg" style="margin-bottom:12px; overflow-x:auto; flex-wrap:nowrap;">' +
+      activePlans.map(function(ap) {
+        var on = (ap.id === meta.id);
+        return '<button type="button" class="' + (on ? 'on' : '') + '" style="white-space:nowrap;" onclick="switchActivePlanSubTab(\'' + esc(ap.id) + '\')">' + esc(ap.title) + '</button>';
+      }).join('') +
+      '</div>';
+  }
+  if (activePlans.length > 1 && meta.id !== 'group_live') {
+    h += '<div style="display:flex; justify-content:flex-end; margin-bottom:10px;">' +
+      '<button type="button" class="btn sm ghost" style="color:var(--mu);" onclick="removeActivePlanFromList(\'' + esc(meta.id) + '\')">✕ Leave This Plan</button>' +
+      '</div>';
+  }
 
   h += renderAdminPlanProgressBar();
 
