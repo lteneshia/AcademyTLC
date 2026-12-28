@@ -1948,12 +1948,32 @@ function tapSecretAdmin_() {
 function vPrayerWall() {
   var isAdm = isPrayerAdminUnlocked_();
   var h = '<div onclick="if(event.target.tagName===\'H1\')tapSecretAdmin_()">' +
-    ph('Prayer Wall', 'Community', 'Stand in agreement with our Academy T.L.C. family, or send a prayer request to our team.',
+    ph('Prayer Wall', 'Community', 'Stand in agreement with our Academy T.L.C. family, connect with friends, or share a prayer request.',
       '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
       (isAdm ? '<button type="button" class="btn" onclick="openAdminContentEditor()">Edit Plan &amp; News</button>' : '') +
       (isAdm ? '<button type="button" class="btn" onclick="openPrayerAdminModal()">Lock Admin</button>' : '') +
       '<button class="btn pri" onclick="openGroupPrayerForm()">' + ic('plus') + ' Submit Request</button></div>') +
     '</div>';
+
+  UI.commSubTab = UI.commSubTab || 'wall';
+  if (!window._fellowshipBooted && typeof loadFellowshipData_ === 'function') {
+    window._fellowshipBooted = true;
+    setTimeout(loadFellowshipData_, 80);
+  }
+
+  h += '<div class="seg" style="margin-bottom:14px;">' +
+    [['wall', '🙏 Prayer Wall'], ['friends', '👥 Friends (' + (window._tlcFriends ? window._tlcFriends.length : 0) + ')'], ['chat', '💬 Fellowship Chat']].map(function(t) {
+      return '<button type="button" class="' + (UI.commSubTab === t[0] ? 'on' : '') + '" onclick="UI.commSubTab=\'' + t[0] + '\';if(typeof loadFellowshipData_===\'function\')loadFellowshipData_();render()">' + t[1] + '</button>';
+    }).join('') +
+    '</div>';
+
+  if (UI.commSubTab === 'friends' && typeof renderFriendsCircleTab_ === 'function') {
+    return h + renderFriendsCircleTab_();
+  }
+  if (UI.commSubTab === 'chat' && typeof renderFellowshipChatTab_ === 'function') {
+    return h + renderFellowshipChatTab_();
+  }
+
 
   if (!window._groupPrayers) {
     setTimeout(loadGroupPrayers, 50);
@@ -3324,6 +3344,8 @@ function toggleMultiPlanCheck(planId, key) {
   }
   put('reading', rRec, true);
   if (!cfg().plan) setCfg('plan', rPlanId);
+    if (typeof syncMyFellowshipProfile_ === 'function') syncMyFellowshipProfile_();
+
   render();
 }
 
