@@ -145,27 +145,13 @@ function handleAvatarPhotoUpload_(fileObj) {
 window._tlcPeopleAvatarStickers = window._tlcPeopleAvatarStickers || [];
 
 function loadPeopleStickerAvatars_(cb) {
-  if (window._tlcPeopleAvatarStickers.length) {
+  if (window._tlcPeopleAvatarStickers && window._tlcPeopleAvatarStickers.length) {
     if (cb) cb(window._tlcPeopleAvatarStickers);
     return;
   }
-  // Uses your existing stickers.js sheet slicer on the Faith & Fellowship (people) sheets
-  var peopleSheets = [
-    './assets/stickers/faith-and-fellowship/people-1.jpg',
-    './assets/stickers/faith-and-fellowship/people-2.jpg',
-    './assets/stickers/faith-and-fellowship/people-3.jpg',
-    './assets/stickers/faith-and-fellowship/people-4.jpg'
-  ];
-
-  if (typeof sliceStickerSheet === 'function') {
-    Promise.all(peopleSheets.map(function(src) {
-      return new Promise(function(resolve) {
-        sliceStickerSheet(src, function(crops) { resolve(crops || []); });
-      });
-    })).then(function(results) {
-      var flat = [];
-      results.forEach(function(arr) { flat = flat.concat(arr); });
-      window._tlcPeopleAvatarStickers = flat.slice(0, 24);
+  if (typeof getCategoryStickers === 'function') {
+    getCategoryStickers({ id: 'faith-and-fellowship', prefix: 'people-', count: 16 }).then(function(crops) {
+      window._tlcPeopleAvatarStickers = crops || [];
       if (cb) cb(window._tlcPeopleAvatarStickers);
     });
   }
