@@ -1,5 +1,5 @@
 /* sw.js — Offline-First Service Worker for Academy T.L.C. Devotional Journal */
-const CACHE_NAME = 'academy-tlc-v18';
+const CACHE_NAME = 'academy-tlc-v17';
 const ASSETS = [
   './',
   './index.html',
@@ -17,7 +17,7 @@ const ASSETS = [
   './journal-stationery.js',
   './calendar-smart.js',
   './vision-board.js',
-  './vision-editor.js',
+  './vision-verse-picker.js',
   './monthly-focus.js',
   './study-bookshelf.js',
   './sabbath-rest.js',
@@ -28,6 +28,8 @@ const ASSETS = [
   './kjv.json',
   './assets/votd-botanical.png',
   './assets/page-corner-tl.png',
+  './vision-editor.js',
+  './handwriting-ocr.js',
   './assets/desk-bg.png'
 ];
 
