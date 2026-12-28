@@ -691,8 +691,65 @@ window.render = function() {
   if (typeof renderPlacedStickers === 'function') renderPlacedStickers();
 };
 
+/* Restore Patch: 20 Memory Scriptures, Verse of the Day Rotation & Boot */
+const SEED_VERSES = [
+  { id: 'sys_v_1', ref: 'John 3:16', text: 'For God so loved the world, that he gave his only begotten Son, that whosoever believeth in him should not perish, but have everlasting life.', tag: 'Salvation' },
+  { id: 'sys_v_2', ref: 'Proverbs 3:5-6', text: 'Trust in the LORD with all thine heart; and lean not unto thine own understanding. In all thy ways acknowledge him, and he shall direct thy paths.', tag: 'Trust' },
+  { id: 'sys_v_3', ref: 'Philippians 4:13', text: 'I can do all things through Christ which strengtheneth me.', tag: 'Strength' },
+  { id: 'sys_v_4', ref: 'Jeremiah 29:11', text: 'For I know the thoughts that I think toward you, saith the LORD, thoughts of peace, and not of evil, to give you an expected end.', tag: 'Hope' },
+  { id: 'sys_v_5', ref: 'Romans 8:28', text: 'And we know that all things work together for good to them that love God, to them who are the called according to his purpose.', tag: 'Promise' },
+  { id: 'sys_v_6', ref: 'Psalm 23:1', text: 'The LORD is my shepherd; I shall not want.', tag: 'Provision' },
+  { id: 'sys_v_7', ref: 'Isaiah 41:10', text: 'Fear thou not; for I am with thee: be not dismayed; for I am thy God: I will strengthen thee; yea, I will help thee; yea, I will uphold thee with the right hand of my righteousness.', tag: 'Courage' },
+  { id: 'sys_v_8', ref: 'Psalm 46:10', text: 'Be still, and know that I am God: I will be exalted among the heathen, I will be exalted in the earth.', tag: 'Peace' },
+  { id: 'sys_v_9', ref: 'Joshua 1:9', text: 'Have not I commanded thee? Be strong and of a good courage; be not afraid, neither be thou dismayed: for the LORD thy God is with thee whithersoever thou goest.', tag: 'Courage' },
+  { id: 'sys_v_10', ref: 'Matthew 11:28', text: 'Come unto me, all ye that labour and are heavy laden, and I will give you rest.', tag: 'Rest' },
+  { id: 'sys_v_11', ref: 'Philippians 4:6-7', text: 'Be careful for nothing; but in every thing by prayer and supplication with thanksgiving let your requests be made known unto God. And the peace of God, which passeth all understanding, shall keep your hearts and minds through Christ Jesus.', tag: 'Peace' },
+  { id: 'sys_v_12', ref: 'Isaiah 40:31', text: 'But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint.', tag: 'Strength' },
+  { id: 'sys_v_13', ref: '2 Timothy 1:7', text: 'For God hath not given us the spirit of fear; but of power, and of love, and of a sound mind.', tag: 'Victory' },
+  { id: 'sys_v_14', ref: 'Psalm 119:105', text: 'Thy word is a lamp unto my feet, and a light unto my path.', tag: 'Word' },
+  { id: 'sys_v_15', ref: 'Proverbs 16:3', text: 'Commit thy works unto the LORD, and thy thoughts shall be established.', tag: 'Guidance' },
+  { id: 'sys_v_16', ref: 'Romans 12:2', text: 'And be not conformed to this world: but be ye transformed by the renewing of your mind, that ye may prove what is that good, and acceptable, and perfect, will of God.', tag: 'Renewal' },
+  { id: 'sys_v_17', ref: 'Galatians 5:22-23', text: 'But the fruit of the Spirit is love, joy, peace, longsuffering, gentleness, goodness, faith, Meekness, temperance: against such there is no law.', tag: 'Spirit' },
+  { id: 'sys_v_18', ref: 'Psalm 37:4', text: 'Delight thyself also in the LORD; and he shall give thee the desires of thine heart.', tag: 'Delight' },
+  { id: 'sys_v_19', ref: '1 Peter 5:7', text: 'Casting all your care upon him; for he careth for you.', tag: 'Care' },
+  { id: 'sys_v_20', ref: 'Habakkuk 2:2', text: 'Write the vision, and make it plain upon tables, that he may run that readeth it.', tag: 'Vision' }
+];
+
+function seedMemoryVerses() {
+  if (!S.verses || typeof S.verses !== 'object') S.verses = {};
+  let added = false;
+  SEED_VERSES.forEach(sv => {
+    if (!S.verses[sv.id]) {
+      S.verses[sv.id] = {
+        id: sv.id,
+        ref: sv.ref,
+        text: sv.text,
+        tag: sv.tag || 'Memory',
+        memory: true,
+        practiced: false,
+        date: '2026-01-01'
+      };
+      added = true;
+    }
+  });
+  if (added) saveState();
+}
+
+window.getVotd = function(ds) {
+  const target = ds || (typeof UI !== 'undefined' && UI.date) || todayStr();
+  const parts = String(target).split('-');
+  let dayNum = 0;
+  if (parts.length === 3) {
+    const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    if (!isNaN(dt.getTime())) dayNum = Math.floor(dt.getTime() / 86400000);
+  }
+  const idx = Math.abs(dayNum) % SEED_VERSES.length;
+  return SEED_VERSES[idx];
+};
+
 window.boot = async function() {
   loadState();
+  seedMemoryVerses();
   const ld = document.getElementById('loading');
   if (ld) ld.style.display = 'none';
 
