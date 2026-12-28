@@ -5677,43 +5677,6 @@ function downloadVerseCardImage() {
 }
 
 
-  // Scripture reference & Academy TLC branding footer
-  var refY = Math.min(845, startY + lines.length * lineH + 46);
-  ctx.font = 'bold 28px Arial, sans-serif';
-  ctx.fillStyle = '#1B6B78';
-  ctx.fillText((d.ref + (d.tr ? ' · ' + d.tr : '')).toUpperCase(), 540, refY);
-
-  ctx.strokeStyle = '#D4AF37';
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(420, 915); ctx.lineTo(660, 915); ctx.stroke();
-
-  ctx.font = '600 22px Arial, sans-serif';
-  ctx.fillStyle = '#5A727E';
-  ctx.fillText('ACADEMY TLC · THE LORD\'S CHILDREN', 540, 960);
-
-  cv.toBlob(function(blob) {
-    if (!blob) return;
-    var file = new File([blob], 'Academy_TLC_Verse.png', { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      navigator.share({ files: [file], title: d.ref }).catch(function() {});
-    } else {
-      var a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'Academy_TLC_Verse.png';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      toast('Verse card image saved!');
-    }
-  }, 'image/png');
-  };
-
-  var img = new Image();
-  img.crossOrigin = 'anonymous';
-  img.onload = function() { renderCardCanvas(img); };
-  img.onerror = function() { renderCardCanvas(null); };
-  img.src = './assets/header-wreath.png';
-}
 
 
 
