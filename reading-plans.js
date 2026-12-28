@@ -231,7 +231,85 @@ var TLC_PLAN_LIBRARY = [
       return out;
     }
   }
+     /* -------------------- 365-DAY BIBLE-IN-A-YEAR PLANS -------------------- */
+  {
+    id: 'yearly_classic',
+    tier: 'Yearly',
+    title: 'Bible in a Year: Cover-to-Cover (365 Days)',
+    days: 365,
+    blurb: 'Read straight through from Genesis to Revelation in one year (~3–4 chapters daily).',
+    generate: function() {
+      return sliceChaptersToDays_(chaptersBetween('Genesis', 'Revelation'), 365).map(function(label) {
+        return [label, ''];
+      });
+    }
+  },
+  {
+    id: 'yearly_ot_nt',
+    tier: 'Yearly',
+    title: 'Bible in a Year: Old + New Testament (365 Days)',
+    days: 365,
+    blurb: 'Read from both the Old Testament (Reading 1) and New Testament (Reading 2) every day.',
+    generate: function() {
+      var ot = sliceChaptersToDays_(chaptersBetween('Genesis', 'Malachi'), 365);
+      var nt = sliceChaptersToDays_(chaptersBetween('Matthew', 'Revelation'), 365);
+      var out = [];
+      for (var i = 0; i < 365; i++) out.push([ot[i], nt[i]]);
+      return out;
+    }
+  },
+  {
+    id: 'yearly_wisdom_gospels',
+    tier: 'Yearly',
+    title: 'Bible in a Year: Torah/History + Wisdom/NT (365 Days)',
+    days: 365,
+    blurb: 'Balance Genesis–Esther (Reading 1) with Job–Revelation (Reading 2) all year long.',
+    generate: function() {
+      var part1 = sliceChaptersToDays_(chaptersBetween('Genesis', 'Esther'), 365);
+      var part2 = sliceChaptersToDays_(chaptersBetween('Job', 'Revelation'), 365);
+      var out = [];
+      for (var i = 0; i < 365; i++) out.push([part1[i], part2[i]]);
+      return out;
+    }
+  },
+  {
+    id: 'yearly_psalms_whole',
+    tier: 'Yearly',
+    title: 'Bible in a Year + Daily Psalms & Proverbs (365 Days)',
+    days: 365,
+    blurb: 'Complete the entire Bible while praying through Psalms & Proverbs twice.',
+    generate: function() {
+      var mainCh = chaptersBetween('Genesis', 'Job')
+        .concat(chaptersBetween('Ecclesiastes', 'Malachi'))
+        .concat(chaptersBetween('Matthew', 'Revelation'));
+      var wisdomCh = chaptersBetween('Psalms', 'Proverbs').concat(chaptersBetween('Psalms', 'Proverbs'));
+      var r1 = sliceChaptersToDays_(mainCh, 365);
+      var r2 = sliceChaptersToDays_(wisdomCh, 365);
+      var out = [];
+      for (var i = 0; i < 365; i++) out.push([r1[i], r2[i]]);
+      return out;
+    }
+  }
+
 ];
+
+function sliceChaptersToDays_(chList, totalDays) {
+  var out = [];
+  for (var i = 0; i < totalDays; i++) {
+    var part = chList.slice(Math.floor(i * chList.length / totalDays), Math.floor((i + 1) * chList.length / totalDays));
+    var groups = [];
+    part.forEach(function(x) {
+      var g = groups[groups.length - 1];
+      if (g && g[0] === x[0]) g[2] = x[1];
+      else groups.push([x[0], x[1], x[1]]);
+    });
+    out.push(groups.map(function(g) {
+      return g[0] + ' ' + g[1] + (g[2] !== g[1] ? '–' + g[2] : '');
+    }).join(' · '));
+  }
+  return out;
+}
+
 function getActivePlanMeta_() {
   return (S.settings.tlc_active_plan_meta && S.settings.tlc_active_plan_meta.data) || {
     id: 'group_live',
@@ -272,7 +350,8 @@ function openReadingPlanPickerModal(filterTier) {
   var cur = getActivePlanMeta_();
   var preservedStart = ($('rp_start_date') && $('rp_start_date').value) || cur.startDate || today();
 
-  var tiers = ['All', 'Group', 'Weekly', 'Monthly'];
+    var tiers = ['All', 'Group', 'Weekly', 'Monthly', 'Yearly'];
+
   var body = '<p class="mu sm" style="margin-top:0;">Choose a reading plan and start date. Every day populates automatically and links straight into your Bible Reader.</p>';
   body += '<div class="f" style="margin-bottom:12px;"><span>Start Date</span><input type="date" id="rp_start_date" value="' + esc(preservedStart) + '"></div>';
 
