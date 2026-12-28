@@ -3036,7 +3036,14 @@ function boot() {
       }
     });
 
-    S.adminPlanDone = (S.settings.admin_plan_progress_save && S.settings.admin_plan_progress_save.data) || {};
+        S.adminPlanProgressById = (S.settings.admin_plan_progress_by_id && S.settings.admin_plan_progress_by_id.data) || {};
+    var legacyDone = (S.settings.admin_plan_progress_save && S.settings.admin_plan_progress_save.data) || {};
+    if (Object.keys(legacyDone).length && !S.adminPlanProgressById['group_live']) {
+      S.adminPlanProgressById['group_live'] = legacyDone;
+    }
+    var initPlanId = (S.settings.tlc_active_plan_meta && S.settings.tlc_active_plan_meta.data && S.settings.tlc_active_plan_meta.data.id) || 'group_live';
+    S.adminPlanDone = S.adminPlanProgressById[initPlanId] || {};
+
     S.calNotes = (S.settings.calNotesState && S.settings.calNotesState.data) || {};
     S.calAppts = (S.settings.calApptsState && S.settings.calApptsState.data) || {};
 
@@ -3049,6 +3056,9 @@ function boot() {
 
     if (res.adminPlan && res.adminPlan.length) {
       window._rawAdminPlan = res.adminPlan;
+    }
+    if (typeof applySavedUserReadingPlan_ === 'function') {
+      applySavedUserReadingPlan_();
     }
     setTimeout(loadDirectAdminPlan, 50);
 
@@ -3066,6 +3076,7 @@ function boot() {
     $('loading').innerHTML = '<div style="padding:20px;text-align:center;font:16px var(--sans)">Could not open your journal: ' + esc(e.message || e) + '<br><br>Please reload the page.</div>';
   });
 }
+
 
 
 
@@ -3498,8 +3509,12 @@ function toggleAdminPlanCheck(key) {
     toast('Reading marked complete!');
   }
   
-  // Repaired: Packages your progress states as a proper database record with a valid id
+   // Repaired: Packages your progress states as a proper database record with a valid id
   put('settings', { id: 'admin_plan_progress_save', data: S.adminPlanDone }, true);
+  var curPlanId = (typeof getActivePlanMeta_ === 'function' && getActivePlanMeta_().id) || 'group_live';
+  S.adminPlanProgressById = S.adminPlanProgressById || {};
+  S.adminPlanProgressById[curPlanId] = S.adminPlanDone;
+  put('settings', { id: 'admin_plan_progress_by_id', data: S.adminPlanProgressById }, true);
 
   var rPlanId = cfg().plan || 'sys_matrix_log';
   var rRec = S.reading[rPlanId] || { id: rPlanId, plan: 'matrix', start: tDate, done: {}, created: Date.now() };
@@ -3511,6 +3526,7 @@ function toggleAdminPlanCheck(key) {
       otherTogglesActiveForToday = true;
     }
   });
+
 
   if (isDone) {
     if (!otherTogglesActiveForToday) {
