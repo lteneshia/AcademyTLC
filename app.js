@@ -3232,13 +3232,21 @@ function loadDirectAdminPlan() {
         window._rawAdminPlan = (res && res.rows) || [];
         window._groupAnnouncement = (res && res.announcement) || '';
       }
+      if (typeof applySavedUserReadingPlan_ === 'function') {
+        applySavedUserReadingPlan_();
+      }
       render();
       checkGroupAnnouncementPop();
     })
     .catch(function(e) {
+      if (typeof applySavedUserReadingPlan_ === 'function' && applySavedUserReadingPlan_()) {
+        render();
+        return;
+      }
       toast('Error loading reading plan: ' + e.message);
     });
 }
+
 
 
 
@@ -3363,10 +3371,12 @@ function renderTodayReadingQuickCard() {
  * Renders the standalone viewport tab streaming clean text columns with sliding toggle switches and a progress bar.
  */
 function vAdminPlan() {
-  var h = ph('Reading Plan', '📋 Daily Calendar', '');
-  
-  // Renders the global progress metric element cleanly at the top of the screen
+  var meta = (typeof getActivePlanMeta_ === 'function') ? getActivePlanMeta_() : { title: 'Academy T.L.C. Group Plan' };
+  var h = ph('Reading Plan', '📋 Daily Calendar', 'Active Plan: ' + meta.title,
+    '<button type="button" class="btn sm pri" onclick="openReadingPlanPickerModal()">📚 Choose Plan</button>'
+  );
   h += renderAdminPlanProgressBar();
+
 
   var list = window._rawAdminPlan || null;
   if (!list) {
