@@ -3015,7 +3015,11 @@ function welcome() {
     '<button class="btn" onclick="setCfg(\'name\',val(\'w_n\'));setCfg(\'welcomed\',1);loadDemo();closeModal();render()">See an example journal</button><button class="btn pri" onclick="setCfg(\'name\',val(\'w_n\'));setCfg(\'welcomed\',1);closeModal();render()">Start my journal</button>');
 }
 function boot() {
-  API.load().then(function (res) {
+  Promise.all([
+    API.load(),
+    window.preloadAllImages ? window.preloadAllImages() : Promise.resolve()
+  ]).then(function (results) {
+    var res = results[0];
     COLS.forEach(function (c) { S[c] = {}; (res.data[c] || []).forEach(function (r) { S[c][r.id] = r; }); });
     URL0 = res.url || '';
 
@@ -3044,14 +3048,16 @@ function boot() {
     }
     setTimeout(loadDirectAdminPlan, 50);
 
-        var hv = (location.hash.match(/view=(\w+)/) || [])[1];
+    var hv = (location.hash.match(/view=(\w+)/) || [])[1];
     if (hv) UI.view = hv;
     applyEveningTheme();
     render();
 
-
-    $('loading').className = 'gone';
-    showDailyWelcomeScreen();
+    // Wait one animation frame after render() so decoded images paint cleanly before lifting splash
+    requestAnimationFrame(function () {
+      $('loading').className = 'gone';
+      showDailyWelcomeScreen();
+    });
   }).catch(function (e) {
     $('loading').innerHTML = '<div style="padding:20px;text-align:center;font:16px var(--sans)">Could not open your journal: ' + esc(e.message || e) + '<br><br>Please reload the page.</div>';
   });
