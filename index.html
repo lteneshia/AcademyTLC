@@ -175,18 +175,16 @@
     });
   }
 
-  window.preloadAllImages = function() {
-    var imgs = [
-      // Root & Main Assets (14)
+   window.preloadAllImages = function() {
+    // Tier 1: Critical UI & Welcome Modal images (must finish decoding before splash hides)
+    var criticalImgs = [
       './splash.png',
       './icon-192.png',
-      './assets/icon.png',
-      './assets/splash.png',
+      './assets/header-wreath.png',
+      './assets/floral-divider.png',
       './assets/corner-floral.png',
       './assets/desk-bg.png',
-      './assets/floral-divider.png',
       './assets/floral-tl.png',
-      './assets/header-wreath.png',
       './assets/journal-sheet.png',
       './assets/page-corner-tl.png',
       './assets/page-frame-gold.png',
@@ -194,12 +192,12 @@
       './assets/parchment-blank.jpg',
       './assets/parchment-lined.jpg',
       './assets/votd-botanical.png',
-
-      // Bible Tabs (2)
       './assets/bible-tabs/nt-tabs.png',
-      './assets/bible-tabs/ot-tabs.png',
+      './assets/bible-tabs/ot-tabs.png'
+    ];
 
-      // Stickers: Daily Life (16)
+    // Tier 2: Sticker sheets (loaded in background right after Tier 1 finishes)
+    var stickerImgs = [
       './assets/stickers/daily-life/life-1.jpg',
       './assets/stickers/daily-life/life-2.jpg',
       './assets/stickers/daily-life/life-3.jpg',
@@ -216,8 +214,6 @@
       './assets/stickers/daily-life/life-14.jpg',
       './assets/stickers/daily-life/life-15.jpg',
       './assets/stickers/daily-life/life-16.jpg',
-
-      // Stickers: Faith & Fellowship (13)
       './assets/stickers/faith-and-fellowship/people-1.jpg',
       './assets/stickers/faith-and-fellowship/people-2.jpg',
       './assets/stickers/faith-and-fellowship/people-3.jpg',
@@ -231,20 +227,14 @@
       './assets/stickers/faith-and-fellowship/people-11.jpg',
       './assets/stickers/faith-and-fellowship/people-12.jpg',
       './assets/stickers/faith-and-fellowship/people-13.jpg',
-
-      // Stickers: Florals & Gold (5)
       './assets/stickers/florals-and-gold/gold-1.jpg',
       './assets/stickers/florals-and-gold/gold-2.jpg',
       './assets/stickers/florals-and-gold/gold-3.jpg',
       './assets/stickers/florals-and-gold/gold-4.jpg',
       './assets/stickers/florals-and-gold/gold-5.jpg',
-
-      // Stickers: Holidays (3)
       './assets/stickers/holidays/holiday-1.jpg',
       './assets/stickers/holidays/holiday-2.jpg',
       './assets/stickers/holidays/holiday-3.jpg',
-
-      // Stickers: Scripture (9)
       './assets/stickers/scripture/scripture-1.jpg',
       './assets/stickers/scripture/scripture-2.jpg',
       './assets/stickers/scripture/scripture-3.jpg',
@@ -254,8 +244,6 @@
       './assets/stickers/scripture/scripture-7.jpg',
       './assets/stickers/scripture/scripture-8.jpg',
       './assets/stickers/scripture/scripture-9.jpg',
-
-      // Stickers: Tabs & Dates (5)
       './assets/stickers/tabs-and-dates/tab-1.jpg',
       './assets/stickers/tabs-and-dates/tab-2.jpg',
       './assets/stickers/tabs-and-dates/tab-3.jpg',
@@ -263,23 +251,29 @@
       './assets/stickers/tabs-and-dates/tab-5.jpg'
     ];
 
-    var tasks = imgs.map(function(src) {
-      return new Promise(function(resolve) {
-        var img = new Image();
-        img.src = src;
-        if (img.decode) {
-          img.decode().then(resolve).catch(resolve);
-        } else {
-          img.onload = resolve;
-          img.onerror = resolve;
-        }
-      });
-    });
+    function decodeList(list) {
+      return Promise.all(list.map(function(src) {
+        return new Promise(function(resolve) {
+          var img = new Image();
+          img.decoding = 'sync';
+          img.src = src;
+          if (img.decode) {
+            img.decode().then(resolve).catch(resolve);
+          } else {
+            img.onload = resolve;
+            img.onerror = resolve;
+          }
+        });
+      }));
+    }
 
-    // Wait for all images to decode (3.5s max safety cap so offline mode never hangs)
+    // Start decoding sticker sheets quietly in the background without blocking Tier 1
+    setTimeout(function() { decodeList(stickerImgs); }, 400);
+
+    // Block splash screen until ALL critical UI images (including header-wreath.png) finish decoding (8s safety cap)
     return Promise.race([
-      Promise.all(tasks),
-      new Promise(function(r) { setTimeout(r, 3500); })
+      decodeList(criticalImgs),
+      new Promise(function(r) { setTimeout(r, 8000); })
     ]);
   };
 
