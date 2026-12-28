@@ -77,14 +77,26 @@ function openAvatarPickerModal_() {
       '<span style="font-size:24px;">' + a.emoji + '</span>' +
       '<span style="font-size:11px;font-weight:600;color:var(--ink);">' + esc(a.label) + '</span>' +
       '</button>';
-  });
+   });
   body += '</div>';
-  body += '<div class="ey" style="font-size:11px;color:var(--sage);margin-bottom:8px;">Or Pick From Sticker Sheets</div>';
-  body += '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:165px;overflow-y:auto;padding:4px;margin-bottom:14px;background:var(--paper2);border-radius:12px;">';
-  TLC_AVATAR_STICKERS.forEach(function(sUrl) {
-    body += '<button type="button" onclick="selectStickerAvatar_(\'' + esc(sUrl) + '\')" style="padding:4px;border-radius:50%;border:1.5px solid var(--gold);background:#fff;aspect-ratio:1;overflow:hidden;">' +
-      '<img src="' + esc(sUrl) + '" alt="Sticker" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"></button>';
-  });
+
+  body += '<div class="ey" style="font-size:11px;color:var(--sage);margin-bottom:8px;">Or Pick a Faith &amp; Fellowship Character</div>';
+  body += '<div id="tlc_people_sticker_grid" style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:175px;overflow-y:auto;padding:6px;margin-bottom:14px;background:var(--paper2);border-radius:12px;">';
+  if (window._tlcPeopleAvatarStickers && window._tlcPeopleAvatarStickers.length) {
+    window._tlcPeopleAvatarStickers.forEach(function(cropUrl, idx) {
+      body += '<button type="button" onclick="selectStickerAvatar_(window._tlcPeopleAvatarStickers[' + idx + '])" style="padding:4px;border-radius:50%;border:1.5px solid var(--gold);background:#FDFBF7;aspect-ratio:1;overflow:hidden;">' +
+        '<img src="' + cropUrl + '" alt="Character Sticker" style="width:100%;height:100%;object-fit:contain;"></button>';
+    });
+  } else {
+    body += '<div class="mu sm" style="grid-column:1/-1;text-align:center;padding:12px;">Loading character stickers...</div>';
+    setTimeout(function() {
+      if (typeof loadPeopleStickerAvatars_ === 'function') {
+        loadPeopleStickerAvatars_(function() {
+          if (document.getElementById('tlc_people_sticker_grid')) openAvatarPickerModal_();
+        });
+      }
+    }, 30);
+  }
   body += '</div>';
 
   body += '<div class="ey" style="font-size:11px;color:var(--sage);margin-bottom:8px;">Or Upload Your Own Photo / Sticker</div>';
@@ -93,6 +105,7 @@ function openAvatarPickerModal_() {
 
   openModal('Choose Profile Photo', body, '<button type="button" class="btn" onclick="closeModal()">Done</button>');
 }
+
 
 function selectPresetAvatar_(presetId) {
   localStorage.setItem('tlc_my_avatar_v1', 'preset:' + presetId);
@@ -128,30 +141,38 @@ function handleAvatarPhotoUpload_(fileObj) {
   };
   reader.readAsDataURL(fileObj);
 }
-/* -------------------- STICKER AVATAR PICKER & UNREAD BADGES -------------------- */
+/* -------------------- INDIVIDUAL STICKER CROPS FOR AVATARS -------------------- */
+window._tlcPeopleAvatarStickers = window._tlcPeopleAvatarStickers || [];
 
-var TLC_AVATAR_STICKERS = [
-  './assets/stickers/florals-and-gold/gold-1.jpg',
-  './assets/stickers/florals-and-gold/gold-2.jpg',
-  './assets/stickers/florals-and-gold/gold-3.jpg',
-  './assets/stickers/florals-and-gold/gold-4.jpg',
-  './assets/stickers/florals-and-gold/gold-5.jpg',
-  './assets/stickers/faith-and-fellowship/people-1.jpg',
-  './assets/stickers/faith-and-fellowship/people-2.jpg',
-  './assets/stickers/faith-and-fellowship/people-3.jpg',
-  './assets/stickers/faith-and-fellowship/people-4.jpg',
-  './assets/stickers/scripture/scripture-1.jpg',
-  './assets/stickers/scripture/scripture-2.jpg',
-  './assets/stickers/scripture/scripture-3.jpg',
-  './assets/stickers/daily-life/life-1.jpg',
-  './assets/stickers/daily-life/life-2.jpg',
-  './assets/stickers/holidays/holiday-1.jpg',
-  './assets/stickers/tabs-and-dates/tab-1.jpg'
-];
+function loadPeopleStickerAvatars_(cb) {
+  if (window._tlcPeopleAvatarStickers.length) {
+    if (cb) cb(window._tlcPeopleAvatarStickers);
+    return;
+  }
+  // Uses your existing stickers.js sheet slicer on the Faith & Fellowship (people) sheets
+  var peopleSheets = [
+    './assets/stickers/faith-and-fellowship/people-1.jpg',
+    './assets/stickers/faith-and-fellowship/people-2.jpg',
+    './assets/stickers/faith-and-fellowship/people-3.jpg',
+    './assets/stickers/faith-and-fellowship/people-4.jpg'
+  ];
 
-function selectStickerAvatar_(stickerSrc) {
+  if (typeof sliceStickerSheet === 'function') {
+    Promise.all(peopleSheets.map(function(src) {
+      return new Promise(function(resolve) {
+        sliceStickerSheet(src, function(crops) { resolve(crops || []); });
+      });
+    })).then(function(results) {
+      var flat = [];
+      results.forEach(function(arr) { flat = flat.concat(arr); });
+      window._tlcPeopleAvatarStickers = flat.slice(0, 24);
+      if (cb) cb(window._tlcPeopleAvatarStickers);
+    });
+  }
+}
+
+function selectStickerAvatar_(croppedDataUrl) {
   var img = new Image();
-  img.crossOrigin = 'anonymous';
   img.onload = function() {
     var size = 140;
     var cv = document.createElement('canvas');
@@ -160,26 +181,20 @@ function selectStickerAvatar_(stickerSrc) {
     var ctx = cv.getContext('2d');
     ctx.fillStyle = '#FDFBF7';
     ctx.fillRect(0, 0, size, size);
-    var minSide = Math.min(img.width, img.height);
-    var sx = (img.width - minSide) / 2;
-    var sy = (img.height - minSide) / 2;
-    ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-    var dataUrl = cv.toDataURL('image/jpeg', 0.85);
-    localStorage.setItem('tlc_my_avatar_v1', dataUrl);
+    var scale = Math.min((size * 0.84) / img.width, (size * 0.84) / img.height);
+    var w = img.width * scale;
+    var h = img.height * scale;
+    ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+    var finalUrl = cv.toDataURL('image/jpeg', 0.85);
+    localStorage.setItem('tlc_my_avatar_v1', finalUrl);
     syncMyFellowshipProfile_();
     closeModal();
     render();
-    toast('Sticker avatar saved!');
+    toast('Profile sticker saved!');
   };
-  img.onerror = function() {
-    localStorage.setItem('tlc_my_avatar_v1', stickerSrc);
-    syncMyFellowshipProfile_();
-    closeModal();
-    render();
-    toast('Sticker avatar saved!');
-  };
-  img.src = stickerSrc;
+  img.src = croppedDataUrl;
 }
+
 
 window._tlcUnreadByFriend = window._tlcUnreadByFriend || {};
 window._tlcTotalUnread = 0;
