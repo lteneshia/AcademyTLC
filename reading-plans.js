@@ -395,7 +395,12 @@ function openReadingPlanPickerModal(filterTier) {
 
   var body = '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">';
   body += '  <span class="mu sm" style="flex:1;">Pick a plan &amp; start date, or build your own.</span>';
-  body += '  <button type="button" class="btn sm pri" onclick="openCustomPlanBuilderModal()">+ Create Custom Plan</button>';
+  body += '  <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">';
+  if (isAdm) {
+    body += '  <span class="tag gold" style="font-weight:600;">🔓 Admin</span>';
+  }
+  body += '    <button type="button" class="btn sm pri" onclick="openCustomPlanBuilderModal()">+ Create Custom Plan</button>';
+  body += '  </div>';
   body += '</div>';
 
   body += '<div class="f" style="margin-bottom:12px;"><span>Start Date</span><input type="date" id="rp_start_date" value="' + esc(preservedStart) + '"></div>';
@@ -441,6 +446,7 @@ function openReadingPlanPickerModal(filterTier) {
 
   openModal('Choose a Reading Plan', body, '<button type="button" class="btn" onclick="closeModal()">Close</button>');
 }
+
 
 
 function resetCurrentPlanProgress(planId) {
