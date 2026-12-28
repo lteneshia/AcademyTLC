@@ -943,10 +943,11 @@ function divider() {
 }
 
 function emptyArt() {
-  return '<div class="emptyart" style="text-align:center;margin:0 auto 12px;">' +
-    '<img src="./splash.png" alt="Academy T.L.C." style="width:130px;max-width:48%;height:auto;border-radius:18px;border:1.5px solid var(--gold);box-shadow:0 6px 18px rgba(15,74,83,0.14);display:inline-block;">' +
+  return '<div class="emptyart" style="text-align:center;margin:0 auto 10px;">' +
+    '<img src="./assets/header-wreath.png" alt="Academy T.L.C." style="width:140px;max-width:52%;height:auto;display:inline-block;mix-blend-mode:multiply;">' +
     '</div>';
 }
+
 
 
 
@@ -5579,7 +5580,7 @@ function openVerseCard(ref, text, tr) {
   window._shareCardData = { ref: ref, text: text, tr: tr || '' };
   window._shareCardTxt = '“' + text + '” — ' + ref + (tr ? ' (' + tr + ')' : '');
   var body = '<div style="background:#FDFBF7;border:2px solid #D4AF37;border-radius:20px;padding:28px 22px;text-align:center;position:relative;overflow:hidden;box-shadow:0 10px 28px rgba(15,74,83,0.12);">' +
-       '  <div style="margin-bottom:8px;"><img src="./splash.png" alt="Academy T.L.C." style="width:74px;height:74px;object-fit:cover;border-radius:50%;border:1.5px solid #D4AF37;box-shadow:0 4px 12px rgba(15,74,83,0.15);"></div>' +
+    '  <div style="margin-bottom:6px;"><img src="./assets/header-wreath.png" alt="Academy T.L.C." style="width:110px;height:auto;display:inline-block;mix-blend-mode:multiply;"></div>' +
     '  <div style="font-family:var(--serif);font-style:italic;font-size:22px;line-height:1.5;color:#1B2A32;margin:8px 0 14px;position:relative;">“' + esc(text) + '”</div>' +
     '  <div style="font-family:var(--sans);font-weight:600;font-size:13px;letter-spacing:0.12em;text-transform:uppercase;color:#1B6B78;">' + esc(ref) + (tr ? ' · ' + esc(tr) : '') + '</div>' +
     divider() +
@@ -5595,47 +5596,85 @@ function openVerseCard(ref, text, tr) {
 function downloadVerseCardImage() {
   var d = window._shareCardData;
   if (!d) return;
-  var cv = document.createElement('canvas');
-  cv.width = 1080; cv.height = 1080;
-  var ctx = cv.getContext('2d');
 
-  // Warm cream background & double gold frame
-  ctx.fillStyle = '#FDFBF7';
-  ctx.fillRect(0, 0, 1080, 1080);
-  ctx.strokeStyle = '#D4AF37';
-  ctx.lineWidth = 8;
-  ctx.strokeRect(48, 48, 984, 984);
-  ctx.lineWidth = 2;
-  ctx.strokeRect(68, 68, 944, 944);
+  var renderCardCanvas = function(wreathImg) {
+    var cv = document.createElement('canvas');
+    cv.width = 1080; cv.height = 1080;
+    var ctx = cv.getContext('2d');
 
-  // Subtle botanical accents at top
-  ctx.fillStyle = '#2A556F';
-  ctx.beginPath(); ctx.ellipse(512, 165, 24, 9, -0.4, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#0F4A53';
-  ctx.beginPath(); ctx.ellipse(568, 165, 24, 9, 0.4, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#E2723B';
-  ctx.beginPath(); ctx.arc(540, 165, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#FDFBF7';
+    ctx.fillRect(0, 0, 1080, 1080);
+    ctx.strokeStyle = '#D4AF37';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(48, 48, 984, 984);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(68, 68, 944, 944);
 
-  // Wrap verse text cleanly in the center
-  var fullText = '“' + d.text + '”';
-  var fontSize = fullText.length > 220 ? 38 : fullText.length > 140 ? 44 : 52;
-  ctx.font = 'italic 600 ' + fontSize + 'px Georgia, serif';
-  ctx.fillStyle = '#1B2A32';
-  ctx.textAlign = 'center';
+    if (wreathImg && wreathImg.width) {
+      var targetW = 240;
+      var targetH = Math.round((wreathImg.height / wreathImg.width) * targetW);
+      ctx.save();
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.drawImage(wreathImg, (1080 - targetW) / 2, 105, targetW, targetH);
+      ctx.restore();
+    }
 
-  var words = fullText.split(' '), lines = [], line = '';
-  for (var i = 0; i < words.length; i++) {
-    var test = line ? line + ' ' + words[i] : words[i];
-    if (ctx.measureText(test).width > 820 && line) { lines.push(line); line = words[i]; }
-    else { line = test; }
-  }
-  if (line) lines.push(line);
+    var fullText = '“' + d.text + '”';
+    var fontSize = fullText.length > 220 ? 38 : fullText.length > 140 ? 44 : 52;
+    ctx.font = 'italic 600 ' + fontSize + 'px Georgia, serif';
+    ctx.fillStyle = '#1B2A32';
+    ctx.textAlign = 'center';
 
-  var lineH = fontSize * 1.42;
-  var startY = 510 - ((lines.length - 1) * lineH) / 2;
-  for (var j = 0; j < lines.length; j++) {
-    ctx.fillText(lines[j], 540, startY + j * lineH);
-  }
+    var words = fullText.split(' '), lines = [], line = '';
+    for (var i = 0; i < words.length; i++) {
+      var test = line ? line + ' ' + words[i] : words[i];
+      if (ctx.measureText(test).width > 820 && line) { lines.push(line); line = words[i]; }
+      else { line = test; }
+    }
+    if (line) lines.push(line);
+
+    var lineH = fontSize * 1.42;
+    var startY = 535 - ((lines.length - 1) * lineH) / 2;
+    for (var j = 0; j < lines.length; j++) {
+      ctx.fillText(lines[j], 540, startY + j * lineH);
+    }
+
+    var refY = Math.min(845, startY + lines.length * lineH + 46);
+    ctx.font = 'bold 28px Arial, sans-serif';
+    ctx.fillStyle = '#1B6B78';
+    ctx.fillText((d.ref + (d.tr ? ' · ' + d.tr : '')).toUpperCase(), 540, refY);
+
+    ctx.strokeStyle = '#D4AF37';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(420, 915); ctx.lineTo(660, 915); ctx.stroke();
+
+    ctx.font = '600 22px Arial, sans-serif';
+    ctx.fillStyle = '#5A727E';
+    ctx.fillText('ACADEMY TLC · THE LORD\'S CHILDREN', 540, 960);
+
+    cv.toBlob(function(blob) {
+      if (!blob) return;
+      var file = new File([blob], 'Academy_TLC_Verse.png', { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], title: d.ref }).catch(function() {});
+      } else {
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'Academy_TLC_Verse.png';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        toast('Verse card image saved!');
+      }
+    }, 'image/png');
+  };
+
+  var img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = function() { renderCardCanvas(img); };
+  img.onerror = function() { renderCardCanvas(null); };
+  img.src = './assets/header-wreath.png';
+}
 
   // Scripture reference & Academy TLC branding footer
   var refY = Math.min(840, startY + lines.length * lineH + 46);
