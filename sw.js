@@ -1,4 +1,4 @@
-const CACHE_NAME = 'academy-tlc-v19';
+const CACHE_NAME = 'academy-tlc-v20';
 const ASSETS = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ const ASSETS = [
   './daily-spread.js',
   './app.js',
   './reading-plans.js',
+  './community-fellowship.js'
   './journal-polish.js',
   './monthly-focus.js',
   './study-bookshelf.js',
