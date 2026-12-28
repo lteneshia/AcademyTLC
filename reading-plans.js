@@ -310,12 +310,21 @@ function sliceChaptersToDays_(chList, totalDays) {
   return out;
 }
 
-function getActivePlanMeta_() {
-  return (S.settings.tlc_active_plan_meta && S.settings.tlc_active_plan_meta.data) || {
+function getActivePlansList_() {
+  var saved = (S.settings.tlc_active_plans_list && S.settings.tlc_active_plans_list.data) || null;
+  if (saved && Array.isArray(saved) && saved.length) return saved;
+  var legacy = (S.settings.tlc_active_plan_meta && S.settings.tlc_active_plan_meta.data) || {
     id: 'group_live',
     title: 'Academy T.L.C. Group Plan',
     startDate: ''
   };
+  return [legacy];
+}
+
+function getActivePlanMeta_() {
+  var list = getActivePlansList_();
+  var targetId = UI.activePlanTabId || (list[0] && list[0].id) || 'group_live';
+  return list.filter(function(p) { return p.id === targetId; })[0] || list[0];
 }
 
 function buildDatedPlanRows_(pairs, startDateStr) {
@@ -327,20 +336,52 @@ function buildDatedPlanRows_(pairs, startDateStr) {
   return rows;
 }
 
-function applySavedUserReadingPlan_() {
+function getPlanRowsByMeta_(meta) {
+  if (!meta || meta.id === 'group_live') return window._liveGroupPlanRows || window._rawAdminPlan || [];
+  if (meta.rows && meta.rows.length > 1) return meta.rows;
+  var found = getAllAvailablePlans_().filter(function(p) { return p.id === meta.id; })[0];
+  if (found) {
+    var pairs = found.staticPairs ? found.staticPairs : (found.generate ? found.generate() : []);
+    meta.rows = buildDatedPlanRows_(pairs, meta.startDate || today());
+    return meta.rows;
+  }
+  return [];
+}
+
+function syncActivePlanToGlobal_() {
   var meta = getActivePlanMeta_();
-  if (!meta || meta.id === 'group_live') return false;
-  if (meta.rows && meta.rows.length > 1) {
-    window._rawAdminPlan = meta.rows;
-    return true;
+  S.adminPlanProgressById = S.adminPlanProgressById || {};
+  S.adminPlanDone = S.adminPlanProgressById[meta.id] || {};
+  window._rawAdminPlan = getPlanRowsByMeta_(meta);
+}
+
+function applySavedUserReadingPlan_() {
+  syncActivePlanToGlobal_();
+  return true;
+}
+
+function switchActivePlanSubTab(planId) {
+  UI.activePlanTabId = planId;
+  UI.planMonth = '';
+  syncActivePlanToGlobal_();
+  render();
+}
+
+function removeActivePlanFromList(planId) {
+  var list = getActivePlansList_();
+  if (list.length <= 1) {
+    toast('You must keep at least one active reading plan.');
+    return;
   }
-  var found = TLC_PLAN_LIBRARY.filter(function(p) { return p.id === meta.id; })[0];
-  if (found && found.generate) {
-    var built = buildDatedPlanRows_(found.generate(), meta.startDate || today());
-    window._rawAdminPlan = built;
-    return true;
-  }
-  return false;
+  confirmBox('Remove this plan from your active tabs? (Your progress stays saved if you rejoin later.)', 'Remove Tab', function() {
+    var next = list.filter(function(p) { return p.id !== planId; });
+    put('settings', { id: 'tlc_active_plans_list', data: next }, true);
+    UI.activePlanTabId = next[0].id;
+    UI.planMonth = '';
+    syncActivePlanToGlobal_();
+    render();
+    toast('Plan removed from active tabs.');
+  });
 }
 
 var _rpFilterTier = 'All';
@@ -378,7 +419,6 @@ function getAllAvailablePlans_() {
   });
   return TLC_PLAN_LIBRARY.concat(myPlans).concat(window._communityPlans || []);
 }
-
 function openReadingPlanPickerModal(filterTier) {
   if (filterTier) _rpFilterTier = filterTier;
   if (!window._communityPlansLoaded) {
@@ -388,17 +428,17 @@ function openReadingPlanPickerModal(filterTier) {
     });
   }
 
+  var activeList = getActivePlansList_();
+  var activeIds = activeList.map(function(x) { return x.id; });
   var cur = getActivePlanMeta_();
   var preservedStart = ($('rp_start_date') && $('rp_start_date').value) || cur.startDate || today();
   var tiers = ['All', 'Group', 'Weekly', 'Monthly', 'Yearly', 'My Plans', 'Community'];
   var isAdm = (typeof isPrayerAdminUnlocked_ === 'function') && isPrayerAdminUnlocked_();
 
   var body = '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">';
-  body += '  <span class="mu sm" style="flex:1;">Pick a plan &amp; start date, or build your own.</span>';
+  body += '  <span class="mu sm" style="flex:1;">Start multiple plans at once—each gets its own tab &amp; progress bar.</span>';
   body += '  <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">';
-  if (isAdm) {
-    body += '  <span class="tag gold" style="font-weight:600;">🔓 Admin</span>';
-  }
+  if (isAdm) body += '<span class="tag gold" style="font-weight:600;">🔓 Admin</span>';
   body += '    <button type="button" class="btn sm pri" onclick="openCustomPlanBuilderModal()">+ Create Custom Plan</button>';
   body += '  </div>';
   body += '</div>';
@@ -417,9 +457,9 @@ function openReadingPlanPickerModal(filterTier) {
     body += '<div class="card" style="text-align:center; padding:20px;"><p class="mu sm" style="margin:0;">No plans in this category yet. Tap <b>+ Create Custom Plan</b> above to build one!</p></div>';
   }
   filtered.forEach(function(p) {
-    var isOn = (cur.id === p.id);
+    var isJoined = activeIds.indexOf(p.id) >= 0;
     var isComm = String(p.id).indexOf('comm_') === 0;
-    var cardBorder = isOn ? 'border:2px solid var(--rose); background:var(--blush);' : 'border:1px solid var(--line); background:var(--card);';
+    var cardBorder = isJoined ? 'border:2px solid var(--rose); background:var(--blush);' : 'border:1px solid var(--line); background:var(--card);';
     var badgeCls = p.isGroup ? 'gold' : (p.tier === 'Weekly' || p.tier === 'Community' ? '' : 'sage');
     body += '<div style="padding:14px; border-radius:14px; ' + cardBorder + '">';
     body += '  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">';
@@ -428,8 +468,8 @@ function openReadingPlanPickerModal(filterTier) {
     body += '  </div>';
     body += '  <p class="mu sm" style="margin:0 0 10px;">' + esc(p.blurb) + '</p>';
     body += '  <div style="display:flex; gap:8px; flex-wrap:wrap;">';
-    body += '    <button type="button" class="btn sm ' + (isOn ? 'sage' : 'pri') + '" onclick="activateLibraryPlan(\'' + esc(p.id) + '\')">' + (isOn ? '✓ Active Plan' : 'Select Plan') + '</button>';
-    if (isOn && p.id !== 'group_live') {
+    body += '    <button type="button" class="btn sm ' + (isJoined ? 'sage' : 'pri') + '" onclick="activateLibraryPlan(\'' + esc(p.id) + '\')">' + (isJoined ? '✓ Open Plan Tab' : '+ Start This Plan') + '</button>';
+    if (isJoined && p.id !== 'group_live') {
       body += '  <button type="button" class="btn sm ghost" onclick="resetCurrentPlanProgress(\'' + esc(p.id) + '\')">Reset Progress</button>';
     }
     if (p.isCustom) {
@@ -444,18 +484,18 @@ function openReadingPlanPickerModal(filterTier) {
   });
   body += '</div>';
 
-  openModal('Choose a Reading Plan', body, '<button type="button" class="btn" onclick="closeModal()">Close</button>');
+  openModal('Reading Plans Library', body, '<button type="button" class="btn" onclick="closeModal()">Close</button>');
 }
-
-
 
 function resetCurrentPlanProgress(planId) {
   confirmBox('Reset your checkmarks for this plan back to 0%?', 'Reset to 0%', function() {
     S.adminPlanProgressById = S.adminPlanProgressById || {};
     S.adminPlanProgressById[planId] = {};
-    S.adminPlanDone = {};
+    if (getActivePlanMeta_().id === planId) {
+      S.adminPlanDone = {};
+      put('settings', { id: 'admin_plan_progress_save', data: {} }, true);
+    }
     put('settings', { id: 'admin_plan_progress_by_id', data: S.adminPlanProgressById }, true);
-    put('settings', { id: 'admin_plan_progress_save', data: {} }, true);
     render();
     toast('Plan progress reset to 0%!');
   });
@@ -463,16 +503,20 @@ function resetCurrentPlanProgress(planId) {
 
 function activateLibraryPlan(planId) {
   var startVal = val('rp_start_date') || today();
-  S.adminPlanProgressById = S.adminPlanProgressById || {};
-  S.adminPlanDone = S.adminPlanProgressById[planId] || {};
-  put('settings', { id: 'admin_plan_progress_save', data: S.adminPlanDone }, true);
-  UI.planMonth = '';
+  var list = getActivePlansList_();
+  var existingIdx = list.findIndex(function(p) { return p.id === planId; });
 
   if (planId === 'group_live') {
-    put('settings', { id: 'tlc_active_plan_meta', data: { id: 'group_live', title: 'Academy T.L.C. Group Plan', startDate: '' } }, true);
+    if (existingIdx < 0) {
+      list.unshift({ id: 'group_live', title: 'Academy T.L.C. Group Plan', startDate: '' });
+      put('settings', { id: 'tlc_active_plans_list', data: list }, true);
+    }
+    UI.activePlanTabId = 'group_live';
+    UI.planMonth = '';
+    syncActivePlanToGlobal_();
     closeModal();
-    toast('Loaded Academy T.L.C. Group Plan!');
-    loadDirectAdminPlan();
+    render();
+    toast('Opened Academy T.L.C. Group Plan!');
     return;
   }
 
@@ -481,16 +525,23 @@ function activateLibraryPlan(planId) {
 
   var pairs = found.staticPairs ? found.staticPairs : (found.generate ? found.generate() : []);
   var rows = buildDatedPlanRows_(pairs, startVal);
-  window._rawAdminPlan = rows;
-  put('settings', {
-    id: 'tlc_active_plan_meta',
-    data: { id: found.id, title: found.title, startDate: startVal, rows: rows }
-  }, true);
+  var newEntry = { id: found.id, title: found.title, startDate: startVal, rows: rows };
 
+  if (existingIdx >= 0) {
+    list[existingIdx] = newEntry;
+  } else {
+    list.push(newEntry);
+  }
+
+  put('settings', { id: 'tlc_active_plans_list', data: list }, true);
+  UI.activePlanTabId = found.id;
+  UI.planMonth = '';
+  syncActivePlanToGlobal_();
   closeModal();
   render();
-  toast('Loaded "' + found.title + '" starting ' + fmtD(startVal) + '!');
+  toast('Started "' + found.title + '"!');
 }
+
 var _customDraftDays = [['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']];
 
 function openCustomPlanBuilderModal(keepDraft) {
