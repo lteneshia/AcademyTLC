@@ -11,6 +11,118 @@ var TLC_PLAN_LIBRARY = [
     blurb: 'Our live ministry reading schedule shared with the study group.',
     isGroup: true
   },
+
+  /* -------------------- 7-DAY WEEKLY PLANS -------------------- */
+  {
+    id: 'weekly_peace',
+    tier: 'Weekly',
+    title: 'Peace & Anxiety Relief (7 Days)',
+    days: 7,
+    blurb: 'Quiet an anxious heart with God\'s promises of stillness, refuge, and unshakeable peace.',
+    generate: function() {
+      return [
+        ['Philippians 4:4–9', 'Psalm 23'],
+        ['Isaiah 26:1–4', 'Psalm 46'],
+        ['Matthew 6:25–34', 'Psalm 91'],
+        ['John 14:25–31', 'Psalm 121'],
+        ['1 Peter 5:6–11', 'Psalm 55:16–23'],
+        ['Isaiah 41:8–13', 'Psalm 27'],
+        ['Lamentations 3:21–26', 'Psalm 131']
+      ];
+    }
+  },
+  {
+    id: 'weekly_strength',
+    tier: 'Weekly',
+    title: 'Strength & Courage in Trials (7 Days)',
+    days: 7,
+    blurb: 'Stand firm when life feels heavy—remembering the Lord fights for you.',
+    generate: function() {
+      return [
+        ['Joshua 1:1–9', 'Psalm 18:1–6'],
+        ['Isaiah 40:27–31', 'Psalm 28'],
+        ['Ephesians 6:10–18', 'Psalm 144:1–2'],
+        ['2 Corinthians 12:7–10', 'Psalm 73:21–28'],
+        ['Deuteronomy 31:1–8', 'Psalm 31:19–24'],
+        ['Romans 8:31–39', 'Psalm 62'],
+        ['Exodus 14:10–18', 'Psalm 118:1–14']
+      ];
+    }
+  },
+  {
+    id: 'weekly_wisdom',
+    tier: 'Weekly',
+    title: 'Walking in Wisdom (7 Days)',
+    days: 7,
+    blurb: 'Seek godly discernment for everyday decisions through Proverbs, James, and Psalms.',
+    generate: function() {
+      return [
+        ['Proverbs 1:1–7', 'James 1:1–8'],
+        ['Proverbs 2:1–11', 'Psalm 119:97–105'],
+        ['Proverbs 3:1–12', 'James 3:13–18'],
+        ['Proverbs 4:20–27', 'Psalm 1'],
+        ['Proverbs 8:1–11', 'Colossians 1:9–14'],
+        ['Proverbs 15:1–15', 'Psalm 19'],
+        ['Proverbs 16:1–9', 'Psalm 37:1–7']
+      ];
+    }
+  },
+  {
+    id: 'weekly_jesus',
+    tier: 'Weekly',
+    title: 'The Life & Heart of Jesus (7 Days)',
+    days: 7,
+    blurb: 'A 7-day journey through Christ\'s birth, teachings, compassion, cross, and resurrection.',
+    generate: function() {
+      return [
+        ['John 1:1–18', 'Luke 2:1–20'],
+        ['Matthew 5:1–16', 'Psalm 15'],
+        ['Matthew 6:5–15', 'Luke 11:1–13'],
+        ['Mark 4:35–41', 'John 11:17–27'],
+        ['Luke 15:11–32', 'Psalm 103:1–14'],
+        ['John 19:16–30', 'Isaiah 53'],
+        ['John 20:1–18', '1 Corinthians 15:50–58']
+      ];
+    }
+  },
+  {
+    id: 'weekly_prayer',
+    tier: 'Weekly',
+    title: 'Prayer & Deepening Intimacy (7 Days)',
+    days: 7,
+    blurb: 'Draw closer to the Father\'s heart through prayers of surrender, praise, and intercession.',
+    generate: function() {
+      return [
+        ['Matthew 6:5–15', 'Psalm 5'],
+        ['1 Samuel 1:9–20', '1 Samuel 2:1–10'],
+        ['Daniel 6:10–23', 'Psalm 86'],
+        ['John 17:1–11', 'Psalm 63'],
+        ['Ephesians 3:14–21', 'Psalm 145:13–21'],
+        ['Hebrews 4:14–16', 'Psalm 34:1–10'],
+        ['James 5:13–18', '1 John 5:13–15']
+      ];
+    }
+  },
+  {
+    id: 'weekly_renewal',
+    tier: 'Weekly',
+    title: 'Fresh Start & Renewal (7 Days)',
+    days: 7,
+    blurb: 'Step into a new week with grace, forgiveness, and renewed spiritual focus.',
+    generate: function() {
+      return [
+        ['2 Corinthians 5:14–21', 'Psalm 51:1–12'],
+        ['Romans 12:1–8', 'Psalm 139:1–14'],
+        ['Isaiah 43:15–21', 'Psalm 40:1–5'],
+        ['Galatians 5:16–26', 'Psalm 119:9–16'],
+        ['Philippians 3:12–16', 'Psalm 90:12–17'],
+        ['Ephesians 2:1–10', 'Psalm 32'],
+        ['Jeremiah 29:11–14', 'Psalm 16']
+      ];
+    }
+  },
+
+  /* -------------------- 30-DAY MONTHLY PLANS -------------------- */
   {
     id: 'monthly_wisdom',
     tier: 'Monthly',
@@ -99,7 +211,7 @@ var TLC_PLAN_LIBRARY = [
       return out;
     }
   },
-   {
+  {
     id: 'monthly_isaiah_john',
     tier: 'Monthly',
     title: 'Prophecy & Fulfillment (30 Days)',
@@ -119,9 +231,7 @@ var TLC_PLAN_LIBRARY = [
       return out;
     }
   }
-
 ];
-
 function getActivePlanMeta_() {
   return (S.settings.tlc_active_plan_meta && S.settings.tlc_active_plan_meta.data) || {
     id: 'group_live',
@@ -155,26 +265,41 @@ function applySavedUserReadingPlan_() {
   return false;
 }
 
-function openReadingPlanPickerModal() {
-  var cur = getActivePlanMeta_();
-  var body = '<p class="mu sm" style="margin-top:0;">Choose a reading plan and start date. Every day populates automatically and links straight into your Bible Reader.</p>';
-  body += '<div class="f" style="margin-bottom:14px;"><span>Start Date</span><input type="date" id="rp_start_date" value="' + esc(cur.startDate || today()) + '"></div>';
-  body += '<div class="stack" style="gap:10px; max-height:54vh; overflow-y:auto;">';
+var _rpFilterTier = 'All';
 
-  TLC_PLAN_LIBRARY.forEach(function(p) {
+function openReadingPlanPickerModal(filterTier) {
+  if (filterTier) _rpFilterTier = filterTier;
+  var cur = getActivePlanMeta_();
+  var preservedStart = ($('rp_start_date') && $('rp_start_date').value) || cur.startDate || today();
+
+  var tiers = ['All', 'Group', 'Weekly', 'Monthly'];
+  var body = '<p class="mu sm" style="margin-top:0;">Choose a reading plan and start date. Every day populates automatically and links straight into your Bible Reader.</p>';
+  body += '<div class="f" style="margin-bottom:12px;"><span>Start Date</span><input type="date" id="rp_start_date" value="' + esc(preservedStart) + '"></div>';
+
+  body += '<div class="chips" style="margin-bottom:12px;">' + tiers.map(function(t) {
+    return '<button type="button" class="chip' + (_rpFilterTier === t ? ' on' : '') + '" onclick="openReadingPlanPickerModal(\'' + t + '\')">' + esc(t) + '</button>';
+  }).join('') + '</div>';
+
+  var filtered = TLC_PLAN_LIBRARY.filter(function(p) {
+    return _rpFilterTier === 'All' || p.tier === _rpFilterTier;
+  });
+
+  body += '<div class="stack" style="gap:10px; max-height:50vh; overflow-y:auto;">';
+  filtered.forEach(function(p) {
     var isOn = (cur.id === p.id);
     var cardBorder = isOn ? 'border:2px solid var(--rose); background:var(--blush);' : 'border:1px solid var(--line); background:var(--card);';
+    var badgeCls = p.isGroup ? 'gold' : (p.tier === 'Weekly' ? '' : 'sage');
     body += '<div style="padding:14px; border-radius:14px; ' + cardBorder + '">';
     body += '  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">';
     body += '    <b style="color:var(--rose-d); font-size:15.5px;">' + esc(p.title) + '</b>';
-    body += '    <span class="tag ' + (p.isGroup ? 'gold' : 'sage') + '">' + esc(p.tier) + '</span>';
+    body += '    <span class="tag ' + badgeCls + '">' + esc(p.tier) + '</span>';
     body += '  </div>';
     body += '  <p class="mu sm" style="margin:0 0 10px;">' + esc(p.blurb) + '</p>';
     body += '  <button type="button" class="btn sm ' + (isOn ? 'sage' : 'pri') + '" onclick="activateLibraryPlan(\'' + p.id + '\')">' + (isOn ? '✓ Active Plan (Restart)' : 'Select This Plan') + '</button>';
     body += '</div>';
   });
-
   body += '</div>';
+
   openModal('Choose a Reading Plan', body, '<button type="button" class="btn" onclick="closeModal()">Close</button>');
 }
 
