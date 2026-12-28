@@ -3375,85 +3375,105 @@ function vAdminPlan() {
   var h = ph('Reading Plan', '📋 Daily Calendar', 'Active Plan: ' + meta.title,
     '<button type="button" class="btn sm pri" onclick="openReadingPlanPickerModal()">📚 Choose Plan</button>'
   );
-  h += renderAdminPlanProgressBar();
 
+  h += renderAdminPlanProgressBar();
 
   var list = window._rawAdminPlan || null;
   if (!list) {
     setTimeout(loadDirectAdminPlan, 50);
-    h += '<div class="card" style="text-align:center; padding:30px;">';
-    h += '  <div id="loading_spinner" class="mu">' + ic('today', 'spin') + ' Streaming layout...</div>';
-    h += '</div>';
+    h += '<div class="card" style="text-align:center; padding:30px;"><div id="loading_spinner" class="mu">' + ic('today', 'spin') + ' Streaming layout...</div></div>';
     return h;
+  }
+
+  // Collect all unique YYYY-MM months present in the active plan
+  var months = [];
+  for (var mIdx = 1; mIdx < list.length; mIdx++) {
+    var dStr = String((list[mIdx] && list[mIdx][0]) || '').trim();
+    if (dStr.length >= 7) {
+      var ym = dStr.slice(0, 7);
+      if (months.indexOf(ym) < 0) months.push(ym);
+    }
+  }
+
+  var useMonthlyPaging = (list.length - 1 > 31 && months.length > 1);
+  var curYm = today().slice(0, 7);
+  if (!UI.planMonth || months.indexOf(UI.planMonth) < 0) {
+    UI.planMonth = months.indexOf(curYm) >= 0 ? curYm : (months[0] || curYm);
+  }
+
+  if (useMonthlyPaging) {
+    var pos = months.indexOf(UI.planMonth);
+    var prevYm = pos > 0 ? months[pos - 1] : '';
+    var nextYm = (pos >= 0 && pos < months.length - 1) ? months[pos + 1] : '';
+    var dtObj = pd(UI.planMonth + '-01');
+    var monthLabel = dtObj ? (MONL[dtObj.getMonth()] + ' ' + dtObj.getFullYear()) : UI.planMonth;
+
+    h += '<div class="card" style="padding:10px 14px; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:8px;">';
+    h += '  <button type="button" class="btn sm" ' + (prevYm ? 'onclick="UI.planMonth=\'' + prevYm + '\';render()"' : 'disabled style="opacity:0.4;"') + '>‹ Prev</button>';
+    h += '  <div style="text-align:center;">';
+    h += '    <b style="color:var(--rose-d); font-size:16px;">' + esc(monthLabel) + '</b>';
+    h += '    <div class="mu sm" style="font-size:11.5px;">Month ' + (pos + 1) + ' of ' + months.length + '</div>';
+    h += '  </div>';
+    h += '  <button type="button" class="btn sm" ' + (nextYm ? 'onclick="UI.planMonth=\'' + nextYm + '\';render()"' : 'disabled style="opacity:0.4;"') + '>Next ›</button>';
+    h += '</div>';
   }
 
   S.adminPlanDone = S.adminPlanDone || {};
   var switchStyle = 'position:relative; display:inline-block; width:34px; height:20px; flex:none;';
   var sliderStyle = 'position:absolute; cursor:pointer; inset:0; border-radius:34px; transition:.3s;';
 
-    h += '<div class="stack" style="gap:12px;">';
+  h += '<div class="stack" style="gap:12px;">';
   for (var i = 1; i < list.length; i++) {
     var row = list[i];
-    if (!row || row.length < 3) continue;
-    
+    if (!row || row.length < 2) continue;
+
     var dateVal = row[0];
     var plan1Val = row[1];
     var plan2Val = row[2];
-    
-    if (!dateVal && !plan1Val && !plan2Val) continue; 
-    
+    if (!dateVal && !plan1Val && !plan2Val) continue;
+    if (useMonthlyPaging && String(dateVal).slice(0, 7) !== UI.planMonth) continue;
+
     var isToday = (dateVal === today());
     var cardStyle = isToday ? 'border: 2px solid var(--rose); background: var(--blush);' : '';
     var cardIdAttr = isToday ? ' id="today_reading_card"' : '';
 
     h += '<div' + cardIdAttr + ' class="card" style="padding:14px 18px; ' + cardStyle + '">';
-
     h += '  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">';
     h += '    <div style="flex:1; min-width:0;">';
     h += '      <span class="ey" style="color:var(--sage); font-weight:600; display:block; margin-bottom:6px;">' + esc(fmtD(dateVal) || dateVal) + '</span>';
-    
-    // Toggle Switch 1
+
     var key1 = i + '_1';
     var isDone1 = !!S.adminPlanDone[key1];
-    var bg1 = isDone1 ? 'var(--rose)' : 'var(--line)';
-    var dot1 = isDone1 ? 'transform:translateX(14px);' : '';
-    
     h += '      <div style="display:flex; align-items:center; gap:12px; margin-top:8px;">';
     h += '        <label style="' + switchStyle + '" onclick="event.stopPropagation(); toggleAdminPlanCheck(\'' + key1 + '\')">';
-    h += '          <span style="' + sliderStyle + ' background:' + bg1 + ';"></span>';
-    h += '          <span style="position:absolute; content:\'\'; height:14px; width:14px; left:3px; bottom:3px; border-radius:50%; background:#fff; transition:.3s; ' + dot1 + '"></span>';
+    h += '          <span style="' + sliderStyle + ' background:' + (isDone1 ? 'var(--rose)' : 'var(--line)') + ';"></span>';
+    h += '          <span style="position:absolute; height:14px; width:14px; left:3px; bottom:3px; border-radius:50%; background:#fff; transition:.3s; ' + (isDone1 ? 'transform:translateX(14px);' : '') + '"></span>';
     h += '        </label>';
     h += '        <h3 style="margin:0; color:var(--ink); font-size:16px; font-weight:500;">Reading 1: <span style="color:var(--rose); text-decoration:underline; cursor:pointer; font-weight:600;" onclick="routeToBiblePassage(\'' + esc(plan1Val) + '\')">' + esc(plan1Val || 'None Assigned') + '</span></h3>';
     h += '      </div>';
-    
-    // Toggle Switch 2
+
     if (plan2Val) {
       var key2 = i + '_2';
       var isDone2 = !!S.adminPlanDone[key2];
-      var bg2 = isDone2 ? 'var(--rose)' : 'var(--line)';
-      var dot2 = isDone2 ? 'transform:translateX(14px);' : '';
-      
       h += '      <div style="display:flex; align-items:center; gap:12px; margin-top:10px;">';
       h += '        <label style="' + switchStyle + '" onclick="event.stopPropagation(); toggleAdminPlanCheck(\'' + key2 + '\')">';
-      h += '          <span style="' + sliderStyle + ' background:' + bg2 + ';"></span>';
-      h += '          <span style="position:absolute; content:\'\'; height:14px; width:14px; left:3px; bottom:3px; border-radius:50%; background:#fff; transition:.3s; ' + dot2 + '"></span>';
+      h += '          <span style="' + sliderStyle + ' background:' + (isDone2 ? 'var(--rose)' : 'var(--line)') + ';"></span>';
+      h += '          <span style="position:absolute; height:14px; width:14px; left:3px; bottom:3px; border-radius:50%; background:#fff; transition:.3s; ' + (isDone2 ? 'transform:translateX(14px);' : '') + '"></span>';
       h += '        </label>';
       h += '        <h3 style="margin:0; color:var(--ink); font-size:16px; font-weight:500;">Reading 2: <span style="color:var(--rose); text-decoration:underline; cursor:pointer; font-weight:600;" onclick="routeToBiblePassage(\'' + esc(plan2Val) + '\')">' + esc(plan2Val || 'None Assigned') + '</span></h3>';
       h += '      </div>';
     }
-    
+
     h += '    </div>';
     if (isToday) h += '    <span class="tag sage" style="font-weight:600;">Active Today</span>';
     h += '  </div>';
     h += '</div>';
   }
-   h += '</div>';
+  h += '</div>';
 
   setTimeout(function() {
     var todayCard = document.getElementById('today_reading_card');
-    if (todayCard) {
-      todayCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+    if (todayCard) todayCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, 120);
 
   return h;
