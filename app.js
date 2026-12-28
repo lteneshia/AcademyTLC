@@ -943,8 +943,45 @@ function divider() {
 }
 
 function emptyArt() {
+  return '<svg class="emptyart" viewBox="0 0 180 105" aria-hidden="true">' +
+    tlcOliveBranch(22, 82, 0.8, -32, false) +
+    tlcOliveBranch(158, 82, 0.8, 32, true) +
+    tlcDoveMark(90, 38, 1.15) +
+    tlcCrossEmblem(90, 72, 22, TLC_PALETTE.gold) +
+    '</svg>';
+}
+
+function getCleanWreathUrl(cb) {
+  if (window._cleanWreathDataUrl) { cb(window._cleanWreathDataUrl); return; }
+  var img = new Image();
+  img.crossOrigin = 'anonymous';
+  img.onload = function() {
+    var cv = document.createElement('canvas');
+    cv.width = img.width; cv.height = img.height;
+    var ctx = cv.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    var im = ctx.getImageData(0, 0, cv.width, cv.height), d = im.data;
+    for (var i = 0; i < d.length; i += 4) {
+      var r = d[i], g = d[i + 1], b = d[i + 2];
+      if ((Math.max(r, g, b) - Math.min(r, g, b)) < 16 && Math.max(r, g, b) > 175) d[i + 3] = 0;
+    }
+    ctx.putImageData(im, 0, 0);
+    window._cleanWreathDataUrl = cv.toDataURL('image/png');
+    cb(window._cleanWreathDataUrl);
+  };
+  img.onerror = function() { cb('./assets/header-wreath.png'); };
+  img.src = './assets/header-wreath.png';
+}
+
+function wreathArt(widthPx) {
+  var w = widthPx || 130;
+  setTimeout(function() {
+    getCleanWreathUrl(function(url) {
+      qa('img.tlc-clean-wreath').forEach(function(el) { el.src = url; });
+    });
+  }, 10);
   return '<div class="emptyart" style="text-align:center;margin:0 auto 10px;">' +
-    '<img src="./assets/header-wreath.png" alt="Academy T.L.C." style="width:140px;max-width:52%;height:auto;display:inline-block;mix-blend-mode:multiply;">' +
+    '<img class="tlc-clean-wreath" src="' + (window._cleanWreathDataUrl || './assets/header-wreath.png') + '" alt="Academy T.L.C." style="width:' + w + 'px;max-width:52%;height:auto;display:inline-block;">' +
     '</div>';
 }
 
@@ -1859,8 +1896,7 @@ function vPrayerWall() {
 
   var list = window._groupPrayers;
   if (!list.length) {
-    return h + empty('No community requests posted yet', 'Have a prayer need on your heart? Tap Submit Request above to send it privately to our team or request it on the wall.',
-      '<button class="btn pri" onclick="openGroupPrayerForm()">' + ic('plus') + ' Submit Prayer Request</button>');
+    return h + '<div class="card empty">' + wreathArt(135) + '<h3>No community requests posted yet</h3><p>Have a prayer need on your heart? Tap Submit Request above to send it privately to our team or request it on the wall.</p><button class="btn pri" onclick="openGroupPrayerForm()">' + ic('plus') + ' Submit Prayer Request</button></div>';
   }
 
   var prayedMap = (S.settings.groupWallPrayed && S.settings.groupWallPrayed.data) || {};
@@ -1873,8 +1909,7 @@ function vPrayerWall() {
   });
 
   if (!visibleList.length) {
-    return h + empty('No community requests to display', 'Have a prayer need on your heart? Tap Submit Request above to send it privately to our team or request it on the wall.',
-      '<button class="btn pri" onclick="openGroupPrayerForm()">' + ic('plus') + ' Submit Prayer Request</button>');
+    return h + '<div class="card empty">' + wreathArt(135) + '<h3>No community requests to display</h3><p>Have a prayer need on your heart? Tap Submit Request above to send it privately to our team or request it on the wall.</p><button class="btn pri" onclick="openGroupPrayerForm()">' + ic('plus') + ' Submit Prayer Request</button></div>';
   }
 
   h += '<div class="stack" style="gap:12px;">' + visibleList.map(function(item) {
@@ -1917,6 +1952,7 @@ function vPrayerWall() {
 
   return h;
 }
+
 
 function reportWallPrayer(id) {
   confirmBox('Report and hide this post from your Prayer Wall? Our ministry team reviews flagged posts within 24 hours.', 'Report & Hide', function() {
@@ -2002,9 +2038,9 @@ function vAnswered() {
   var list = answered();
   var h = ph('Answered Prayers', 'Testimonials', 'God has been so good! Tap any prayer to edit, delete, or update how God answered.');
   if (list.length) {
-    h += '<div style="margin-bottom:14px;"><button type="button" class="btn sm" style="border-color:var(--gold); background:var(--gold2);" onclick="openTestimonyKeepsake()">&#128229; Export Keepsake</button></div>';
+    h += '<div style="margin-bottom:14px;"><button type="button" class="btn sm" style="border-color:var(--gold); background:var(--gold2);" onclick="openTestimonyKeepsake()">📥 Export Keepsake</button></div>';
   }
-  if (!list.length) return h + '<div class="card empty">' + emptyArt() + '<h3>No answered prayers yet</h3><p>When God answers a prayer on your list, tap <b>Answered</b> to record His faithfulness here.</p></div>';
+  if (!list.length) return h + '<div class="card empty">' + wreathArt(135) + '<h3>No answered prayers yet</h3><p>When God answers a prayer on your list, tap <b>Answered</b> to record His faithfulness here.</p></div>';
   h += '<div class="stack">' + list.map(function (p) {
     var w = p.start && p.answeredOn ? daysBetween(p.start, p.answeredOn) : null;
     return '<div class="card ans" style="padding:18px 20px; cursor:pointer;" onclick="markAnswered(\'' + p.id + '\')">' +
@@ -2021,6 +2057,7 @@ function vAnswered() {
   }).join('') + '</div>';
   return h;
 }
+
 
 
 
