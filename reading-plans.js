@@ -344,37 +344,91 @@ function applySavedUserReadingPlan_() {
 }
 
 var _rpFilterTier = 'All';
+window._communityPlans = window._communityPlans || [];
+
+function fetchCommunityPlans_() {
+  return sbFetch_('/rest/v1/community_reading_plans?select=id,title,author,blurb,days_count,schedule&status=eq.approved&order=created_at.desc')
+    .then(function(rows) {
+      window._communityPlans = (rows || []).map(function(r) {
+        return {
+          id: 'comm_' + r.id,
+          tier: 'Community',
+          title: r.title,
+          days: r.days_count || (r.schedule ? r.schedule.length : 7),
+          blurb: (r.blurb ? r.blurb + ' ' : '') + '— Created by ' + (r.author || 'Anonymous'),
+          staticPairs: r.schedule || []
+        };
+      });
+    })
+    .catch(function() {});
+}
+
+function getAllAvailablePlans_() {
+  var customSaved = (S.settings.tlc_custom_plans && S.settings.tlc_custom_plans.data) || [];
+  var myPlans = customSaved.map(function(cp) {
+    return {
+      id: cp.id,
+      tier: 'My Plans',
+      title: cp.title,
+      days: cp.pairs.length,
+      blurb: cp.blurb || (cp.pairs.length + '-day custom reading plan.'),
+      staticPairs: cp.pairs,
+      isCustom: true
+    };
+  });
+  return TLC_PLAN_LIBRARY.concat(myPlans).concat(window._communityPlans || []);
+}
 
 function openReadingPlanPickerModal(filterTier) {
   if (filterTier) _rpFilterTier = filterTier;
+  if (!window._communityPlansLoaded) {
+    window._communityPlansLoaded = true;
+    fetchCommunityPlans_().then(function() {
+      if ($('rp_start_date')) openReadingPlanPickerModal(_rpFilterTier);
+    });
+  }
+
   var cur = getActivePlanMeta_();
   var preservedStart = ($('rp_start_date') && $('rp_start_date').value) || cur.startDate || today();
+  var tiers = ['All', 'Group', 'Weekly', 'Monthly', 'Yearly', 'My Plans', 'Community'];
 
-    var tiers = ['All', 'Group', 'Weekly', 'Monthly', 'Yearly'];
+  var body = '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">';
+  body += '  <span class="mu sm" style="flex:1;">Pick a plan &amp; start date, or build your own.</span>';
+  body += '  <button type="button" class="btn sm pri" onclick="openCustomPlanBuilderModal()">+ Create Custom Plan</button>';
+  body += '</div>';
 
-  var body = '<p class="mu sm" style="margin-top:0;">Choose a reading plan and start date. Every day populates automatically and links straight into your Bible Reader.</p>';
   body += '<div class="f" style="margin-bottom:12px;"><span>Start Date</span><input type="date" id="rp_start_date" value="' + esc(preservedStart) + '"></div>';
-
   body += '<div class="chips" style="margin-bottom:12px;">' + tiers.map(function(t) {
     return '<button type="button" class="chip' + (_rpFilterTier === t ? ' on' : '') + '" onclick="openReadingPlanPickerModal(\'' + t + '\')">' + esc(t) + '</button>';
   }).join('') + '</div>';
 
-  var filtered = TLC_PLAN_LIBRARY.filter(function(p) {
+  var filtered = getAllAvailablePlans_().filter(function(p) {
     return _rpFilterTier === 'All' || p.tier === _rpFilterTier;
   });
 
-  body += '<div class="stack" style="gap:10px; max-height:50vh; overflow-y:auto;">';
+  body += '<div class="stack" style="gap:10px; max-height:48vh; overflow-y:auto;">';
+  if (!filtered.length) {
+    body += '<div class="card" style="text-align:center; padding:20px;"><p class="mu sm" style="margin:0;">No plans in this category yet. Tap <b>+ Create Custom Plan</b> above to build one!</p></div>';
+  }
   filtered.forEach(function(p) {
     var isOn = (cur.id === p.id);
     var cardBorder = isOn ? 'border:2px solid var(--rose); background:var(--blush);' : 'border:1px solid var(--line); background:var(--card);';
-    var badgeCls = p.isGroup ? 'gold' : (p.tier === 'Weekly' ? '' : 'sage');
+    var badgeCls = p.isGroup ? 'gold' : (p.tier === 'Weekly' || p.tier === 'Community' ? '' : 'sage');
     body += '<div style="padding:14px; border-radius:14px; ' + cardBorder + '">';
     body += '  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">';
     body += '    <b style="color:var(--rose-d); font-size:15.5px;">' + esc(p.title) + '</b>';
     body += '    <span class="tag ' + badgeCls + '">' + esc(p.tier) + '</span>';
     body += '  </div>';
     body += '  <p class="mu sm" style="margin:0 0 10px;">' + esc(p.blurb) + '</p>';
-    body += '  <button type="button" class="btn sm ' + (isOn ? 'sage' : 'pri') + '" onclick="activateLibraryPlan(\'' + p.id + '\')">' + (isOn ? '✓ Active Plan (Restart)' : 'Select This Plan') + '</button>';
+    body += '  <div style="display:flex; gap:8px; flex-wrap:wrap;">';
+    body += '    <button type="button" class="btn sm ' + (isOn ? 'sage' : 'pri') + '" onclick="activateLibraryPlan(\'' + esc(p.id) + '\')">' + (isOn ? '✓ Active Plan' : 'Select Plan') + '</button>';
+    if (isOn && p.id !== 'group_live') {
+      body += '  <button type="button" class="btn sm ghost" onclick="resetCurrentPlanProgress(\'' + esc(p.id) + '\')">Reset Progress</button>';
+    }
+    if (p.isCustom) {
+      body += '  <button type="button" class="btn sm" style="border-color:var(--gold); background:var(--gold2);" onclick="publishCustomPlanToCommunity(\'' + esc(p.id) + '\')">🌍 Share to Community</button>';
+    }
+    body += '  </div>';
     body += '</div>';
   });
   body += '</div>';
@@ -382,20 +436,38 @@ function openReadingPlanPickerModal(filterTier) {
   openModal('Choose a Reading Plan', body, '<button type="button" class="btn" onclick="closeModal()">Close</button>');
 }
 
+function resetCurrentPlanProgress(planId) {
+  confirmBox('Reset your checkmarks for this plan back to 0%?', 'Reset to 0%', function() {
+    S.adminPlanProgressById = S.adminPlanProgressById || {};
+    S.adminPlanProgressById[planId] = {};
+    S.adminPlanDone = {};
+    put('settings', { id: 'admin_plan_progress_by_id', data: S.adminPlanProgressById }, true);
+    put('settings', { id: 'admin_plan_progress_save', data: {} }, true);
+    render();
+    toast('Plan progress reset to 0%!');
+  });
+}
+
 function activateLibraryPlan(planId) {
   var startVal = val('rp_start_date') || today();
+  S.adminPlanProgressById = S.adminPlanProgressById || {};
+  S.adminPlanDone = S.adminPlanProgressById[planId] || {};
+  put('settings', { id: 'admin_plan_progress_save', data: S.adminPlanDone }, true);
+  UI.planMonth = '';
+
   if (planId === 'group_live') {
     put('settings', { id: 'tlc_active_plan_meta', data: { id: 'group_live', title: 'Academy T.L.C. Group Plan', startDate: '' } }, true);
     closeModal();
-    toast('Switched back to Academy T.L.C. Group Plan!');
+    toast('Loaded Academy T.L.C. Group Plan!');
     loadDirectAdminPlan();
     return;
   }
 
-  var found = TLC_PLAN_LIBRARY.filter(function(p) { return p.id === planId; })[0];
-  if (!found || !found.generate) return;
+  var found = getAllAvailablePlans_().filter(function(p) { return p.id === planId; })[0];
+  if (!found) return;
 
-  var rows = buildDatedPlanRows_(found.generate(), startVal);
+  var pairs = found.staticPairs ? found.staticPairs : (found.generate ? found.generate() : []);
+  var rows = buildDatedPlanRows_(pairs, startVal);
   window._rawAdminPlan = rows;
   put('settings', {
     id: 'tlc_active_plan_meta',
@@ -405,4 +477,125 @@ function activateLibraryPlan(planId) {
   closeModal();
   render();
   toast('Loaded "' + found.title + '" starting ' + fmtD(startVal) + '!');
+}
+var _customDraftDays = [['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']];
+
+function openCustomPlanBuilderModal(keepDraft) {
+  if (!keepDraft) {
+    _customDraftDays = [['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', ''], ['', '']];
+  }
+  var curTitle = ($('cp_title') && $('cp_title').value) || '';
+  var curBlurb = ($('cp_blurb') && $('cp_blurb').value) || '';
+  var curAuthor = ($('cp_author') && $('cp_author').value) || cfg().name || '';
+  var curShare = $('cp_share_comm') ? $('cp_share_comm').checked : false;
+
+  var body = '<div class="f"><span>Plan Title</span><input type="text" id="cp_title" value="' + esc(curTitle) + '" placeholder="e.g., 7 Days of Morning Psalms"></div>';
+  body += '<div class="f"><span>Short Description (optional)</span><input type="text" id="cp_blurb" value="' + esc(curBlurb) + '" placeholder="What is this plan focused on?"></div>';
+  body += '<div style="display:flex; justify-content:space-between; align-items:center; margin:10px 0 6px;">';
+  body += '  <span class="ey" style="color:var(--sage);">Daily Passages (' + _customDraftDays.length + ' Days)</span>';
+  body += '  <div style="display:flex; gap:6px;">';
+  body += '    <button type="button" class="btn sm" onclick="adjustCustomPlanDays(1)">+1 Day</button>';
+  body += '    <button type="button" class="btn sm" onclick="adjustCustomPlanDays(7)">+7 Days</button>';
+  body += '  </div>';
+  body += '</div>';
+
+  body += '<div class="stack" style="gap:8px; max-height:36vh; overflow-y:auto; padding-right:2px; margin-bottom:12px;">';
+  _customDraftDays.forEach(function(pair, idx) {
+    body += '<div style="display:grid; grid-template-columns:56px 1fr 1fr; gap:6px; align-items:center; background:var(--paper2); padding:8px; border-radius:10px;">';
+    body += '  <b style="font-size:12.5px; color:var(--rose-d);">Day ' + (idx + 1) + '</b>';
+    body += '  <input type="text" id="cp_r1_' + idx + '" value="' + esc(pair[0]) + '" placeholder="Reading 1 (e.g. Psalm 23)" oninput="_customDraftDays[' + idx + '][0]=this.value">';
+    body += '  <input type="text" id="cp_r2_' + idx + '" value="' + esc(pair[1]) + '" placeholder="Reading 2 (optional)" oninput="_customDraftDays[' + idx + '][1]=this.value">';
+    body += '</div>';
+  });
+  body += '</div>';
+
+  body += '<label style="display:flex; align-items:flex-start; gap:10px; background:var(--gold2); border:1px solid var(--gold); padding:10px 12px; border-radius:12px; cursor:pointer; font-size:13.5px; margin-bottom:8px;">';
+  body += '  <input type="checkbox" id="cp_share_comm" ' + (curShare ? 'checked' : '') + ' style="width:auto; margin-top:3px;">';
+  body += '  <span><b>Publish to Community Plans</b><br><span class="mu sm">Allow other Academy T.L.C. members to browse and follow this plan.</span></span>';
+  body += '</label>';
+  body += '<div class="f" style="margin-bottom:0;"><span>Creator Name (shown if published)</span><input type="text" id="cp_author" value="' + esc(curAuthor) + '" placeholder="Your first name or Anonymous"></div>';
+
+  var foot = '<button type="button" class="btn" onclick="openReadingPlanPickerModal()">Back</button>' +
+    '<button type="button" class="btn pri" onclick="saveCustomReadingPlan()">Save &amp; Start Plan</button>';
+
+  openModal('Create Custom Reading Plan', body, foot, true);
+}
+
+function adjustCustomPlanDays(addCount) {
+  if (_customDraftDays.length + addCount > 60) {
+    toast('Custom plans can be up to 60 days.');
+    return;
+  }
+  for (var i = 0; i < addCount; i++) _customDraftDays.push(['', '']);
+  openCustomPlanBuilderModal(true);
+}
+
+function saveCustomReadingPlan() {
+  var title = val('cp_title');
+  if (!title) { toast('Please give your reading plan a title.'); return; }
+
+  var cleaned = _customDraftDays.map(function(pair) {
+    return [String(pair[0] || '').trim(), String(pair[1] || '').trim()];
+  }).filter(function(pair) { return pair[0] || pair[1]; });
+
+  if (!cleaned.length) {
+    toast('Add at least one Bible passage (e.g. John 3 or Psalm 23).');
+    return;
+  }
+
+  var blurb = val('cp_blurb');
+  var author = val('cp_author') || 'Anonymous';
+  var shareToComm = !!($('cp_share_comm') && $('cp_share_comm').checked);
+  var newId = 'custom_' + uid();
+
+  var existing = (S.settings.tlc_custom_plans && S.settings.tlc_custom_plans.data) || [];
+  existing.unshift({ id: newId, title: title, blurb: blurb, author: author, pairs: cleaned });
+  put('settings', { id: 'tlc_custom_plans', data: existing }, true);
+
+  if (shareToComm) {
+    sbFetch_('/rest/v1/community_reading_plans', {
+      method: 'POST',
+      headers: { 'Prefer': 'return=minimal' },
+      body: JSON.stringify([{
+        title: title,
+        author: author,
+        blurb: blurb,
+        days_count: cleaned.length,
+        schedule: cleaned
+      }])
+    }).then(function() {
+      window._communityPlansLoaded = false;
+      toast('Published "' + title + '" to Community Plans!');
+    }).catch(function(err) {
+      toast('Saved privately, but community share failed: ' + err.message);
+    });
+  }
+
+  activateLibraryPlan(newId);
+}
+
+function publishCustomPlanToCommunity(planId) {
+  var existing = (S.settings.tlc_custom_plans && S.settings.tlc_custom_plans.data) || [];
+  var found = existing.filter(function(p) { return p.id === planId; })[0];
+  if (!found) return;
+
+  confirmBox('Share "' + found.title + '" with the Academy T.L.C. community so others can follow it?', 'Publish Plan', function() {
+    sbFetch_('/rest/v1/community_reading_plans', {
+      method: 'POST',
+      headers: { 'Prefer': 'return=minimal' },
+      body: JSON.stringify([{
+        title: found.title,
+        author: found.author || cfg().name || 'Anonymous',
+        blurb: found.blurb || '',
+        days_count: found.pairs.length,
+        schedule: found.pairs
+      }])
+    }).then(function() {
+      window._communityPlansLoaded = false;
+      toast('Published to Community Plans!');
+      openReadingPlanPickerModal('Community');
+    }).catch(function(err) {
+      toast('Could not publish plan: ' + err.message);
+    });
+  });
 }
