@@ -28,6 +28,7 @@ const ASSETS = [
   './vision-verse-picker.js',
   './vision-editor.js',
   './notes-pad.js',
+  './voice-tools.js',  
   './full-backup.js',
   './bsb.json',
   './kjv.json',
