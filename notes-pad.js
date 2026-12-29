@@ -127,6 +127,9 @@ function vNotesPad() {
   });
   h += '    <button type="button" class="btn sm' + (UI.npTool === 'eraser' ? ' pri' : '') + '" style="padding:4px 10px; font-size:12px;" onclick="UI.npTool=\'eraser\';render()">🧹 Eraser</button>';
   h += '    <button type="button" class="btn sm ghost" style="padding:4px 10px; font-size:12px; margin-left:auto; color:var(--rose);" onclick="clearNotesCanvas_()">Clear Sketch</button>';
+   h += '    <button type="button" class="btn sm tlc-dictate-btn" style="padding:4px 10px; font-size:12px; border-color:var(--rose); background:var(--blush); color:var(--rose-d);" onclick="toggleVoiceDictation(\'np_text_in\', this)">🎙️ Dictate</button>';
+h += '    <button type="button" class="btn sm" style="padding:4px 10px; font-size:12px; border-color:var(--gold); background:#fffdf8;" onclick="openVoiceRecorderModal()">🔴 Voice Memo</button>';
+
   h += '  </div>';
 
   // Layered Lined Textarea + Transparent Drawing Canvas
