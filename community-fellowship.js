@@ -963,7 +963,7 @@ function renderFellowshipLoungeTab_() {
     var cMeta = window._tlcCircleMetaMap[activeCircle] || {};
     var cTitle = cMeta.name || localCirc.name;
     var cFocus = cMeta.focus || '';
-    var cQuest = cMeta.question || 'Welcome to our private Study Circle! Tap "Customize / Set Question" to post a discussion prompt for our group.';
+    var cQuest = cMeta.question || 'Welcome to our private Study Circle! Tap "Set Topic / Question" to post a discussion prompt for our group.';
 
     // Custom Private Study Circle Header
     h += '<div class="card" style="padding:16px 18px; margin-bottom:14px; border-top:4px solid var(--rose); background:linear-gradient(180deg, #fffdf8 0%, #f8f1e4 100%);">';
