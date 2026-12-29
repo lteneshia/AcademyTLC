@@ -3797,6 +3797,9 @@ function vBible() {
   h += '        </select></div>';
   h += '      </div>';
   h += '    </div>';
+  if (typeof renderBibleTipInsStrip_ === 'function') {
+    h += renderBibleTipInsStrip_(UI.bibleBook, UI.bibleChapter);
+  }
 
   h += '    <div class="card" style="min-height: 300px;">';
   h += '      <div id="bible_text_loading" class="mu" style="display:none;">' + ic('today', 'spin') + ' Loading ' + esc(UI.bibleVersion) + ' scripture text...</div>';
