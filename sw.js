@@ -27,6 +27,7 @@ const ASSETS = [
   './stylus-pen.js',
   './vision-verse-picker.js',
   './vision-editor.js',
+  './notes-pad.js',
   './full-backup.js',
   './bsb.json',
   './kjv.json',
