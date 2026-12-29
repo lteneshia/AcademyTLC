@@ -1136,7 +1136,8 @@ function render() {
     return '<button class="' + (on ? 'on' : '') + '" onclick="' + (n[0] === 'more' ? 'showMore()' : 'go(\'' + n[0] + '\')') + '">' + ic(n[0]) + n[1] + '</button>';
   }).join('');
 
-var V = { index: typeof vIndex === 'function' ? vIndex : vToday, vision: typeof vVisionBoard === 'function' ? vVisionBoard : vToday, today: vToday, prayers: vPrayers, answered: vAnswered, prayerWall: vPrayerWall, journal: vJournal, scripture: vScripture, adminPlan: vAdminPlan, bible: vBible, gratitude: vGratitude, reading: vReading, calendar: vCalendar, reflect: vReflect, game: vGame, settings: vSettings }[v] || vToday;
+var V = { index: typeof vIndex === 'function' ? vIndex : vToday, notes: typeof vNotesPad === 'function' ? vNotesPad : vToday, vision: typeof vVisionBoard === 'function' ? vVisionBoard : vToday, today: vToday, prayers: vPrayers, answered: vAnswered, prayerWall: vPrayerWall, journal: vJournal, scripture: vScripture, adminPlan: vAdminPlan, bible: vBible, gratitude: vGratitude, reading: vReading, calendar: vCalendar, reflect: vReflect, game: vGame, settings: vSettings }[v] || vToday;
+
 
 
 
