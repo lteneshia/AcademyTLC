@@ -73,6 +73,9 @@ window.vJournal = function() {
     h += '    <button type="button" class="btn sm" style="border-color:#c59b48;background:#fffdf8;" onclick="cyclePrompt_()">↻ New Prompt</button>';
   }
   h += '      <button type="button" class="btn sm" style="border-color:#d4af37;background:var(--gold2);color:#0f4a53;font-weight:600;" onclick="shareInlineJournalToLounge(\'' + UI.jMode + '\')">☕ Share to Lounge</button>';
+  h += '      <button type="button" class="btn sm tlc-dictate-btn" style="border-color:var(--rose);background:var(--blush);color:var(--rose-d);font-weight:600;" onclick="var firstTa=document.querySelector(\'.journal-sheet-card textarea\');if(firstTa)toggleVoiceDictation(firstTa.id,this)">🎙️ Dictate</button>';
+h += '      <button type="button" class="btn sm" style="border-color:var(--gold);background:#fffdf8;font-weight:600;" onclick="openVoiceRecorderModal(\'Journal · \' + fmtD(today()))">🔴 Voice Memo</button>';
+
   h += '    </div>';
   h += '  </div>';
 
