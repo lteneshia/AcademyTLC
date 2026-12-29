@@ -1453,3 +1453,69 @@ body.pen-writing-active [contenteditable="true"] {
   opacity: 0.45;
   pointer-events: none;
 }
+
+
+/* =========================================================
+   UNIFIED CLEAN APP LOOK ON DESKTOP (MATCHES MOBILE FEEL)
+   ========================================================= */
+@media (min-width: 1367px) {
+  /* 1. Replace busy desk/coffee photo with calm, warm cream parchment */
+  html,
+  body.journal-mode {
+    background: linear-gradient(180deg, #f6efe3 0%, #ede3d1 100%) !important;
+  }
+
+  /* 2. Match the clean deep-teal & gold top header bar from mobile */
+  .hadarah-topbar {
+    width: 100% !important;
+    max-width: 1120px !important;
+    margin: 16px auto 14px !important;
+    padding: 12px 22px !important;
+    background: linear-gradient(135deg, #164e57 0%, #0e373e 100%) !important;
+    border: 1.5px solid #c69c3a !important;
+    border-radius: 18px !important;
+    box-shadow: 0 8px 22px rgba(14, 55, 62, 0.14) !important;
+  }
+
+  .hadarah-topbar > div:first-child {
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  .hadarah-brand-title {
+    color: #fffaf0 !important;
+    font-size: 1.75rem !important;
+  }
+
+  .hadarah-brand-sub {
+    color: #e8dcc4 !important;
+  }
+
+  /* 3. Center the journal cleanly without heavy book-cover clutter */
+  .journal-book-shell {
+    width: 100% !important;
+    max-width: 1120px !important;
+    margin: 0 auto 32px !important;
+    padding: 10px 30px 14px 10px !important;
+    border-radius: 20px !important;
+    box-shadow: 0 12px 30px rgba(14, 55, 62, 0.12) !important;
+  }
+
+  body.journal-mode #main.journal-page-surface,
+  body.journal-mode main.main.journal-page-surface {
+    min-height: 860px !important;
+    padding: 18px 20px 28px !important;
+  }
+
+  /* Soften corner florals so header text stays 100% crisp and unobstructed */
+  .hadarah-bright-page::before,
+  .hadarah-bright-page::after {
+    width: 210px !important;
+    height: 270px !important;
+    opacity: 0.36 !important;
+  }
+}
