@@ -861,20 +861,22 @@ function renderFellowshipLoungeTab_() {
 /* -------------------- SHARED TIP-IN CARD RENDERER & ONE-TAP PASTE -------------------- */
 window._sharedTipInRegistry = window._sharedTipInRegistry || {};
 
-function renderTipInOrText_(rawBody, isLightText) {
-  var str = String(rawBody || '');
+window._sharedTipInRegistry = window._sharedTipInRegistry || {};
+
+window._sharedTipInRegistry = window._sharedTipInRegistry || {};
+
+function renderTipInOrText_(rawBody) {
+  var str = String(rawBody || '').trim();
   var m = str.match(/\[\[TLC_TIPIN:([^\]]+)\]\]/);
   if (!m) return nl(str);
 
   try {
     var data = JSON.parse(decodeURIComponent(m[1]));
-    var regKey = 'ti_' + hash(str);
+    var regKey = 'ti_' + Math.abs(hash(str));
     window._sharedTipInRegistry[regKey] = data;
 
     var card = '<div style="background:#fffdf8; color:#142b44; border:1.5px solid #d4af37; border-radius:14px; padding:12px 14px; margin:4px 0; text-align:left; box-shadow:0 4px 12px rgba(15,74,83,0.1);">';
-    card += '  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">';
-    card += '    <span style="font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:#0f4a53;">📌 Shared Bible Tip-In · ' + esc(data.book + ' ' + data.chapter) + '</span>';
-    card += '  </div>';
+    card += '  <div style="font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:#0f4a53; margin-bottom:4px;">📌 Shared Bible Tip-In · ' + esc(data.book + ' ' + data.chapter) + '</div>';
     card += '  <div style="font-family:var(--serif); font-weight:700; font-size:16px; color:#8b3a2b; margin-bottom:4px;">' + esc((data.icon || '✉️') + ' ' + data.title) + '</div>';
     if (data.strongsRef) {
       card += '  <div style="font-size:11.5px; font-weight:700; color:#1b6b78; margin-bottom:4px;">' + esc(data.strongsRef) + '</div>';
@@ -901,9 +903,7 @@ function pasteSharedTipInToBible_(regKey) {
     strongsRef: data.strongsRef || '',
     body: data.body || ''
   });
-  if (typeof saveChapterTipIns_ === 'function') {
-    saveChapterTipIns_(bk, ch, list);
-  }
+  if (typeof saveChapterTipIns_ === 'function') saveChapterTipIns_(bk, ch, list);
   UI.bibleBook = bk;
   UI.bibleChapter = ch;
   UI.bibleVerse = 'All';
