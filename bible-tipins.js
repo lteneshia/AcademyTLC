@@ -197,50 +197,144 @@ function deleteChapterTipIn(idx) {
   toast('Tip-In removed.');
 }
 
+/* -------------------- FULL 14,198-ENTRY STRONG'S CONCORDANCE LOADER -------------------- */
+window._fullStrongsCache = window._fullStrongsCache || null;
+window._fullStrongsLoading = false;
+
+async function ensureFullStrongsLoaded_() {
+  if (window._fullStrongsCache) return window._fullStrongsCache;
+  if (window._fullStrongsLoading) return null;
+  window._fullStrongsLoading = true;
+
+  try {
+            var parseDict = function(url) {
+      return fetch(url)
+        .then(function(r) { return r.ok ? r.text() : fetch(url + '.js').then(function(r2) { return r2.ok ? r2.text() : '{}'; }); })
+        .then(function(txt) {
+          var clean = txt.replace(/^[^{]*/, '').replace(/;\s*$/, '');
+          return JSON.parse(clean || '{}');
+        })
+        .catch(function() { return {}; });
+    };
+
+    var results = await Promise.all([
+      parseDict('./data/strongs-hebrew.json'),
+      parseDict('./data/strongs-greek.json')
+    ]);
+
+
+    var hebObj = results[0] || {};
+    var grkObj = results[1] || {};
+    var combined = [];
+
+    Object.keys(hebObj).forEach(function(k) {
+      var e = hebObj[k];
+      if (!e) return;
+      combined.push({
+        num: k,
+        lang: 'Hebrew',
+        word: e.lemma || '',
+        translit: e.xlit || e.translit || '',
+        pron: e.pron || '',
+        def: String((e.strongs_def || '') + (e.kjv_def ? ' — KJV: ' + e.kjv_def : '')).trim()
+      });
+    });
+
+    Object.keys(grkObj).forEach(function(k) {
+      var e = grkObj[k];
+      if (!e) return;
+      combined.push({
+        num: k,
+        lang: 'Greek',
+        word: e.lemma || '',
+        translit: e.translit || e.xlit || '',
+        pron: e.pron || '',
+        def: String((e.strongs_def || '') + (e.kjv_def ? ' — KJV: ' + e.kjv_def : '')).trim()
+      });
+    });
+
+    if (combined.length > 50) {
+      window._fullStrongsCache = combined;
+    }
+  } catch (err) {}
+
+  window._fullStrongsLoading = false;
+  return window._fullStrongsCache;
+}
+
 function openStrongsModal(initialQuery) {
   var q = String(initialQuery || '').trim();
-  var body = '<div style="display:flex; gap:8px; margin-bottom:12px;">' +
-    '  <input type="text" id="str_q_in" value="' + esc(q) + '" placeholder="Search Strong\'s # (G26, H2617) or word (grace, peace, love)..." oninput="filterStrongsResults()" style="flex:1;">' +
+  var body = '<div style="display:flex; gap:8px; margin-bottom:10px;">' +
+    '  <input type="text" id="str_q_in" value="' + esc(q) + '" placeholder="Search Strong\'s # (G26, H2617) or any word (grace, peace, love)..." oninput="filterStrongsResults()" style="flex:1;" autofocus>' +
     '</div>' +
+    '<div id="str_status_lbl" class="mu sm" style="margin-bottom:8px;">Loading full Strong\'s Concordance...</div>' +
     '<div id="str_results_box" class="stack" style="gap:8px; max-height:52vh; overflow-y:auto;"></div>';
   openModal('🔍 Strong\'s Greek & Hebrew Concordance', body, '<button type="button" class="btn" onclick="closeModal()">Close</button>');
+
+  ensureFullStrongsLoaded_().then(function() {
+    filterStrongsResults();
+  });
   setTimeout(filterStrongsResults, 20);
 }
 
 function filterStrongsResults() {
   var box = document.getElementById('str_results_box');
+  var lbl = document.getElementById('str_status_lbl');
   if (!box) return;
-  var q = (val('str_q_in') || '').toLowerCase();
-  var hits = TLC_STRONGS_LEXICON.filter(function(item) {
-    if (!q) return true;
-    return [item.num, item.lang, item.word, item.translit, item.def].join(' ').toLowerCase().indexOf(q) >= 0;
-  });
+
+  var pool = window._fullStrongsCache || TLC_STRONGS_LEXICON;
+  if (lbl) {
+    lbl.textContent = window._fullStrongsCache
+      ? ('Full Strong\'s Lexicon Ready (' + pool.length.toLocaleString() + ' Greek & Hebrew entries)')
+      : 'Showing starter lexicon (add strongs-hebrew.json & strongs-greek.json to /data/ for all 14,198 entries)';
+  }
+
+  var q = (val('str_q_in') || '').toLowerCase().trim();
+  var hits = [];
+  for (var i = 0; i < pool.length; i++) {
+    var item = pool[i];
+    if (!q) {
+      hits.push(item);
+      if (hits.length >= 40) break;
+      continue;
+    }
+    var exactNum = item.num.toLowerCase() === q;
+    var hay = (item.num + ' ' + item.translit + ' ' + item.word + ' ' + item.def).toLowerCase();
+    if (exactNum) {
+      hits.unshift(item);
+    } else if (hay.indexOf(q) >= 0) {
+      hits.push(item);
+    }
+    if (hits.length >= 50) break;
+  }
 
   if (!hits.length) {
-    box.innerHTML = '<p class="mu sm" style="text-align:center; padding:18px;">No matching Strong\'s entry found. Try searching words like <b>agape</b>, <b>grace</b>, <b>shalom</b>, <b>chesed</b>, <b>faith</b>, or <b>G26</b>.</p>';
+    box.innerHTML = '<p class="mu sm" style="text-align:center; padding:18px;">No matching Strong\'s entry found for "<b>' + esc(q) + '</b>". Try a Strong\'s number like <b>G26</b> or <b>H7965</b>, or an English keyword.</p>';
     return;
   }
 
-  box.innerHTML = hits.map(function(it, i) {
+  window._lastStrongsHits = hits;
+  box.innerHTML = hits.map(function(it, idx) {
     return '<div class="card" style="padding:12px 14px; border-left:4px solid var(--gold);">' +
       '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">' +
-      '  <div><b style="color:var(--rose-d); font-size:15px;">' + esc(it.num) + ' · ' + esc(it.word) + '</b> <span class="mu sm">(' + esc(it.translit) + ' · <i>' + esc(it.pron) + '</i>)</span></div>' +
+      '  <div><b style="color:var(--rose-d); font-size:15px;">' + esc(it.num) + ' · ' + esc(it.word) + '</b>' +
+      (it.translit ? ' <span class="mu sm">(' + esc(it.translit) + (it.pron ? ' · <i>' + esc(it.pron) + '</i>' : '') + ')</span>' : '') + '</div>' +
       '  <span class="tag ' + (it.lang === 'Greek' ? 'sage' : 'gold') + '">' + esc(it.lang) + '</span>' +
       '</div>' +
       '<p style="font-size:14px; line-height:1.45; margin:4px 0 8px;">' + esc(it.def) + '</p>' +
-      '<button type="button" class="btn sm" style="border-color:var(--gold); background:var(--gold2);" onclick="pinStrongsAsTipIn(\'' + esc(it.num) + '\')">📌 Pin as Chapter Tip-In</button>' +
+      '<button type="button" class="btn sm" style="border-color:var(--gold); background:var(--gold2);" onclick="pinStrongsHitByIdx(' + idx + ')">📌 Pin as Chapter Tip-In</button>' +
       '</div>';
   }).join('');
 }
 
-function pinStrongsAsTipIn(numStr) {
-  var it = TLC_STRONGS_LEXICON.filter(function(x) { return x.num === numStr; })[0];
+function pinStrongsHitByIdx(idx) {
+  var it = (window._lastStrongsHits || [])[idx];
   if (!it) return;
   var list = getChapterTipIns_(UI.bibleBook, UI.bibleChapter);
   list.push({
     icon: '🔍',
-    title: 'Strong\'s ' + it.num + ': ' + it.translit,
-    strongsRef: it.lang + ' · ' + it.word + ' (' + it.pron + ')',
+    title: 'Strong\'s ' + it.num + (it.translit ? ': ' + it.translit : ''),
+    strongsRef: it.lang + ' · ' + it.word + (it.pron ? ' (' + it.pron + ')' : ''),
     body: it.def
   });
   saveChapterTipIns_(UI.bibleBook, UI.bibleChapter, list);
