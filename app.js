@@ -2201,16 +2201,49 @@ function vAnswered() {
       '  <button type="button" class="iconbtn" title="Edit details" onclick="event.stopPropagation();editPrayer(\'' + p.id + '\')" aria-label="Edit">' + ic('edit') + '</button>' +
       '  <button type="button" class="iconbtn" title="Delete" onclick="event.stopPropagation();removePrayer(\'' + p.id + '\')" aria-label="Delete">' + ic('trash') + '</button>' +
       '</div>' +
-      (p.who ? '<div class="mu sm" style="margin-bottom:6px;">For ' + esc(p.who) + '</div>' : '') +
+            (p.who ? '<div class="mu sm" style="margin-bottom:6px;">For ' + esc(p.who) + '</div>' : '') +
       (p.how ? '<p style="font-family:var(--serif); font-size:16.5px; line-height:1.5; margin:6px 0 0;">' + nl(p.how) + '</p>' : '<p class="mu sm" style="font-style:italic; margin:6px 0 0;">Tap to write how God answered this prayer…</p>') +
-      (w != null && w > 0 ? '<div class="mu sm" style="margin-top:8px;">Answered after ' + plural(w, 'day') + ' of prayer</div>' : '') +
+      '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:10px;">' +
+      (w != null && w > 0 ? '<span class="mu sm">Answered after ' + plural(w, 'day') + ' of prayer</span>' : '<span></span>') +
+      '  <button type="button" class="btn sm" style="border-color:var(--gold); background:var(--gold2); color:var(--rose-d); font-weight:600;" onclick="event.stopPropagation();shareTestimonyToLounge(\'' + p.id + '\')">✨ Share Praise to Lounge</button>' +
+      '</div>' +
       '</div>';
+
   }).join('') + '</div>';
   return h;
 }
 
 
 
+function shareTestimonyToLounge(id) {
+  var p = S.prayers[id];
+  if (!p) return;
+  var postText = '🙌 PRAISE REPORT: ' + p.title +
+    (p.how ? '\n\nHow God Answered: ' + p.how : '\n\nGiving God all the glory for answering this prayer!');
+  confirmBox('Share this answered prayer testimony to the Fellowship Lounge to build others\' faith?', 'Share Praise Report', async function() {
+    try {
+      await sbFetch_('/rest/v1/tlc_fellowship_posts', {
+        method: 'POST',
+        headers: { 'Prefer': 'return=minimal' },
+        body: JSON.stringify([{
+          author_id: getMyDeviceId_(),
+          author_name: (cfg().name || localStorage.getItem('tlc_user_name_v1') || 'Believer').trim(),
+          author_avatar: getMyAvatarValue_(),
+          category: 'Praise Report',
+          verse_ref: p.verse || '',
+          circle_code: (typeof getActiveCircleCode_ === 'function') ? getActiveCircleCode_() : 'OPEN',
+          body: postText
+        }])
+      });
+      toast('Praise report shared with the community!');
+      UI.commSubTab = 'lounge';
+      if (typeof loadFellowshipLounge_ === 'function') loadFellowshipLounge_();
+      go('prayerWall');
+    } catch (err) {
+      toast('Could not share testimony: ' + (err.message || err));
+    }
+  });
+}
 
 
 /* ---------- JOURNAL ---------- */
@@ -3508,8 +3541,68 @@ function renderMultiPlanDateReadings_(targetDate) {
 function renderTodayReadingQuickCard(targetDate) {
   var d = targetDate || today();
   var html = renderMultiPlanDateReadings_(d);
-  return html || '<div class="mu sm" style="margin:10px 0 6px; font-style:italic;">No reading scheduled for this date—check Full Schedule for upcoming dates.</div>';
+  if (!html) {
+    return '<div class="mu sm" style="margin:10px 0 6px; font-style:italic;">No reading scheduled for this date—check Full Schedule for upcoming dates.</div>';
+  }
+  html += '<div style="margin-top:10px; display:flex; justify-content:flex-end;">';
+  html += '  <button type="button" class="btn sm" style="border-color:var(--gold); background:var(--gold2); color:var(--rose-d); font-weight:600;" onclick="openReadingCheckInModal(\'' + esc(d) + '\')">🙌 Check In With Friends</button>';
+  html += '</div>';
+  return html;
 }
+
+function openReadingCheckInModal(dateStr) {
+  var d = dateStr || today();
+  var plans = (typeof getActivePlansList_ === 'function') ? getActivePlansList_() : [{ id: 'group_live', title: 'Reading Plan', rows: window._rawAdminPlan || [] }];
+  var passages = [];
+  plans.forEach(function(pl) {
+    var rows = (typeof getPlanRowsByMeta_ === 'function') ? getPlanRowsByMeta_(pl) : (window._rawAdminPlan || []);
+    for (var i = 1; i < rows.length; i++) {
+      if (rows[i] && String(rows[i][0] || '').trim() === d) {
+        if (rows[i][1] && rows[i][1] !== 'Rest Day') passages.push(rows[i][1]);
+        if (rows[i][2] && rows[i][2] !== 'Rest Day') passages.push(rows[i][2]);
+      }
+    }
+  });
+  var refSummary = passages.join(' · ') || 'Today\'s Reading';
+
+  openModal('🙌 Share Reading Check-In',
+    '<p class="mu sm" style="margin-top:0;">Let your Academy T.L.C. family know you showed up in the Word today!</p>' +
+    '<div class="f"><span>Passage Completed</span><input type="text" id="rci_ref" value="' + esc(refSummary) + '"></div>' +
+    '<div class="f"><span>1-Sentence Takeaway or Favorite Verse (optional)</span><textarea id="rci_note" rows="3" placeholder="What stood out to your heart in today\'s reading?"></textarea></div>',
+    '<button type="button" class="btn" onclick="closeModal()">Cancel</button>' +
+    '<button type="button" class="btn pri" onclick="submitReadingCheckIn()">Post Check-In</button>'
+  );
+}
+
+async function submitReadingCheckIn() {
+  var refVal = val('rci_ref') || 'Today\'s Reading';
+  var noteVal = val('rci_note');
+  var bodyTxt = '✅ Completed today\'s reading (' + refVal + ')!' + (noteVal ? '\n\n“' + noteVal + '”' : '');
+  closeModal();
+
+  try {
+    await sbFetch_('/rest/v1/tlc_fellowship_posts', {
+      method: 'POST',
+      headers: { 'Prefer': 'return=minimal' },
+      body: JSON.stringify([{
+        author_id: getMyDeviceId_(),
+        author_name: (cfg().name || localStorage.getItem('tlc_user_name_v1') || 'Believer').trim(),
+        author_avatar: getMyAvatarValue_(),
+        category: 'Reflection',
+        verse_ref: refVal,
+        circle_code: (typeof getActiveCircleCode_ === 'function') ? getActiveCircleCode_() : 'OPEN',
+        body: bodyTxt
+      }])
+    });
+    toast('Reading check-in shared with your fellowship!');
+    UI.commSubTab = 'lounge';
+    if (typeof loadFellowshipLounge_ === 'function') loadFellowshipLounge_();
+    go('prayerWall');
+  } catch (err) {
+    toast('Could not post check-in: ' + (err.message || err));
+  }
+}
+
 
 
 
