@@ -3749,15 +3749,17 @@ function vBible() {
   var fontSize = parseInt(cfg().bibleFontSize, 10) || 18;
   var audioLabel = window._bibleSpeaking ? '⏹ Stop' : '🔊 Listen';
 
-  h += '<div style="display:flex; gap:8px; margin-bottom:10px; width:100%; flex-wrap:wrap; align-items:center;">';
+    h += '<div style="display:flex; gap:8px; margin-bottom:10px; width:100%; flex-wrap:wrap; align-items:center;">';
   h += '  <button type="button" class="btn sm" style="' + evStyle + '" onclick="toggleEveningTheme()">' + (isEv ? '🕯️ Evening' : '☀️ Day') + '</button>';
   h += '  <button type="button" class="btn sm" style="border-color:var(--gold);background:var(--gold2);color:var(--ink);" onclick="openBibleHighlightsModal()">✨ Highlights</button>';
+  h += '  <button type="button" class="btn sm" style="border-color:var(--gold);background:' + (UI.bibleNotesOpen ? 'var(--rose);color:#fff;' : 'var(--gold2);color:var(--ink);') + '" onclick="toggleBibleChapterNotes()">📝 Notes</button>';
   h += '  <button type="button" class="btn sm" style="border-color:var(--rose);background:var(--card);color:var(--rose-d);" onclick="openBibleSearchModal()">🔍 Search</button>';
   h += '  <div style="display:flex; gap:4px; margin-left:auto;">';
   h += '    <button type="button" class="btn sm" style="padding:6px 10px;" aria-label="Decrease text size" onclick="stepBibleFont(-2)">A-</button>';
   h += '    <button type="button" class="btn sm" style="padding:6px 10px;" aria-label="Increase text size" onclick="stepBibleFont(2)">A+</button>';
   h += '  </div>';
   h += '</div>';
+
 
   h += '<div style="display:flex; gap:8px; margin-bottom:14px; width:100%; flex-wrap:wrap;">';
   h += '  <button type="button" class="btn sm" style="flex:1; border-color:var(--rose); ' + kjvStyle + '" onclick="stopBibleAudio();changeBibleVersion(\'KJV\')">KJV · Classic</button>';
@@ -3810,6 +3812,25 @@ function vBible() {
   h += '  <aside id="bibleTabsHost" class="bible-side-rail"></aside>';
   h += '</div>';
 
+
+    if (UI.bibleNotesOpen) {
+    var chapKey = UI.bibleBook + '|' + UI.bibleChapter;
+    var allNotes = (S.settings.bibleStudyNotes && S.settings.bibleStudyNotes.data) || {};
+    var curNoteTxt = allNotes[chapKey] || '';
+    h += '<div class="card" style="margin-top:14px; padding:16px 18px; border-top:4px solid var(--gold); background:var(--gold2);">';
+    h += '  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">';
+    h += '    <b style="color:var(--rose-d); font-size:15.5px;">📝 ' + esc(UI.bibleBook + ' ' + UI.bibleChapter) + ' · Study Notes</b>';
+    h += '    <div style="display:flex; gap:8px; align-items:center;">';
+    h += '      <button type="button" class="btn sm" onclick="openAllBibleNotesModal()">📚 All Notes</button>';
+    h += '      <button type="button" class="iconbtn" style="width:28px;height:28px;" onclick="toggleBibleChapterNotes()">' + ic('close') + '</button>';
+    h += '    </div>';
+    h += '  </div>';
+    h += '  <div class="mu sm" style="margin-bottom:8px;">Jot down observations, cross-references, or prayers while you read (auto-saves).</div>';
+    h += '  <textarea id="bible_chap_note_in" class="lined" rows="4" placeholder="Write your study notes for ' + esc(UI.bibleBook + ' ' + UI.bibleChapter) + '..." style="width:100%; background:var(--card);" oninput="saveBibleChapterNoteDebounced()">' + esc(curNoteTxt) + '</textarea>';
+    h += '</div>';
+  }
+
+
   h += '<div id="bible_verse_bar" style="display:none; position:sticky; bottom:74px; z-index:25; margin-top:12px; background:var(--card); border:2px solid var(--gold); border-radius:16px; padding:12px 14px; box-shadow:0 8px 24px rgba(15,74,83,0.18);">';
   h += '  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">';
   h += '    <b id="bible_bar_ref" style="color:var(--rose-d); font-size:14px;"></b>';
@@ -3817,9 +3838,11 @@ function vBible() {
   h += '  </div>';
   h += '  <div style="display:flex; gap:8px; flex-wrap:wrap;">';
   h += '    <button type="button" class="btn sm" style="background:var(--gold2); border-color:var(--gold);" onclick="toggleBibleHighlight()">✨ Highlight</button>';
+  h += '    <button type="button" class="btn sm" style="background:var(--gold2); border-color:var(--gold);" onclick="openTappedVerseNoteModal()">📝 Verse Note</button>';
   h += '    <button type="button" class="btn sm" onclick="saveTappedBibleVerse()">' + ic('star') + ' Save Verse</button>';
   h += '    <button type="button" class="btn sm pri" onclick="journalTappedBibleVerse()">' + ic('edit') + ' SOAP Journal</button>';
   h += '  </div>';
+
   h += '</div>';
 
   setTimeout(loadActiveBibleText, 50);
@@ -3968,9 +3991,24 @@ function getBibleVerseCount(book, chapter) {
 
 function applySavedHighlights() {
   var saved = (S.settings.bibleHighlights && S.settings.bibleHighlights.data) || {};
+  var vNotes = (S.settings.bibleVerseNotes && S.settings.bibleVerseNotes.data) || {};
   var prefix = (UI.bibleVersion || 'KJV') + '|' + UI.bibleBook + '|' + UI.bibleChapter + '|';
+  var notePrefix = UI.bibleBook + '|' + UI.bibleChapter + '|';
+
   qa('#bible_text_body p').forEach(function(p) {
     var vNum = p.getAttribute('data-v');
+    var oldBadge = p.querySelector('.tlc-vnote-badge');
+    if (oldBadge) oldBadge.remove();
+
+    if (vNum && vNotes[notePrefix + vNum]) {
+      var badge = document.createElement('span');
+      badge.className = 'tlc-vnote-badge';
+      badge.title = vNotes[notePrefix + vNum];
+      badge.textContent = ' 📝';
+      badge.style.cssText = 'font-size:13px; cursor:pointer; vertical-align:middle;';
+      p.appendChild(badge);
+    }
+
     if (vNum && saved[prefix + vNum]) {
       p.style.background = 'var(--gold2)';
       p.style.borderLeft = '3px solid var(--gold)';
@@ -3979,6 +4017,109 @@ function applySavedHighlights() {
       p.style.borderLeft = 'none';
     }
   });
+}
+
+/* ---------- IN-READER BIBLE STUDY NOTES & VERSE MARGIN NOTES ---------- */
+
+function toggleBibleChapterNotes() {
+  UI.bibleNotesOpen = !UI.bibleNotesOpen;
+  render();
+  if (UI.bibleNotesOpen) {
+    setTimeout(function() {
+      var ta = document.getElementById('bible_chap_note_in');
+      if (ta) { ta.scrollIntoView({ behavior: 'smooth', block: 'center' }); ta.focus(); }
+    }, 60);
+  }
+}
+
+var _bibleNoteSaveTimer = null;
+function saveBibleChapterNoteDebounced() {
+  clearTimeout(_bibleNoteSaveTimer);
+  _bibleNoteSaveTimer = setTimeout(function() {
+    var ta = document.getElementById('bible_chap_note_in');
+    if (!ta) return;
+    var chapKey = UI.bibleBook + '|' + UI.bibleChapter;
+    var notes = (S.settings.bibleStudyNotes && S.settings.bibleStudyNotes.data) || {};
+    var txt = ta.value.trim();
+    if (txt) notes[chapKey] = txt;
+    else delete notes[chapKey];
+    put('settings', { id: 'bibleStudyNotes', data: notes }, true);
+    setPill('Saved');
+  }, 450);
+}
+
+function openTappedVerseNoteModal() {
+  var tv = window._tappedVerse;
+  if (!tv) return;
+  var vNotes = (S.settings.bibleVerseNotes && S.settings.bibleVerseNotes.data) || {};
+  var vKey = UI.bibleBook + '|' + UI.bibleChapter + '|' + tv.vNum;
+  var existing = vNotes[vKey] || '';
+
+  var body = '<div style="font-family:var(--serif); font-style:italic; font-size:15.5px; color:var(--ink); background:var(--paper2); border-left:3px solid var(--gold); padding:10px 12px; border-radius:10px; margin-bottom:12px;">“' + esc(tv.text) + '”</div>' +
+    '<div class="f"><span>Your Note on ' + esc(tv.ref) + '</span>' +
+    '<textarea id="bible_vnote_in" class="lined" rows="4" placeholder="Write your insight, cross-reference, or prayer for this verse..." autofocus>' + esc(existing) + '</textarea></div>';
+
+  var foot = (existing ? '<button type="button" class="btn ghost" style="color:var(--rose);" onclick="deleteTappedVerseNote(\'' + esc(vKey) + '\')">Delete Note</button><span class="sp"></span>' : '') +
+    '<button type="button" class="btn" onclick="closeModal()">Cancel</button>' +
+    '<button type="button" class="btn pri" onclick="saveTappedVerseNote(\'' + esc(vKey) + '\')">Save Note</button>';
+
+  openModal('Verse Note · ' + tv.ref, body, foot);
+}
+
+function saveTappedVerseNote(vKey) {
+  var txt = val('bible_vnote_in');
+  var vNotes = (S.settings.bibleVerseNotes && S.settings.bibleVerseNotes.data) || {};
+  if (txt) vNotes[vKey] = txt;
+  else delete vNotes[vKey];
+  put('settings', { id: 'bibleVerseNotes', data: vNotes }, true);
+  closeModal();
+  closeBibleVerseBar();
+  applySavedHighlights();
+  toast(txt ? 'Verse note saved!' : 'Verse note cleared.');
+}
+
+function deleteTappedVerseNote(vKey) {
+  var vNotes = (S.settings.bibleVerseNotes && S.settings.bibleVerseNotes.data) || {};
+  delete vNotes[vKey];
+  put('settings', { id: 'bibleVerseNotes', data: vNotes }, true);
+  closeModal();
+  closeBibleVerseBar();
+  applySavedHighlights();
+  toast('Verse note deleted.');
+}
+
+function openAllBibleNotesModal() {
+  var cNotes = (S.settings.bibleStudyNotes && S.settings.bibleStudyNotes.data) || {};
+  var vNotes = (S.settings.bibleVerseNotes && S.settings.bibleVerseNotes.data) || {};
+  var items = [];
+
+  Object.keys(cNotes).forEach(function(k) {
+    if (!cNotes[k]) return;
+    var pts = k.split('|');
+    items.push({ label: pts[0] + ' ' + pts[1] + ' (Chapter Note)', bk: pts[0], ch: pts[1], vs: 'All', text: cNotes[k] });
+  });
+  Object.keys(vNotes).forEach(function(k) {
+    if (!vNotes[k]) return;
+    var pts = k.split('|');
+    items.push({ label: pts[0] + ' ' + pts[1] + ':' + pts[2], bk: pts[0], ch: pts[1], vs: pts[2], text: vNotes[k] });
+  });
+
+  if (!items.length) {
+    openModal('📚 My Bible Study Notes', '<p class="mu" style="text-align:center;padding:24px 10px;">No Bible notes yet. Tap <b>📝 Notes</b> while reading any chapter—or tap a verse and choose <b>📝 Verse Note</b>!</p>', '<button type="button" class="btn" onclick="closeModal()">Close</button>');
+    return;
+  }
+
+  var html = '<div class="stack" style="gap:10px; max-height:58vh; overflow-y:auto;">' + items.map(function(it) {
+    return '<div class="card" style="padding:12px 14px; border-left:4px solid var(--gold);">' +
+      '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">' +
+      '  <b style="color:var(--rose-d); font-size:14.5px;">' + esc(it.label) + '</b>' +
+      '  <button type="button" class="btn sm pri" onclick="closeModal();UI.bibleBook=\'' + esc(it.bk) + '\';UI.bibleChapter=\'' + esc(it.ch) + '\';UI.bibleVerse=\'' + esc(it.vs) + '\';UI.bibleNotesOpen=true;render()">Open Passage</button>' +
+      '</div>' +
+      '<div style="font-family:var(--serif); font-size:15px; line-height:1.45; color:var(--ink); white-space:pre-wrap;">' + nl(it.text) + '</div>' +
+      '</div>';
+  }).join('') + '</div>';
+
+  openModal('📚 My Bible Study Notes (' + items.length + ')', html, '<button type="button" class="btn" onclick="closeModal()">Close</button>');
 }
 
 function tapBibleVerse(vNum) {
