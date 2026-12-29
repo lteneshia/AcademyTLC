@@ -659,6 +659,8 @@ function joinExistingStudyCircle_() {
   toast('Joined Study Circle ' + code + '!');
 }
 
+window._tlcCircleMetaMap = window._tlcCircleMetaMap || {};
+
 async function loadFellowshipLounge_() {
   var activeCircle = getActiveCircleCode_();
   var filterParam = (activeCircle === 'OPEN')
@@ -669,7 +671,22 @@ async function loadFellowshipLounge_() {
     var posts = await sbFetch_(
       '/rest/v1/tlc_fellowship_posts?select=*&' + filterParam + '&order=created_at.desc&limit=' + (window._tlcLoungeLimit || 25)
     );
-    window._tlcLoungePosts = posts || [];
+    var allRows = posts || [];
+
+    // Extract latest CIRCLE_META config post if inside a private Study Circle
+    if (activeCircle !== 'OPEN') {
+      var metaRow = allRows.filter(function(p) { return p.category === 'CIRCLE_META'; })[0];
+      if (metaRow && metaRow.body) {
+        try {
+          window._tlcCircleMetaMap[activeCircle] = JSON.parse(metaRow.body);
+        } catch (e) {}
+      }
+      allRows = allRows.filter(function(p) { return p.category !== 'CIRCLE_META'; });
+    } else {
+      allRows = allRows.filter(function(p) { return p.category !== 'CIRCLE_META'; });
+    }
+
+    window._tlcLoungePosts = allRows;
     if (window._tlcLoungePosts.length) {
       var ids = window._tlcLoungePosts.map(function(p) { return p.id; }).join(',');
       var reps = await sbFetch_(
@@ -687,6 +704,69 @@ async function loadFellowshipLounge_() {
   } catch (e) {}
   render();
 }
+
+function openCustomizeCircleModal_() {
+  var code = getActiveCircleCode_();
+  if (code === 'OPEN') return;
+  var localCircle = getMyStudyCircles_().filter(function(c) { return c.code === code; })[0] || { code: code, name: 'Study Circle' };
+  var meta = window._tlcCircleMetaMap[code] || {};
+
+  openModal('✏️ Customize Study Circle',
+    '<p class="mu sm" style="margin-top:0;">Set your group\'s current study passage and pinned discussion question—everyone in <b>' + esc(meta.name || localCircle.name) + '</b> will see it at the top of your room.</p>' +
+    '<div class="f"><span>Circle Name</span><input type="text" id="cc_name" value="' + esc(meta.name || localCircle.name) + '"></div>' +
+    '<div class="f"><span>Current Study Focus / Passage (optional)</span><input type="text" id="cc_focus" value="' + esc(meta.focus || '') + '" placeholder="e.g., Book of James · Chapter 1"></div>' +
+    '<div class="f"><span>Pinned Group Discussion Question</span><textarea id="cc_question" rows="3" placeholder="Ask a question for your circle to discuss this week...">' + esc(meta.question || '') + '</textarea></div>',
+    '<button type="button" class="btn" onclick="closeModal()">Cancel</button>' +
+    '<button type="button" class="btn pri" onclick="saveCustomizeCircleModal_()">Save Group Settings</button>'
+  );
+}
+
+async function saveCustomizeCircleModal_() {
+  var code = getActiveCircleCode_();
+  var newName = val('cc_name') || 'Study Circle';
+  var newFocus = val('cc_focus');
+  var newQuestion = val('cc_question');
+
+  // Update local name list
+  var list = getMyStudyCircles_();
+  list.forEach(function(c) { if (c.code === code) c.name = newName; });
+  saveMyStudyCircles_(list);
+
+  var metaObj = { name: newName, focus: newFocus, question: newQuestion, updatedBy: (cfg().name || 'Member').trim() };
+  window._tlcCircleMetaMap[code] = metaObj;
+  closeModal();
+  render();
+
+  try {
+    await sbFetch_('/rest/v1/tlc_fellowship_posts', {
+      method: 'POST',
+      headers: { 'Prefer': 'return=minimal' },
+      body: JSON.stringify([{
+        author_id: getMyDeviceId_(),
+        author_name: metaObj.updatedBy,
+        author_avatar: getMyAvatarValue_(),
+        category: 'CIRCLE_META',
+        verse_ref: newFocus,
+        circle_code: code,
+        body: JSON.stringify(metaObj)
+      }])
+    });
+    toast('Study Circle updated for everyone in your group!');
+  } catch (err) {
+    toast('Saved locally, could not sync to group: ' + (err.message || err));
+  }
+}
+
+function shareStudyCircleInvite_(code, name) {
+  var baseUrl = window.location.href.split('#')[0].split('?')[0];
+  var msg = 'Join our private Study Circle "' + name + '" on Academy T.L.C.! Open Community → Lounge → + Study Circles and enter code: ' + code + ' (' + baseUrl + ')';
+  if (navigator.share) {
+    navigator.share({ title: name + ' · Study Circle', text: msg, url: baseUrl }).catch(function() {});
+  } else {
+    copyText(msg, 'Study Circle invite copied to share!');
+  }
+}
+
 
 async function submitFellowshipPost_() {
   var bodyEl = document.getElementById('lounge_post_body');
@@ -860,35 +940,75 @@ function renderFellowshipLoungeTab_() {
   h += '  <button type="button" class="btn sm" style="border-color:var(--gold); background:var(--gold2); font-weight:600;" onclick="openStudyCirclesModal_()">+ Study Circles</button>';
   h += '</div>';
 
-  // 1. Weekly Table Talk Banner
-  h += '<div class="card" style="padding:16px 18px; margin-bottom:14px; border-top:4px solid var(--gold); background:var(--gold2);">';
-  h += '  <div class="ey" style="font-size:11px; color:var(--rose-d); margin-bottom:4px;">☕ Weekly Table Talk</div>';
-  h += '  <div style="font-family:var(--serif); font-style:italic; font-size:17.5px; line-height:1.45; color:var(--ink);">“' + esc(promptTxt) + '”</div>';
-  h += '</div>';
+   var isPrivateCircle = (activeCircle !== 'OPEN');
 
+  if (isPrivateCircle) {
+    var localCirc = myCircles.filter(function(c) { return c.code === activeCircle; })[0] || { code: activeCircle, name: 'Private Study Circle' };
+    var cMeta = window._tlcCircleMetaMap[activeCircle] || {};
+    var cTitle = cMeta.name || localCirc.name;
+    var cFocus = cMeta.focus || '';
+    var cQuest = cMeta.question || 'Welcome to our private Study Circle! Tap "Customize / Set Question" to post a discussion prompt for our group.';
 
-  // 2. New Fellowship Post Composer
+    // Custom Private Study Circle Header
+    h += '<div class="card" style="padding:16px 18px; margin-bottom:14px; border-top:4px solid var(--rose); background:linear-gradient(180deg, #fffdf8 0%, #f8f1e4 100%);">';
+    h += '  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap; margin-bottom:8px;">';
+    h += '    <div>';
+    h += '      <div class="ey" style="font-size:10.5px; color:var(--sage);">🔒 Private Study Circle · Code: <b>' + esc(activeCircle) + '</b></div>';
+    h += '      <h3 style="margin:2px 0 0; color:var(--rose-d); font-size:20px;">' + esc(cTitle) + '</h3>';
+    if (cFocus) {
+      h += '    <div class="mu sm" style="margin-top:3px;">📖 Studying: <b style="color:var(--ink);">' + esc(cFocus) + '</b></div>';
+    }
+    h += '    </div>';
+    h += '    <div style="display:flex; gap:6px; flex-wrap:wrap;">';
+    h += '      <button type="button" class="btn sm" style="border-color:var(--gold); background:var(--gold2);" onclick="shareStudyCircleInvite_(\'' + esc(activeCircle) + '\',\'' + esc(cTitle) + '\')">💌 Invite</button>';
+    h += '      <button type="button" class="btn sm pri" onclick="openCustomizeCircleModal_()">✏️ Set Topic / Question</button>';
+    h += '    </div>';
+    h += '  </div>';
+    h += '  <div style="background:var(--gold2); border-left:3px solid var(--gold); border-radius:10px; padding:10px 12px; font-family:var(--serif); font-style:italic; font-size:16px; color:var(--ink);">';
+    h += '    “' + esc(cQuest) + '”';
+    h += '  </div>';
+    h += '</div>';
+  } else {
+    // 1. Global Weekly Table Talk Banner
+    h += '<div class="card" style="padding:16px 18px; margin-bottom:14px; border-top:4px solid var(--gold); background:var(--gold2);">';
+    h += '  <div class="ey" style="font-size:11px; color:var(--rose-d); margin-bottom:4px;">☕ Weekly Table Talk</div>';
+    h += '  <div style="font-family:var(--serif); font-style:italic; font-size:17.5px; line-height:1.45; color:var(--ink);">“' + esc(promptTxt) + '”</div>';
+    h += '</div>';
+  }
+
+  // 2. Post Composer (Includes "Group Question" inside Private Study Circles)
   h += '<div class="card" style="padding:16px 18px; margin-bottom:16px;">';
   h += '  <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">';
-  h += '    <select id="lounge_post_cat" style="flex:1; min-width:140px; font-weight:600;">';
-  h += '      <option value="Reflection">📖 Daily Reflection</option>';
-  h += '      <option value="Table Talk">☕ Table Talk Reply</option>';
-  h += '      <option value="Praise Report">✨ Praise Report</option>';
-  h += '      <option value="Encouragement">🕊️ Encouragement</option>';
+  h += '    <select id="lounge_post_cat" style="flex:1; min-width:150px; font-weight:600;">';
+  if (isPrivateCircle) {
+    h += '    <option value="Group Question">❓ Group Discussion Question</option>';
+    h += '    <option value="Reflection">📖 Study Reflection</option>';
+    h += '    <option value="Prayer Need">🙏 Circle Prayer Need</option>';
+    h += '    <option value="Praise Report">✨ Praise Report</option>';
+  } else {
+    h += '    <option value="Reflection">📖 Daily Reflection</option>';
+    h += '    <option value="Table Talk">☕ Table Talk Reply</option>';
+    h += '    <option value="Praise Report">✨ Praise Report</option>';
+    h += '    <option value="Encouragement">🕊️ Encouragement</option>';
+  }
   h += '    </select>';
-  h += '    <input type="text" id="lounge_post_ref" placeholder="Verse ref (optional, e.g. Psalm 23:1)" style="flex:1; min-width:150px;">';
+  h += '    <input type="text" id="lounge_post_ref" placeholder="Verse ref (optional, e.g. James 1:5)" style="flex:1; min-width:150px;">';
   h += '  </div>';
-  h += '  <textarea id="lounge_post_body" rows="3" placeholder="Share what God is teaching you, a verse that blessed you, or an encouraging word..." style="width:100%; margin-bottom:8px;"></textarea>';
+  h += '  <textarea id="lounge_post_body" rows="3" placeholder="' + (isPrivateCircle ? 'Ask your Study Circle a question, share a takeaway, or post a prayer need...' : 'Share what God is teaching you, a verse that blessed you, or an encouraging word...') + '" style="width:100%; margin-bottom:8px;"></textarea>';
   h += '  <div style="display:flex; justify-content:flex-end;">';
-  h += '    <button type="button" class="btn sm pri" onclick="submitFellowshipPost_()">Share to Lounge</button>';
+  h += '    <button type="button" class="btn sm pri" onclick="submitFellowshipPost_()">' + (isPrivateCircle ? 'Post to Circle' : 'Share to Lounge') + '</button>';
   h += '  </div>';
   h += '</div>';
 
   // 3. Topic Filter Pills
-  var cats = ['All', 'Reflection', 'Table Talk', 'Praise Report', 'Encouragement'];
+  var cats = isPrivateCircle
+    ? ['All', 'Group Question', 'Reflection', 'Prayer Need', 'Praise Report']
+    : ['All', 'Reflection', 'Table Talk', 'Praise Report', 'Encouragement'];
+  if (cats.indexOf(_loungeCatFilter) < 0) _loungeCatFilter = 'All';
   h += '<div class="chips" style="margin-bottom:12px;">' + cats.map(function(c) {
     return '<button type="button" class="chip' + (_loungeCatFilter === c ? ' on' : '') + '" onclick="_loungeCatFilter=\'' + c + '\';render()">' + esc(c) + '</button>';
   }).join('') + '</div>';
+
 
   // 4. Feed List
   var posts = (window._tlcLoungePosts || []).filter(function(p) {
