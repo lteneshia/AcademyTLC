@@ -18,6 +18,18 @@ window.saveInlineJournalSheet = function(methodKey) {
   if (!entryText(rec) && !rec.title) return;
   put('entries', rec, true);
   setPill('Saved');
+  return rec;
+};
+
+window.shareInlineJournalToLounge = function(methodKey) {
+  var rec = window.saveInlineJournalSheet(methodKey);
+  if (!rec || (!entryText(rec) && !rec.title)) {
+    toast('Write a few notes on your page first before sharing!');
+    return;
+  }
+  if (typeof shareJournalEntryToLounge === 'function') {
+    shareJournalEntryToLounge(rec.id);
+  }
 };
 
 window.stepJournalDate = function(delta) {
@@ -35,13 +47,12 @@ window.vJournal = function() {
   var dateLabel = fmtD(d, true);
   var isToday = (d === today());
 
- var h = ph('My Journal', 'Quiet Time Reflections', 'Write on today’s lined stationery page—your reflections save automatically.');
-
+  var h = ph('My Journal', 'Quiet Time Reflections', 'Write on today’s lined stationery page—your reflections save automatically.');
 
   // Method Switcher Bar + Date Controls
   h += '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;position:relative;z-index:6;">';
   h += '  <div class="journal-method-bar">' +
-    [['guided', '✨ Guided Prompt'], ['acts', '🙏 ACTS'], ['soap', '📖 SOAP'], ['free', '✍️ Free Write']].map(function(t) {
+    [['guided', '✨ Guided'], ['acts', '🙏 ACTS'], ['soap', '📖 SOAP'], ['sermon', '⛪ Sermon'], ['free', '✍️ Free Write']].map(function(t) {
       return '<button type="button" class="journal-method-pill ' + (UI.jMode === t[0] ? 'active' : '') + '" onclick="UI.jMode=\'' + t[0] + '\';render()">' + t[1] + '</button>';
     }).join('') + '</div>';
   h += '  <div style="display:flex;gap:6px;align-items:center;margin-bottom:18px;">';
@@ -57,27 +68,35 @@ window.vJournal = function() {
   h += '<div class="journal-sheet-card">';
   h += '  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid rgba(197,155,72,0.35);">';
   h += '    <div><span class="st-pill-teal">' + esc(activeMethod.name) + ' &bull; ' + esc(dateLabel) + '</span></div>';
-  if (UI.jMode !== 'soap') {
-    h += '  <button type="button" class="btn sm" style="border-color:#c59b48;background:#fffdf8;" onclick="cyclePrompt_()">↻ New Prompt</button>';
+  h += '    <div style="display:flex;gap:8px;flex-wrap:wrap;">';
+  if (UI.jMode !== 'soap' && UI.jMode !== 'sermon') {
+    h += '    <button type="button" class="btn sm" style="border-color:#c59b48;background:#fffdf8;" onclick="cyclePrompt_()">↻ New Prompt</button>';
   }
+  h += '      <button type="button" class="btn sm" style="border-color:#d4af37;background:var(--gold2);color:#0f4a53;font-weight:600;" onclick="shareInlineJournalToLounge(\'' + UI.jMode + '\')">☕ Share to Lounge</button>';
+  h += '    </div>';
   h += '  </div>';
 
   if (UI.jMode === 'soap') {
     h += '<div style="margin-bottom:14px;"><input type="text" id="js_ref" class="clean-pill-input" value="' + esc(todayRec.ref || '') + '" placeholder="Scripture passage (e.g., Psalm 23 or John 15:1–11)..." oninput="saveInlineJournalSheet(\'soap\')"></div>';
-  } else {
+  } else if (UI.jMode !== 'sermon') {
     var pText = promptOfDay(d, UI.jMode);
     h += '<div style="background:rgba(243,234,219,0.55);border-left:3.5px solid #c59b48;border-radius:12px;padding:12px 16px;margin-bottom:16px;">';
     h += '  <p style="color:#0f4a53;font-family:\'Cormorant Garamond\',serif;font-style:italic;margin:0;font-size:1.18rem;line-height:1.45;">“' + esc(pText) + '”</p>';
     h += '</div>';
   }
 
-  h += '<div style="margin-bottom:16px;"><input type="text" id="js_title" class="clean-pill-input" value="' + esc(todayRec.title || '') + '" placeholder="Entry title (optional)..." oninput="saveInlineJournalSheet(\'' + UI.jMode + '\')"></div>';
+  h += '<div style="margin-bottom:16px;"><input type="text" id="js_title" class="clean-pill-input" value="' + esc(todayRec.title || '') + '" placeholder="' + (UI.jMode === 'sermon' ? 'Sermon title (e.g., Built on the Cornerstone)...' : 'Entry title (optional)...') + '" oninput="saveInlineJournalSheet(\'' + UI.jMode + '\')"></div>';
 
   activeMethod.fields.forEach(function(f) {
-    var rows = (UI.jMode === 'free' || UI.jMode === 'guided') ? 9 : 4;
+    var isShortPill = (UI.jMode === 'sermon' && (f[0] === 'speaker' || f[0] === 'passage'));
+    var rows = (UI.jMode === 'free' || UI.jMode === 'guided') ? 9 : (UI.jMode === 'sermon' && f[0] === 'points') ? 6 : 4;
     h += '<div style="margin-bottom:16px;">';
     h += '  <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap;"><span class="st-pill-gold">' + esc(f[1]) + '</span><span class="mu sm">' + esc(f[2]) + '</span></div>';
-    h += '  <textarea class="hadarah-lined" id="js_f_' + f[0] + '" rows="' + rows + '" style="min-height:' + (rows * 32) + 'px;" placeholder="Write on the lines..." oninput="saveInlineJournalSheet(\'' + UI.jMode + '\')">' + esc(todayRec[f[0]] || '') + '</textarea>';
+    if (isShortPill) {
+      h += '<input type="text" id="js_f_' + f[0] + '" class="clean-pill-input" value="' + esc(todayRec[f[0]] || '') + '" placeholder="' + esc(f[2]) + '" oninput="saveInlineJournalSheet(\'' + UI.jMode + '\')">';
+    } else {
+      h += '<textarea class="hadarah-lined" id="js_f_' + f[0] + '" rows="' + rows + '" style="min-height:' + (rows * 32) + 'px;" placeholder="Write on the lines..." oninput="saveInlineJournalSheet(\'' + UI.jMode + '\')">' + esc(todayRec[f[0]] || '') + '</textarea>';
+    }
     h += '</div>';
   });
 
@@ -96,6 +115,7 @@ window.vJournal = function() {
   }
   return h;
 };
+
 /* Automatically wrap every rendered view inside the Bright Ivory Page Sheet */
 (function() {
   var origRender = window.render;
