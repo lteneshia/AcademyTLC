@@ -200,38 +200,87 @@ function deleteChapterTipIn(idx) {
 /* -------------------- FULL 14,198-ENTRY STRONG'S CONCORDANCE LOADER -------------------- */
 window._fullStrongsCache = window._fullStrongsCache || null;
 window._fullStrongsLoading = false;
+window._fullStrongsPromise = null;
 
-async function ensureFullStrongsLoaded_() {
-  if (window._fullStrongsCache) return window._fullStrongsCache;
-  if (window._fullStrongsLoading) return null;
+function parseStrongsText_(txt) {
+  if (!txt) return null;
+  var s = String(txt).trim();
+  // 1. Strip leading /* ... */ block comments first so { inside comments doesn't break parsing
+  s = s.replace(/^\s*\/\*[\s\S]*?\*\/\s*/, '');
+  // 2. Strip "var strongs... =" assignment if present
+  s = s.replace(/^\s*(?:var|let|const)\s+[A-Za-z0-9_$]+\s*=\s*/, '');
+  // 3. Strip trailing semicolon
+  s = s.replace(/;\s*$/, '').trim();
+  if (!s || s.charAt(0) !== '{') return null;
+  return JSON.parse(s);
+}
+
+function fetchStrongsFile_(paths, globalVarName) {
+  if (window[globalVarName] && typeof window[globalVarName] === 'object') {
+    return Promise.resolve(window[globalVarName]);
+  }
+  var i = 0;
+  function tryNext() {
+    if (i >= paths.length) return Promise.resolve({});
+    var url = paths[i++];
+    return fetch(url)
+      .then(function(r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      })
+      .then(function(txt) {
+        var parsed = parseStrongsText_(txt);
+        if (parsed && Object.keys(parsed).length > 10) return parsed;
+        throw new Error('Invalid dict payload');
+      })
+      .catch(function() {
+        // Fallback: load via <script> tag (works on file:// and with raw JS assignment files)
+        return new Promise(function(resScript) {
+          var el = document.createElement('script');
+          el.src = url;
+          el.onload = function() {
+            if (window[globalVarName] && Object.keys(window[globalVarName]).length > 10) {
+              resScript(window[globalVarName]);
+            } else {
+              resScript(tryNext());
+            }
+          };
+          el.onerror = function() {
+            resScript(tryNext());
+          };
+          document.head.appendChild(el);
+        });
+      });
+  }
+  return tryNext();
+}
+
+function ensureFullStrongsLoaded_() {
+  if (window._fullStrongsCache) return Promise.resolve(window._fullStrongsCache);
+  if (window._fullStrongsPromise) return window._fullStrongsPromise;
   window._fullStrongsLoading = true;
 
-  try {
-            var parseDict = function(url) {
-      return fetch(url)
-        .then(function(r) { return r.ok ? r.text() : fetch(url + '.js').then(function(r2) { return r2.ok ? r2.text() : '{}'; }); })
-        .then(function(txt) {
-          var clean = txt.replace(/^[^{]*/, '').replace(/;\s*$/, '');
-          return JSON.parse(clean || '{}');
-        })
-        .catch(function() { return {}; });
-    };
-
-    var results = await Promise.all([
-      parseDict('./data/strongs-hebrew.json'),
-      parseDict('./data/strongs-greek.json')
-    ]);
-
-
+  window._fullStrongsPromise = Promise.all([
+    fetchStrongsFile_(
+      ['./data/strongs-hebrew.json', './data/strongs-hebrew.json.js', './strongs-hebrew.json'],
+      'strongsHebrewDictionary'
+    ),
+    fetchStrongsFile_(
+      ['./data/strongs-greek.json', './data/strongs-greek.json.js', './strongs-greek.json'],
+      'strongsGreekDictionary'
+    )
+  ]).then(function(results) {
     var hebObj = results[0] || {};
     var grkObj = results[1] || {};
     var combined = [];
 
     Object.keys(hebObj).forEach(function(k) {
       var e = hebObj[k];
-      if (!e) return;
+      if (!e || typeof e !== 'object') return;
+      var code = k.toUpperCase();
+      if (code.charAt(0) !== 'H') code = 'H' + code;
       combined.push({
-        num: k,
+        num: code,
         lang: 'Hebrew',
         word: e.lemma || '',
         translit: e.xlit || e.translit || '',
@@ -242,9 +291,11 @@ async function ensureFullStrongsLoaded_() {
 
     Object.keys(grkObj).forEach(function(k) {
       var e = grkObj[k];
-      if (!e) return;
+      if (!e || typeof e !== 'object') return;
+      var code = k.toUpperCase();
+      if (code.charAt(0) !== 'G') code = 'G' + code;
       combined.push({
-        num: k,
+        num: code,
         lang: 'Greek',
         word: e.lemma || '',
         translit: e.translit || e.xlit || '',
@@ -256,10 +307,15 @@ async function ensureFullStrongsLoaded_() {
     if (combined.length > 50) {
       window._fullStrongsCache = combined;
     }
-  } catch (err) {}
+    window._fullStrongsLoading = false;
+    return window._fullStrongsCache;
+  }).catch(function() {
+    window._fullStrongsLoading = false;
+    window._fullStrongsPromise = null;
+    return null;
+  });
 
-  window._fullStrongsLoading = false;
-  return window._fullStrongsCache;
+  return window._fullStrongsPromise;
 }
 
 function openStrongsModal(initialQuery) {
@@ -286,27 +342,37 @@ function filterStrongsResults() {
   if (lbl) {
     lbl.textContent = window._fullStrongsCache
       ? ('Full Strong\'s Lexicon Ready (' + pool.length.toLocaleString() + ' Greek & Hebrew entries)')
-      : 'Showing starter lexicon (add strongs-hebrew.json & strongs-greek.json to /data/ for all 14,198 entries)';
+      : (window._fullStrongsLoading
+          ? 'Loading all 14,198 Greek & Hebrew entries...'
+          : 'Showing starter lexicon (check that strongs-hebrew.json & strongs-greek.json are in /data/)');
   }
 
   var q = (val('str_q_in') || '').toLowerCase().trim();
-  var hits = [];
+  var exact = [];
+  var prefix = [];
+  var partial = [];
+
   for (var i = 0; i < pool.length; i++) {
     var item = pool[i];
     if (!q) {
-      hits.push(item);
-      if (hits.length >= 40) break;
+      partial.push(item);
+      if (partial.length >= 40) break;
       continue;
     }
-    var exactNum = item.num.toLowerCase() === q;
-    var hay = (item.num + ' ' + item.translit + ' ' + item.word + ' ' + item.def).toLowerCase();
-    if (exactNum) {
-      hits.unshift(item);
-    } else if (hay.indexOf(q) >= 0) {
-      hits.push(item);
+    var numLow = item.num.toLowerCase();
+    if (numLow === q) {
+      exact.push(item);
+    } else if (numLow.indexOf(q) === 0 || item.translit.toLowerCase().indexOf(q) === 0) {
+      if (prefix.length < 30) prefix.push(item);
+    } else {
+      var hay = (numLow + ' ' + item.translit + ' ' + item.word + ' ' + item.def).toLowerCase();
+      if (hay.indexOf(q) >= 0 && partial.length < 50) {
+        partial.push(item);
+      }
     }
-    if (hits.length >= 50) break;
   }
+
+  var hits = exact.concat(prefix, partial).slice(0, 50);
 
   if (!hits.length) {
     box.innerHTML = '<p class="mu sm" style="text-align:center; padding:18px;">No matching Strong\'s entry found for "<b>' + esc(q) + '</b>". Try a Strong\'s number like <b>G26</b> or <b>H7965</b>, or an English keyword.</p>';
