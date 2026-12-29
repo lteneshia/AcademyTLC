@@ -439,7 +439,6 @@ async function runServer(fnName, arg1, arg2) {
     });
     return 'ok';
   }
-
   if (fnName === 'api_fetch_group_prayers') {
     var pin = sessionStorage.getItem('tlc_admin_pin') || '';
     var rows = [];
@@ -452,18 +451,20 @@ async function runServer(fnName, arg1, arg2) {
       } catch (e) {
         sessionStorage.removeItem('tlc_admin_pin');
         localStorage.removeItem('tlc_sb_token');
-        rows = await sbFetch_('/rest/v1/group_prayers?select=id,prayer_date,author,title,details,status,answered,owner_token&status=eq.approved&order=created_at.desc');
+        rows = await sbFetch_('/rest/v1/group_prayers?select=id,prayer_date,author,title,details,status,answered,owner_token,pray_count&status=eq.approved&order=created_at.desc');
       }
     } else {
-      rows = await sbFetch_('/rest/v1/group_prayers?select=id,prayer_date,author,title,details,status,answered,owner_token&status=eq.approved&order=created_at.desc');
+      rows = await sbFetch_('/rest/v1/group_prayers?select=id,prayer_date,author,title,details,status,answered,owner_token,pray_count&status=eq.approved&order=created_at.desc');
     }
     return (rows || []).map(function(r) {
       return {
         id: r.id, date: r.prayer_date, from: r.author, title: r.title,
-        details: r.details, status: r.status, answered: !!r.answered, owner_token: r.owner_token
+        details: r.details, status: r.status, answered: !!r.answered,
+        owner_token: r.owner_token, prayCount: parseInt(r.pray_count, 10) || 0
       };
     });
   }
+
 
 
   return null;
@@ -2009,11 +2010,15 @@ function vPrayerWall() {
     return h + '<div class="card empty">' + emptyArt() + '<h3>No community requests to display</h3><p>Have a prayer need on your heart? Tap Submit Request above to send it privately to our team or request it on the wall.</p><button class="btn pri" onclick="openGroupPrayerForm()">' + ic('plus') + ' Submit Prayer Request</button></div>';
   }
 
-  h += '<div class="stack" style="gap:12px;">' + visibleList.map(function(item) {
+   h += '<div class="stack" style="gap:12px;">' + visibleList.map(function(item) {
     var isPrayed = !!prayedMap[item.id + '_' + todayStr];
     var isPending = item.status === 'pending';
     var isMine = item.owner_token && myTokens.indexOf(item.owner_token) >= 0;
     var borderCol = isPending ? 'var(--rose)' : (item.answered ? '#2E7D32' : 'var(--gold)');
+    var pCount = parseInt(item.prayCount, 10) || 0;
+    var countBadge = pCount > 0
+      ? '🙏 ' + pCount + (pCount === 1 ? ' believer prayed for this' : ' believers prayed for this')
+      : '🙏 Be the first to stand in prayer';
 
     var actions = '';
     if (isAdm && isPending) {
@@ -2040,16 +2045,19 @@ function vPrayerWall() {
       (item.answered ? ' · <b style="color:#2E7D32;">Answered Praise!</b>' : '') + '</div>' +
       '    <h3>' + esc(item.title) + '</h3>' +
       '  </div>' +
-      '  <button type="button" class="pray' + (isPrayed ? ' on' : '') + '" onclick="toggleGroupWallPrayed(\'' + esc(item.id) + '\')">' + ic(isPrayed ? 'check' : 'prayers') + (isPrayed ? 'Prayed Today' : 'I Prayed') + '</button>' +
+      '  <button type="button" class="pray' + (isPrayed ? ' on' : '') + '" onclick="toggleGroupWallPrayed(\'' + esc(item.id) + '\')">' + ic(isPrayed ? 'check' : 'prayers') + (isPrayed ? 'Prayed Today' : 'Pray With Me') + '</button>' +
       '</div>' +
       (item.details ? '<p style="margin:8px 0 0; font-size:15px; line-height:1.5; color:var(--ink);">' + nl(item.details) + '</p>' : '') +
-      (actions ? '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px;">' + actions + '</div>' : '') +
+      '<div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-top:12px; padding-top:10px; border-top:1px dashed rgba(198,156,58,0.45);">' +
+      '  <span style="display:inline-flex; align-items:center; gap:6px; background:var(--gold2); border:1px solid rgba(212,175,55,0.55); color:var(--rose-d); padding:4px 12px; border-radius:999px; font-size:12.5px; font-weight:600;">' + esc(countBadge) + '</span>' +
+      '  <button type="button" class="btn sm ghost" style="font-size:12px; color:var(--rose-d);" onclick="saveWallPrayerToMyList(\'' + esc(item.id) + '\')">+ Remind Me to Pray</button>' +
+      '</div>' +
+      (actions ? '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;">' + actions + '</div>' : '') +
       '</div>';
   }).join('') + '</div>';
 
   return h;
 }
-
 
 function reportWallPrayer(id) {
   confirmBox('Report and hide this post from your Prayer Wall? Our ministry team reviews flagged posts within 24 hours.', 'Report & Hide', function() {
@@ -2061,23 +2069,58 @@ function reportWallPrayer(id) {
   });
 }
 
+function saveWallPrayerToMyList(itemId) {
+  var item = (window._groupPrayers || []).filter(function(x) { return String(x.id) === String(itemId); })[0];
+  if (!item) return;
+  if (active().some(function(p) { return p.wallRefId === String(itemId); })) {
+    toast('Already added to your daily Prayer List!');
+    return;
+  }
+  put('prayers', {
+    wallRefId: String(itemId),
+    title: item.title,
+    who: item.from || 'Academy T.L.C. Family',
+    cat: 'church',
+    details: item.details || '',
+    freq: 'daily',
+    start: today(),
+    created: Date.now(),
+    log: []
+  }, true);
+  toast('Added to your daily Prayer List so you can keep praying!');
+}
 
 function toggleGroupWallPrayed(itemId) {
   var prayedMap = (S.settings.groupWallPrayed && S.settings.groupWallPrayed.data) || {};
   var todayStr = today();
   var key = itemId + '_' + todayStr;
   var wasDone = !!prayedMap[key];
+  var wallItem = (window._groupPrayers || []).filter(function(x) { return String(x.id) === String(itemId); })[0];
 
   if (wasDone) {
     delete prayedMap[key];
+    if (wallItem && wallItem.prayCount > 0) wallItem.prayCount--;
   } else {
     prayedMap[key] = 1;
+    if (wallItem) wallItem.prayCount = (wallItem.prayCount || 0) + 1;
+
     var dRec = S.prayers['dummy_potd_log'] || { id: 'dummy_potd_log', cat: 'other', freq: 'daily', log: [] };
     if (dRec.log.indexOf(todayStr) < 0) {
       dRec.log.push(todayStr);
       put('prayers', dRec, true);
     }
-    toast('Thank you for standing in prayer!');
+
+    sbFetch_('/rest/v1/rpc/increment_prayer_count', {
+      method: 'POST',
+      body: JSON.stringify({ p_id: itemId })
+    }).then(function(liveCnt) {
+      if (wallItem && typeof liveCnt === 'number') {
+        wallItem.prayCount = liveCnt;
+        render();
+      }
+    }).catch(function() {});
+
+    toast('🙏 Standing in agreement! Prayer counted.');
   }
 
   put('settings', { id: 'groupWallPrayed', data: prayedMap }, true);
