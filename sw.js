@@ -14,6 +14,7 @@ const ASSETS = [
   './app.js',
   './reading-plans.js',
   './community-fellowship.js'
+  './bible-tipins.js'
   './journal-polish.js',
   './monthly-focus.js',
   './study-bookshelf.js',
