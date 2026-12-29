@@ -553,3 +553,306 @@ function renderFellowshipChatTab_() {
   h += '</div>';
   return h;
 }
+
+
+/* -------------------- FELLOWSHIP LOUNGE (OPEN COMMUNITY FEED & TABLE TALK) -------------------- */
+
+var TLC_TABLE_TALK_PROMPTS = [
+  'What verse or passage from your reading this week spoke directly to your heart?',
+  'How have you seen God\'s faithfulness or provision in a small way over the last few days?',
+  'What is one spiritual habit or prayer focus you are leaning into this month?',
+  'Share a favorite promise from Scripture that helps you stand firm when life feels busy.',
+  'How can your Academy T.L.C. family pray for or encourage you as you walk with Jesus this week?'
+];
+
+function getWeeklyTableTalkPrompt_() {
+  var weekNum = Math.floor(Date.now() / (7 * 86400000));
+  return TLC_TABLE_TALK_PROMPTS[weekNum % TLC_TABLE_TALK_PROMPTS.length];
+}
+
+window._tlcLoungePosts = window._tlcLoungePosts || [];
+window._tlcLoungeReplies = window._tlcLoungeReplies || {};
+window._tlcLoungeLimit = window._tlcLoungeLimit || 25;
+var _loungeCatFilter = 'All';
+
+async function loadFellowshipLounge_() {
+  try {
+    var posts = await sbFetch_(
+      '/rest/v1/tlc_fellowship_posts?select=*&order=created_at.desc&limit=' + (window._tlcLoungeLimit || 25)
+    );
+    window._tlcLoungePosts = posts || [];
+    if (window._tlcLoungePosts.length) {
+      var ids = window._tlcLoungePosts.map(function(p) { return p.id; }).join(',');
+      var reps = await sbFetch_(
+        '/rest/v1/tlc_fellowship_replies?select=*&post_id=in.(' + ids + ')&order=created_at.asc'
+      );
+      var grouped = {};
+      (reps || []).forEach(function(r) {
+        grouped[r.post_id] = grouped[r.post_id] || [];
+        grouped[r.post_id].push(r);
+      });
+      window._tlcLoungeReplies = grouped;
+    }
+  } catch (e) {}
+  render();
+}
+
+async function submitFellowshipPost_() {
+  var bodyEl = document.getElementById('lounge_post_body');
+  var catEl = document.getElementById('lounge_post_cat');
+  var refEl = document.getElementById('lounge_post_ref');
+  var txt = bodyEl ? bodyEl.value.trim() : '';
+  if (!txt) { toast('Write a brief encouragement or reflection first.'); return; }
+
+  var myId = getMyDeviceId_();
+  var myName = (cfg().name || localStorage.getItem('tlc_user_name_v1') || 'Believer').trim();
+  var myAvatar = getMyAvatarValue_();
+  var cat = catEl ? catEl.value : 'Reflection';
+  var vRef = refEl ? refEl.value.trim() : '';
+
+  bodyEl.value = '';
+  if (refEl) refEl.value = '';
+
+  try {
+    await sbFetch_('/rest/v1/tlc_fellowship_posts', {
+      method: 'POST',
+      headers: { 'Prefer': 'return=minimal' },
+      body: JSON.stringify([{
+        author_id: myId,
+        author_name: myName,
+        author_avatar: myAvatar,
+        category: cat,
+        verse_ref: vRef,
+        body: txt
+      }])
+    });
+    toast('Shared with the Fellowship Lounge!');
+    await loadFellowshipLounge_();
+  } catch (err) {
+    toast('Could not share post: ' + (err.message || err));
+  }
+}
+
+async function reactFellowshipPost_(postId, type) {
+  var reactedKey = 'tlc_reacted_' + postId + '_' + type;
+  if (localStorage.getItem(reactedKey) === '1') {
+    toast('You already responded to this post!');
+    return;
+  }
+  var post = (window._tlcLoungePosts || []).filter(function(p) { return p.id === postId; })[0];
+  if (!post) return;
+
+  var col = type === 'pray' ? 'pray_count' : type === 'bless' ? 'bless_count' : 'amen_count';
+  var nextVal = (parseInt(post[col], 10) || 0) + 1;
+  post[col] = nextVal;
+  localStorage.setItem(reactedKey, '1');
+  render();
+
+  var patch = {};
+  patch[col] = nextVal;
+  sbFetch_('/rest/v1/tlc_fellowship_posts?id=eq.' + postId, {
+    method: 'PATCH',
+    headers: { 'Prefer': 'return=minimal' },
+    body: JSON.stringify(patch)
+  }).catch(function() {});
+}
+
+async function submitFellowshipReply_(postId) {
+  var inp = document.getElementById('lounge_rep_' + postId);
+  var txt = inp ? inp.value.trim() : '';
+  if (!txt) return;
+  inp.value = '';
+
+  try {
+    await sbFetch_('/rest/v1/tlc_fellowship_replies', {
+      method: 'POST',
+      headers: { 'Prefer': 'return=minimal' },
+      body: JSON.stringify([{
+        post_id: postId,
+        author_id: getMyDeviceId_(),
+        author_name: (cfg().name || localStorage.getItem('tlc_user_name_v1') || 'Believer').trim(),
+        author_avatar: getMyAvatarValue_(),
+        body: txt
+      }])
+    });
+    await loadFellowshipLounge_();
+  } catch (err) {
+    toast('Could not post reply: ' + (err.message || err));
+  }
+}
+
+async function connectWithLoungeAuthor_(authorId, authorName) {
+  if (!authorId || authorId === getMyDeviceId_()) return;
+  try {
+    await syncMyFellowshipProfile_();
+    await sbFetch_('/rest/v1/tlc_friendships', {
+      method: 'POST',
+      headers: { 'Prefer': 'resolution=ignore-duplicates,return=minimal' },
+      body: JSON.stringify([{ requester_id: getMyDeviceId_(), addressee_id: authorId, status: 'accepted' }])
+    });
+    toast('Connected with ' + (authorName || 'friend') + '!');
+    await loadFellowshipData_();
+  } catch (e) {
+    toast('Could not connect right now.');
+  }
+}
+
+function blockOrReportLoungeUser_(authorId, authorName, postId) {
+  openModal('Safety & Moderation',
+    '<p class="mu sm" style="margin-top:0;">Keep Academy T.L.C. a safe, Christ-honoring space. Choose an action below:</p>' +
+    '<div class="stack" style="gap:10px;">' +
+    '  <button type="button" class="btn" onclick="hideLoungePostOnly_(\'' + esc(postId) + '\')">⚑ Report &amp; Hide This Post</button>' +
+    '  <button type="button" class="btn" style="color:var(--rose);" onclick="blockLoungeUserAll_(\'' + esc(authorId) + '\',\'' + esc(authorName) + '\')">🚫 Block ' + esc(authorName || 'User') + ' (Hide All Posts)</button>' +
+    '</div>',
+    '<button type="button" class="btn" onclick="closeModal()">Cancel</button>'
+  );
+}
+
+function hideLoungePostOnly_(postId) {
+  var hidden = JSON.parse(localStorage.getItem('tlc_hidden_lounge_posts_v1') || '[]');
+  if (hidden.indexOf(postId) < 0) hidden.push(postId);
+  localStorage.setItem('tlc_hidden_lounge_posts_v1', JSON.stringify(hidden));
+  closeModal();
+  toast('Post reported and hidden from your feed.');
+  render();
+}
+
+function blockLoungeUserAll_(authorId, authorName) {
+  var blocked = JSON.parse(localStorage.getItem('tlc_blocked_friends_v1') || '[]');
+  if (blocked.indexOf(authorId) < 0) blocked.push(authorId);
+  localStorage.setItem('tlc_blocked_friends_v1', JSON.stringify(blocked));
+  closeModal();
+  toast((authorName || 'User') + ' has been blocked.');
+  render();
+}
+
+async function deleteLoungePost_(postId) {
+  confirmBox('Delete this post from the Fellowship Lounge?', 'Delete Post', async function() {
+    try {
+      await sbFetch_('/rest/v1/tlc_fellowship_posts?id=eq.' + postId, { method: 'DELETE' });
+      window._tlcLoungePosts = (window._tlcLoungePosts || []).filter(function(p) { return p.id !== postId; });
+      toast('Post deleted.');
+      render();
+    } catch (e) {
+      toast('Could not delete post.');
+    }
+  });
+}
+function renderFellowshipLoungeTab_() {
+  if (!window._tlcLoungeBooted) {
+    window._tlcLoungeBooted = true;
+    setTimeout(loadFellowshipLounge_, 40);
+  }
+
+  var myId = getMyDeviceId_();
+  var isAdm = (typeof isPrayerAdminUnlocked_ === 'function') && isPrayerAdminUnlocked_();
+  var friendIds = (window._tlcFriends || []).map(function(f) { return f.device_id; });
+  var blocked = JSON.parse(localStorage.getItem('tlc_blocked_friends_v1') || '[]');
+  var hiddenPosts = JSON.parse(localStorage.getItem('tlc_hidden_lounge_posts_v1') || '[]');
+  var promptTxt = getWeeklyTableTalkPrompt_();
+
+  // 1. Weekly Table Talk Banner
+  var h = '<div class="card" style="padding:16px 18px; margin-bottom:14px; border-top:4px solid var(--gold); background:var(--gold2);">';
+  h += '  <div class="ey" style="font-size:11px; color:var(--rose-d); margin-bottom:4px;">☕ Weekly Table Talk</div>';
+  h += '  <div style="font-family:var(--serif); font-style:italic; font-size:17.5px; line-height:1.45; color:var(--ink);">“' + esc(promptTxt) + '”</div>';
+  h += '</div>';
+
+  // 2. New Fellowship Post Composer
+  h += '<div class="card" style="padding:16px 18px; margin-bottom:16px;">';
+  h += '  <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">';
+  h += '    <select id="lounge_post_cat" style="flex:1; min-width:140px; font-weight:600;">';
+  h += '      <option value="Reflection">📖 Daily Reflection</option>';
+  h += '      <option value="Table Talk">☕ Table Talk Reply</option>';
+  h += '      <option value="Praise Report">✨ Praise Report</option>';
+  h += '      <option value="Encouragement">🕊️ Encouragement</option>';
+  h += '    </select>';
+  h += '    <input type="text" id="lounge_post_ref" placeholder="Verse ref (optional, e.g. Psalm 23:1)" style="flex:1; min-width:150px;">';
+  h += '  </div>';
+  h += '  <textarea id="lounge_post_body" rows="3" placeholder="Share what God is teaching you, a verse that blessed you, or an encouraging word..." style="width:100%; margin-bottom:8px;"></textarea>';
+  h += '  <div style="display:flex; justify-content:flex-end;">';
+  h += '    <button type="button" class="btn sm pri" onclick="submitFellowshipPost_()">Share to Lounge</button>';
+  h += '  </div>';
+  h += '</div>';
+
+  // 3. Topic Filter Pills
+  var cats = ['All', 'Reflection', 'Table Talk', 'Praise Report', 'Encouragement'];
+  h += '<div class="chips" style="margin-bottom:12px;">' + cats.map(function(c) {
+    return '<button type="button" class="chip' + (_loungeCatFilter === c ? ' on' : '') + '" onclick="_loungeCatFilter=\'' + c + '\';render()">' + esc(c) + '</button>';
+  }).join('') + '</div>';
+
+  // 4. Feed List
+  var posts = (window._tlcLoungePosts || []).filter(function(p) {
+    if (!isAdm && (blocked.indexOf(p.author_id) >= 0 || hiddenPosts.indexOf(p.id) >= 0)) return false;
+    return _loungeCatFilter === 'All' || p.category === _loungeCatFilter;
+  });
+
+  if (!posts.length) {
+    return h + '<div class="card empty">' + emptyArt() + '<h3>The Fellowship Table Is Open</h3><p>Be the first to share a verse, praise report, or reflection above to encourage fellow believers!</p></div>';
+  }
+
+  h += '<div class="stack" style="gap:14px;">';
+  posts.forEach(function(p) {
+    var isMine = (p.author_id === myId);
+    var isFriend = (friendIds.indexOf(p.author_id) >= 0);
+    var replies = (window._tlcLoungeReplies && window._tlcLoungeReplies[p.id]) || [];
+
+    h += '<div class="card" style="padding:16px 18px; border-left:4px solid var(--rose);">';
+    h += '  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:8px;">';
+    h += '    <div style="display:flex; align-items:center; gap:10px;">';
+    h +=        renderAvatarBadge_(p.author_avatar, p.author_name, 40);
+    h += '      <div>';
+    h += '        <b style="font-size:15.5px; color:var(--ink);">' + esc(p.author_name || 'Believer') + '</b>';
+    h += '        <span class="tag gold" style="margin-left:6px; font-size:10.5px;">' + esc(p.category) + '</span>';
+    if (p.verse_ref) {
+      h += '      <div class="mu sm" style="margin-top:2px;"><span style="color:var(--rose); text-decoration:underline; cursor:pointer; font-weight:600;" onclick="routeToBiblePassage(\'' + esc(p.verse_ref) + '\')">📖 ' + esc(p.verse_ref) + '</span></div>';
+    }
+    h += '      </div>';
+    h += '    </div>';
+    h += '    <div style="display:flex; gap:6px; align-items:center;">';
+    if (!isMine && !isFriend) {
+      h += '    <button type="button" class="btn sm" style="border-color:var(--gold); background:var(--gold2);" onclick="connectWithLoungeAuthor_(\'' + esc(p.author_id) + '\',\'' + esc(p.author_name) + '\')">+ Connect</button>';
+    } else if (isFriend) {
+      h += '    <span class="tag sage" style="font-size:11px;">✓ Friend</span>';
+    }
+    if (isMine || isAdm) {
+      h += '    <button type="button" class="btn sm ghost" style="color:var(--rose);" onclick="deleteLoungePost_(\'' + esc(p.id) + '\')" title="Delete">✕</button>';
+    } else {
+      h += '    <button type="button" class="btn sm ghost" style="color:var(--mu); font-size:12px;" onclick="blockOrReportLoungeUser_(\'' + esc(p.author_id) + '\',\'' + esc(p.author_name) + '\',\'' + esc(p.id) + '\')" title="Report or Block">⚑</button>';
+    }
+    h += '    </div>';
+    h += '  </div>';
+
+    h += '  <p style="font-family:var(--serif); font-size:16.5px; line-height:1.5; color:var(--ink); margin:6px 0 12px; white-space:pre-wrap;">' + nl(p.body) + '</p>';
+
+    // Scripture-Based Reactions
+    h += '  <div style="display:flex; gap:8px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--line);">';
+    h += '    <button type="button" class="btn sm" onclick="reactFellowshipPost_(\'' + esc(p.id) + '\',\'amen\')">✨ Amen (' + (p.amen_count || 0) + ')</button>';
+    h += '    <button type="button" class="btn sm" onclick="reactFellowshipPost_(\'' + esc(p.id) + '\',\'pray\')">🙏 Praying (' + (p.pray_count || 0) + ')</button>';
+    h += '    <button type="button" class="btn sm" onclick="reactFellowshipPost_(\'' + esc(p.id) + '\',\'bless\')">❤️ Blessed (' + (p.bless_count || 0) + ')</button>';
+    h += '  </div>';
+
+    // Encouraging Replies
+    if (replies.length) {
+      h += '<div style="margin-top:10px; display:flex; flex-direction:column; gap:6px; padding-left:10px; border-left:2px solid var(--gold);">';
+      replies.forEach(function(r) {
+        if (!isAdm && blocked.indexOf(r.author_id) >= 0) return;
+        h += '<div style="background:var(--paper2); padding:8px 10px; border-radius:10px; font-size:13.5px;">';
+        h += '  <b style="color:var(--rose-d);">' + esc(r.author_name) + ':</b> ' + nl(r.body);
+        h += '</div>';
+      });
+      h += '</div>';
+    }
+
+    h += '  <form onsubmit="event.preventDefault();submitFellowshipReply_(\'' + esc(p.id) + '\');" style="display:flex; gap:6px; margin-top:10px;">';
+    h += '    <input type="text" id="lounge_rep_' + esc(p.id) + '" placeholder="Write an encouraging reply..." style="flex:1; min-width:0; font-size:13.5px; padding:6px 10px;" required>';
+    h += '    <button type="submit" class="btn sm">Reply</button>';
+    h += '  </form>';
+    h += '</div>';
+  });
+  h += '</div>';
+
+  if ((window._tlcLoungePosts || []).length >= (window._tlcLoungeLimit || 25)) {
+    h += '<div style="text-align:center; margin-top:14px;"><button type="button" class="btn sm" onclick="window._tlcLoungeLimit+=25;loadFellowshipLounge_()">Load Older Posts</button></div>';
+  }
+  return h;
+}
