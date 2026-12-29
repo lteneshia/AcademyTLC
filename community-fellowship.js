@@ -911,6 +911,22 @@ async function deleteLoungePost_(postId) {
     }
   });
 }
+
+
+function getLoungeCategoryBadgeStyle_(cat) {
+  var c = String(cat || '').trim();
+  var map = {
+    'Group Question': 'background:#D3EAE8; color:#0F4A53; border:1px solid #8EC4C0;',
+    'Prayer Need': 'background:#FBE9E7; color:#9E3B2B; border:1px solid #E5A99F;',
+    'Praise Report': 'background:#FCF5E3; color:#8C6623; border:1px solid #D4AF37;',
+    'Reflection': 'background:#E1ECF2; color:#2A556F; border:1px solid #9EB9CC;',
+    'Table Talk': 'background:#FFF3E0; color:#A6511F; border:1px solid #E6B88A;',
+    'Encouragement': 'background:#E8F3EE; color:#1B6B78; border:1px solid #96C9B3;'
+  };
+  return map[c] || 'background:var(--gold2); color:var(--rose-d); border:1px solid var(--gold);';
+}
+
+
 function renderFellowshipLoungeTab_() {
   if (!window._tlcLoungeBooted) {
     window._tlcLoungeBooted = true;
@@ -1032,7 +1048,8 @@ function renderFellowshipLoungeTab_() {
     h +=        renderAvatarBadge_(p.author_avatar, p.author_name, 40);
     h += '      <div>';
     h += '        <b style="font-size:15.5px; color:var(--ink);">' + esc(p.author_name || 'Believer') + '</b>';
-    h += '        <span class="tag gold" style="margin-left:6px; font-size:10.5px;">' + esc(p.category) + '</span>';
+    h += '        <span class="tag" style="margin-left:6px; font-size:10.5px; font-weight:700; ' + getLoungeCategoryBadgeStyle_(p.category) + '">' + esc(p.category) + '</span>';
+
     if (p.verse_ref) {
       h += '      <div class="mu sm" style="margin-top:2px;"><span style="color:var(--rose); text-decoration:underline; cursor:pointer; font-weight:600;" onclick="routeToBiblePassage(\'' + esc(p.verse_ref) + '\')">📖 ' + esc(p.verse_ref) + '</span></div>';
     }
