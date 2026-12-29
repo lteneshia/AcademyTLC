@@ -1963,19 +1963,27 @@ function vPrayerWall() {
     setTimeout(loadFellowshipData_, 80);
   }
 
-  h += '<div class="seg" style="margin-bottom:14px;">' +
-       [['wall', '🙏 Prayer Wall'], ['friends', '👥 Friends (' + (window._tlcFriends ? window._tlcFriends.length : 0) + ')'], ['chat', '💬 Chat' + (window._tlcTotalUnread ? ' (' + window._tlcTotalUnread + ')' : '')]].map(function(t) {
-
-      return '<button type="button" class="' + (UI.commSubTab === t[0] ? 'on' : '') + '" onclick="UI.commSubTab=\'' + t[0] + '\';if(typeof loadFellowshipData_===\'function\')loadFellowshipData_();render()">' + t[1] + '</button>';
+  h += '<div class="seg" style="margin-bottom:14px; overflow-x:auto; flex-wrap:nowrap;">' +
+    [
+      ['wall', '🙏 Prayer Wall'],
+      ['lounge', '☕ Lounge'],
+      ['friends', '👥 Friends (' + (window._tlcFriends ? window._tlcFriends.length : 0) + ')'],
+      ['chat', '💬 Chat' + (window._tlcTotalUnread ? ' (' + window._tlcTotalUnread + ')' : '')]
+    ].map(function(t) {
+      return '<button type="button" class="' + (UI.commSubTab === t[0] ? 'on' : '') + '" style="white-space:nowrap;" onclick="UI.commSubTab=\'' + t[0] + '\';if(typeof loadFellowshipData_===\'function\')loadFellowshipData_();render()">' + t[1] + '</button>';
     }).join('') +
     '</div>';
 
+  if (UI.commSubTab === 'lounge' && typeof renderFellowshipLoungeTab_ === 'function') {
+    return h + renderFellowshipLoungeTab_();
+  }
   if (UI.commSubTab === 'friends' && typeof renderFriendsCircleTab_ === 'function') {
     return h + renderFriendsCircleTab_();
   }
   if (UI.commSubTab === 'chat' && typeof renderFellowshipChatTab_ === 'function') {
     return h + renderFellowshipChatTab_();
   }
+
 
 
   if (!window._groupPrayers) {
