@@ -113,80 +113,137 @@ function renderBibleTipInsStrip_(book, chap) {
   var info = TLC_BOOK_INFO[book] || ['Inspired Author', 'Biblical Era', 'God\'s living Word pointing to Christ.'];
   var tipIns = getChapterTipIns_(book, chap);
 
-  var h = '<div style="margin-bottom:14px;">';
-  h += '  <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">';
-  h += '    <button type="button" class="btn sm" style="border-color:var(--gold); background:var(--gold2);" onclick="openTipInEditorModal()">📌 + Add Tip-In</button>';
-  h += '    <button type="button" class="btn sm" style="border-color:var(--rose); background:var(--blush); color:var(--rose-d);" onclick="openStrongsModal()">🔍 Strong\'s Concordance</button>';
-  h += '  </div>';
-
-  // Automatic 3D Fold-Open Book Overview Tip-In
-  h += '  <div id="tipin_book_overview" class="tlc-tipin-wrap">';
-  h += '    <button type="button" class="tlc-tipin-tab" onclick="toggleTipInFold(\'tipin_book_overview\')">';
-  h += '      <span>📜 Book Overview Tip-In: <b>' + esc(book) + '</b></span>';
-  h += '      <span class="tlc-tipin-chevron">▼</span>';
-  h += '    </button>';
-  h += '    <div class="tlc-tipin-leaf">';
-  h += '      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; font-size:13.5px;">';
-  h += '        <div><span class="ey" style="font-size:10px; color:var(--sage); display:block;">Author</span><b>' + esc(info[0]) + '</b></div>';
-  h += '        <div><span class="ey" style="font-size:10px; color:var(--sage); display:block;">Date Written</span><b>' + esc(info[1]) + '</b></div>';
-  h += '      </div>';
-  h += '      <div style="font-size:14.5px; font-family:var(--serif); line-height:1.5; color:var(--ink);">' + esc(info[2]) + '</div>';
+  var h = '<aside class="bible-wide-margin">';
+  h += '  <div class="tlc-margin-header">';
+  h += '    <span class="ey" style="color:var(--rose-d); font-weight:700; font-size:11px;">✒️ Margin &amp; Tip-Ins</span>';
+  h += '    <div style="display:flex; gap:6px; flex-wrap:wrap;">';
+  h += '      <button type="button" class="btn sm" style="padding:5px 10px; font-size:12px; border-color:var(--gold); background:#fffdf8;" onclick="openTipInEditorModal()">+ Tip-In</button>';
+  h += '      <button type="button" class="btn sm" style="padding:5px 10px; font-size:12px; border-color:var(--rose); background:var(--blush); color:var(--rose-d);" onclick="openStrongsModal()">🔍 Strong\'s</button>';
   h += '    </div>';
   h += '  </div>';
 
-  // User's Custom Fold-Open Tip-Ins for This Chapter
+  // 1. Deckle-Edge Cream Parchment Book Overview With Gold Wax Seal
+  h += '  <div class="tlc-parchment-note">';
+  h += '    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:8px;">';
+  h += '      <div>';
+  h += '        <div class="ey" style="font-size:10px; color:var(--sage);">Book Overview</div>';
+  h += '        <b style="font-family:var(--serif); font-size:17px; color:var(--rose-d);">' + esc(book) + '</b>';
+  h += '      </div>';
+  h += '      <span class="tlc-wax-seal" title="Academy T.L.C. Seal">T.L.C.</span>';
+  h += '    </div>';
+  h += '    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px; font-size:12.5px; background:var(--paper2); padding:6px 8px; border-radius:8px;">';
+  h += '      <div><span class="mu sm" style="display:block;font-size:10px;">Author</span><b>' + esc(info[0]) + '</b></div>';
+  h += '      <div><span class="mu sm" style="display:block;font-size:10px;">Date</span><b>' + esc(info[1]) + '</b></div>';
+  h += '    </div>';
+  h += '    <div style="font-size:13.5px; font-family:var(--serif); line-height:1.45; color:var(--ink);">' + esc(info[2]) + '</div>';
+  h += '  </div>';
+
+  // 2. User's Custom Realistic Paper Tip-Ins
   tipIns.forEach(function(ti, idx) {
-    var domId = 'tipin_user_' + idx;
-    h += '  <div id="' + domId + '" class="tlc-tipin-wrap">';
-    h += '    <button type="button" class="tlc-tipin-tab" onclick="toggleTipInFold(\'' + domId + '\')">';
-    h += '      <span>' + esc(ti.icon || '🔖') + ' ' + esc(ti.title) + '</span>';
-    h += '      <span class="tlc-tipin-chevron">▼</span>';
-    h += '    </button>';
-    h += '    <div class="tlc-tipin-leaf">';
-    if (ti.strongsRef) {
-      h += '    <div style="font-size:12px; font-weight:700; color:var(--rose-d); margin-bottom:4px;">' + esc(ti.strongsRef) + '</div>';
+    var styleType = ti.cardStyle || (ti.icon === '🔍' ? 'envelope' : ti.icon === '🙏' ? 'floral' : 'parchment');
+    var actionsHtml =
+      '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-top:10px; padding-top:8px; border-top:1px dashed rgba(198,156,58,0.45);">' +
+      '  <div style="display:flex; gap:5px; flex-wrap:wrap;">' +
+      '    <button type="button" class="btn sm" style="padding:3px 8px; font-size:11.5px; border-color:var(--gold); background:var(--gold2);" onclick="shareTipInToCommunity(' + idx + ',\'lounge\')">☕ Lounge</button>' +
+      '    <button type="button" class="btn sm" style="padding:3px 8px; font-size:11.5px;" onclick="shareTipInToCommunity(' + idx + ',\'friend\')">💌 Friend</button>' +
+      '  </div>' +
+      '  <div style="display:flex; gap:4px;">' +
+      '    <button type="button" class="btn sm ghost" style="padding:3px 7px; font-size:11.5px;" onclick="openTipInEditorModal(' + idx + ')">Edit</button>' +
+      '    <button type="button" class="btn sm ghost" style="padding:3px 7px; font-size:11.5px; color:var(--rose);" onclick="deleteChapterTipIn(' + idx + ')">✕</button>' +
+      '  </div>' +
+      '</div>';
+
+    if (styleType === 'envelope') {
+      var envId = 'tlc_env_' + idx;
+      h += '  <div id="' + envId + '" class="tlc-envelope-card open">';
+      h += '    <div class="tlc-envelope-flap"></div>';
+      h += '    <div class="tlc-envelope-insert">';
+      if (ti.strongsRef) {
+        h += '    <div style="font-size:11.5px; font-weight:700; color:var(--rose-d); margin-bottom:3px;">' + esc(ti.strongsRef) + '</div>';
+      }
+      h += '      <div style="font-family:var(--serif); font-size:14.5px; line-height:1.5; color:var(--ink); white-space:pre-wrap;">' + nl(ti.body) + '</div>';
+      h +=        actionsHtml;
+      h += '    </div>';
+      h += '    <div class="tlc-envelope-pocket" onclick="document.getElementById(\'' + envId + '\').classList.toggle(\'open\')">';
+      h += '      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">';
+      h += '        <span style="font-size:13px; font-weight:600;">✉️ ' + esc(ti.title) + '</span>';
+      h += '        <span style="font-size:10.5px; opacity:0.85;">Tap Pocket</span>';
+      h += '      </div>';
+      h += '    </div>';
+      h += '  </div>';
+    } else if (styleType === 'floral') {
+      h += '  <div class="tlc-floral-tipin">';
+      h += '    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">';
+      h += '      <b style="font-family:var(--serif); font-size:15.5px; color:var(--rose-d);">🌸 ' + esc(ti.title) + '</b>';
+      h += '      <span style="font-size:14px;" title="Gold Paperclip">📎</span>';
+      h += '    </div>';
+      if (ti.strongsRef) {
+        h += '  <div style="font-size:11.5px; font-weight:700; color:var(--sage); margin-bottom:4px;">' + esc(ti.strongsRef) + '</div>';
+      }
+      h += '    <div style="font-family:var(--serif); font-style:italic; font-size:15px; line-height:1.5; color:var(--ink); white-space:pre-wrap;">' + nl(ti.body) + '</div>';
+      h +=      actionsHtml;
+      h += '  </div>';
+    } else {
+      h += '  <div class="tlc-parchment-note">';
+      h += '    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">';
+      h += '      <b style="font-family:var(--serif); font-size:15.5px; color:var(--rose-d);">📜 ' + esc(ti.title) + '</b>';
+      h += '      <span class="tlc-wax-seal" style="width:28px; height:28px; font-size:8.5px;">TLC</span>';
+      h += '    </div>';
+      if (ti.strongsRef) {
+        h += '  <div style="font-size:11.5px; font-weight:700; color:var(--rose-d); margin-bottom:4px;">' + esc(ti.strongsRef) + '</div>';
+      }
+      h += '    <div style="font-family:var(--serif); font-size:14.5px; line-height:1.5; color:var(--ink); white-space:pre-wrap;">' + nl(ti.body) + '</div>';
+      h +=      actionsHtml;
+      h += '  </div>';
     }
-    h += '      <div style="font-family:var(--serif); font-size:15.5px; line-height:1.55; white-space:pre-wrap; margin-bottom:10px;">' + nl(ti.body) + '</div>';
-    h += '      <div style="display:flex; justify-content:flex-end; gap:8px;">';
-    h += '        <button type="button" class="btn sm ghost" onclick="openTipInEditorModal(' + idx + ')">' + ic('edit') + ' Edit</button>';
-    h += '        <button type="button" class="btn sm ghost" style="color:var(--rose);" onclick="deleteChapterTipIn(' + idx + ')">Delete</button>';
-    h += '      </div>';
-    h += '    </div>';
-    h += '  </div>';
   });
 
-  h += '</div>';
+  if (!tipIns.length) {
+    h += '  <div style="text-align:center; padding:12px 8px; border:1px dashed rgba(198,156,58,0.55); border-radius:12px; color:var(--mu); font-size:12.5px;">';
+    h += '    Pin a pocket envelope note, floral prayer card, or Strong\'s word study into the margin of <b>' + esc(book + ' ' + chap) + '</b>.';
+    h += '  </div>';
+  }
+
+  h += '</aside>';
   return h;
 }
 
 function openTipInEditorModal(editIdx) {
   var list = getChapterTipIns_(UI.bibleBook, UI.bibleChapter);
-  var item = (typeof editIdx === 'number' && list[editIdx]) ? list[editIdx] : { icon: '🔖', title: '', body: '' };
+  var item = (typeof editIdx === 'number' && list[editIdx]) ? list[editIdx] : { cardStyle: 'envelope', icon: '✉️', title: '', body: '' };
+  var curStyle = item.cardStyle || 'envelope';
 
   var body = '<div class="f2">' +
-    '  <div class="f"><span>Card Style</span><select id="ti_icon"><option value="🔖"' + (item.icon === '🔖' ? ' selected' : '') + '>🔖 Gold Bookmark</option><option value="🌿"' + (item.icon === '🌿' ? ' selected' : '') + '>🌿 Botanical Vellum</option><option value="🔍"' + (item.icon === '🔍' ? ' selected' : '') + '>🔍 Word Study</option><option value="🙏"' + (item.icon === '🙏' ? ' selected' : '') + '>🙏 Margin Prayer</option></select></div>' +
-    '  <div class="f"><span>Tip-In Tab Title</span><input type="text" id="ti_title" value="' + esc(item.title) + '" placeholder="e.g., Greek Word Study"></div>' +
+    '  <div class="f"><span>Stationery Style</span><select id="ti_style">' +
+    '    <option value="envelope"' + (curStyle === 'envelope' ? ' selected' : '') + '>✉️ Folded Pocket Envelope</option>' +
+    '    <option value="floral"' + (curStyle === 'floral' ? ' selected' : '') + '>🌸 Floral Prayer Card</option>' +
+    '    <option value="parchment"' + (curStyle === 'parchment' ? ' selected' : '') + '>📜 Wax-Seal Parchment</option>' +
+    '  </select></div>' +
+    '  <div class="f"><span>Tip-In Title</span><input type="text" id="ti_title" value="' + esc(item.title) + '" placeholder="e.g., Greek Word Study"></div>' +
     '</div>' +
-    '<div class="f"><span>Study Note / Definition / Prayer</span><textarea id="ti_body" class="lined" rows="5" placeholder="Write your fold-out study insert for ' + esc(UI.bibleBook + ' ' + UI.bibleChapter) + '...">' + esc(item.body) + '</textarea></div>';
+    '<div class="f"><span>Study Note / Definition / Prayer</span><textarea id="ti_body" class="lined" rows="5" placeholder="Write your study insert for ' + esc(UI.bibleBook + ' ' + UI.bibleChapter) + '...">' + esc(item.body) + '</textarea></div>';
 
   openModal(typeof editIdx === 'number' ? 'Edit Bible Tip-In' : 'New Bible Tip-In', body,
     '<button type="button" class="btn" onclick="closeModal()">Cancel</button>' +
-    '<button type="button" class="btn pri" onclick="saveTipInFromModal(' + (typeof editIdx === 'number' ? editIdx : 'null') + ')">Pin to Chapter</button>'
+    '<button type="button" class="btn pri" onclick="saveTipInFromModal(' + (typeof editIdx === 'number' ? editIdx : 'null') + ')">Pin to Margin</button>'
   );
 }
 
 function saveTipInFromModal(editIdx) {
   var title = val('ti_title');
   var body = val('ti_body');
-  if (!title || !body) { toast('Please add both a tab title and note text.'); return; }
+  if (!title || !body) { toast('Please add both a title and note text.'); return; }
+  var st = val('ti_style') || 'envelope';
+  var iconMap = { envelope: '✉️', floral: '🌸', parchment: '📜' };
   var list = getChapterTipIns_(UI.bibleBook, UI.bibleChapter);
-  var rec = { icon: val('ti_icon') || '🔖', title: title, body: body };
+  var existing = (typeof editIdx === 'number' && list[editIdx]) ? list[editIdx] : {};
+  var rec = { cardStyle: st, icon: iconMap[st] || '✉️', title: title, strongsRef: existing.strongsRef || '', body: body };
   if (typeof editIdx === 'number') list[editIdx] = rec;
   else list.push(rec);
   saveChapterTipIns_(UI.bibleBook, UI.bibleChapter, list);
   closeModal();
   render();
-  toast('Bible Tip-In pinned to ' + UI.bibleBook + ' ' + UI.bibleChapter + '!');
+  toast('Tip-In pinned to ' + UI.bibleBook + ' ' + UI.bibleChapter + ' margin!');
 }
 
 function deleteChapterTipIn(idx) {
