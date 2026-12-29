@@ -1,0 +1,250 @@
+/* =====================================================================
+   Academy T.L.C. — 3D Fold-Open Bible Tip-Ins, Book Info & Strong's
+   ===================================================================== */
+
+var TLC_BOOK_INFO = {
+  'Genesis': ['Moses', 'c. 1445–1405 BC', 'Records Creation, the Fall, the Flood, and God\'s covenant promises to Abraham, Isaac, Jacob, and Joseph.'],
+  'Exodus': ['Moses', 'c. 1445–1405 BC', 'Reveals God\'s deliverance of Israel from Egypt, the Passover lamb, the Law at Sinai, and the Tabernacle.'],
+  'Leviticus': ['Moses', 'c. 1445–1405 BC', 'Calls God\'s redeemed people to holiness through sacrificial atonement, priesthood, and worship.'],
+  'Numbers': ['Moses', 'c. 1405 BC', 'Chronicles Israel\'s wilderness journey, testing of faith, and God\'s faithfulness despite rebellion.'],
+  'Deuteronomy': ['Moses', 'c. 1405 BC', 'Moses\' final sermons urging a new generation to love and obey the Lord before entering Canaan.'],
+  'Joshua': ['Joshua', 'c. 1390–1370 BC', 'Shows God\'s faithfulness in fulfilling His land promise as Israel conquers and settles Canaan.'],
+  'Judges': ['Samuel (trad.)', 'c. 1050–1000 BC', 'Illustrates the cycle of sin, oppression, repentance, and deliverance when everyone does what is right in their own eyes.'],
+  'Ruth': ['Samuel (trad.)', 'c. 1010 BC', 'A story of loyal love and kinsman-redemption during the Judges, pointing to King David and Christ.'],
+  '1 Samuel': ['Samuel, Nathan & Gad', 'c. 930 BC', 'Traces Israel\'s transition from judges to kingship through Samuel, King Saul, and young David.'],
+  '2 Samuel': ['Nathan & Gad', 'c. 930 BC', 'Follows King David\'s reign, God\'s eternal covenant with David\'s house, and lessons of grace after failure.'],
+  '1 Kings': ['Jeremiah (trad.)', 'c. 560–540 BC', 'Covers Solomon\'s Temple, the division of Israel into two kingdoms, and Elijah\'s prophetic ministry.'],
+  '2 Kings': ['Jeremiah (trad.)', 'c. 560–540 BC', 'Records Elisha\'s miracles and the decline leading to the Assyrian and Babylonian exiles.'],
+  '1 Chronicles': ['Ezra (trad.)', 'c. 450–425 BC', 'Reminds returning exiles of their spiritual heritage and God\'s covenant faithfulness through David.'],
+  '2 Chronicles': ['Ezra (trad.)', 'c. 450–425 BC', 'Highlights Judah\'s kings, Temple worship, revival under faithful rulers, and hope of restoration.'],
+  'Ezra': ['Ezra', 'c. 440 BC', 'Documents the return from Babylon, rebuilding of the Temple, and spiritual renewal through God\'s Word.'],
+  'Nehemiah': ['Nehemiah', 'c. 430 BC', 'Shows prayerful leadership as Nehemiah rebuilds Jerusalem\'s walls and restores covenant faithfulness.'],
+  'Esther': ['Mordecai (trad.)', 'c. 460 BC', 'Demonstrates God\'s unseen providence protecting His people through Queen Esther\'s courage.'],
+  'Job': ['Job / Moses (trad.)', 'c. 2000–1500 BC', 'Explores human suffering, God\'s sovereign wisdom, and steadfast trust even without all the answers.'],
+  'Psalms': ['David, Asaph, Sons of Korah & others', 'c. 1440–500 BC', 'Israel\'s inspired prayer and worship book expressing lament, thanksgiving, trust, and Messianic hope.'],
+  'Proverbs': ['Solomon, Agur & Lemuel', 'c. 950–700 BC', 'Offers practical wisdom for daily living rooted in the fear of the Lord.'],
+  'Ecclesiastes': ['Solomon', 'c. 935 BC', 'Examines life "under the sun" and concludes that lasting meaning is found only in fearing God.'],
+  'Song of Solomon': ['Solomon', 'c. 960 BC', 'Celebrates covenant love in marriage and reflects Christ\'s devoted love for His Bride.'],
+  'Isaiah': ['Isaiah', 'c. 700–680 BC', 'Warns of judgment against pride while proclaiming vivid prophecies of the Suffering Servant and coming King.'],
+  'Jeremiah': ['Jeremiah', 'c. 585–570 BC', 'Calls Judah to repentance before Jerusalem\'s fall and promises a New Covenant written on the heart.'],
+  'Lamentations': ['Jeremiah', 'c. 586 BC', 'Poetic laments over Jerusalem\'s destruction anchored by hope in God\'s unfailing mercies.'],
+  'Ezekiel': ['Ezekiel', 'c. 571 BC', 'Visions of God\'s glory departing and returning, dry bones coming to life, and future restoration.'],
+  'Daniel': ['Daniel', 'c. 535 BC', 'Demonstrates God\'s sovereignty over earthly empires and faithfulness to believers standing firm in exile.'],
+  'Hosea': ['Hosea', 'c. 715 BC', 'Pictures God\'s relentless, redeeming covenant love toward an unfaithful people.'],
+  'Joel': ['Joel', 'c. 835 BC', 'Calls for heartfelt repentance during a locust plague and promises the outpouring of God\'s Spirit.'],
+  'Amos': ['Amos', 'c. 760 BC', 'Confronts social injustice and empty religion, calling for righteousness to roll down like waters.'],
+  'Obadiah': ['Obadiah', 'c. 585 BC', 'Pronounces judgment on Edom\'s pride and affirms that the kingdom belongs to the Lord.'],
+  'Jonah': ['Jonah', 'c. 760 BC', 'Reveals God\'s compassion for all nations through a reluctant prophet and repentant Nineveh.'],
+  'Micah': ['Micah', 'c. 700 BC', 'Calls people to do justly, love mercy, and walk humbly with God; foretells Messiah\'s birth in Bethlehem.'],
+  'Nahum': ['Nahum', 'c. 650 BC', 'Declares God\'s justice against Nineveh\'s cruelty and comfort for those who trust Him.'],
+  'Habakkuk': ['Habakkuk', 'c. 607 BC', 'A prophet\'s honest dialogue with God ending in joyful faith: "The just shall live by his faith."'],
+  'Zephaniah': ['Zephaniah', 'c. 630 BC', 'Warns of the Day of the Lord and rejoices that God sings over His redeemed people with joy.'],
+  'Haggai': ['Haggai', '520 BC', 'Urges returning exiles to put God\'s house first and promises future glory for the Temple.'],
+  'Zechariah': ['Zechariah', 'c. 520–480 BC', 'Encourages rebuilding through visions of the coming humble King, pierced Savior, and victorious Lord.'],
+  'Malachi': ['Malachi', 'c. 430 BC', 'Calls Israel to wholehearted worship and faithfulness while awaiting the Messenger of the Covenant.'],
+  'Matthew': ['Matthew (Levi)', 'c. AD 55–65', 'Presents Jesus as the promised Messiah and King of Israel who fulfills Old Testament prophecy.'],
+  'Mark': ['John Mark', 'c. AD 55–60', 'Fast-paced portrait of Jesus as the Servant-Son of God who came to give His life as a ransom.'],
+  'Luke': ['Luke', 'c. AD 60–62', 'Carefully investigated account highlighting Jesus\' compassion for outcasts, women, and all nations.'],
+  'John': ['John the Apostle', 'c. AD 85–90', 'Reveals Jesus as the eternal Word and Son of God so readers may believe and have eternal life.'],
+  'Acts': ['Luke', 'c. AD 62–64', 'Chronicles the birth of the Church at Pentecost and the spread of the Gospel by the Holy Spirit.'],
+  'Romans': ['Paul', 'c. AD 57', 'Explains the Gospel of justification by grace through faith and new life in the Spirit.'],
+  '1 Corinthians': ['Paul', 'c. AD 55', 'Addresses church unity, holiness, spiritual gifts, and the supremacy of love and the Resurrection.'],
+  '2 Corinthians': ['Paul', 'c. AD 56', 'Reveals God\'s comfort in affliction and strength made perfect in human weakness.'],
+  'Galatians': ['Paul', 'c. AD 49', 'Defends freedom in Christ by grace alone rather than works of the law, and walking in the Spirit.'],
+  'Ephesians': ['Paul', 'c. AD 60–62', 'Celebrates believers\' identity in Christ, unity in the Church, and putting on the full Armor of God.'],
+  'Philippians': ['Paul', 'c. AD 61', 'A letter of joy from prison urging humility like Christ and peace that surpasses understanding.'],
+  'Colossians': ['Paul', 'c. AD 60–62', 'Proclaims the supreme sufficiency of Christ over all creation and spiritual powers.'],
+  '1 Thessalonians': ['Paul', 'c. AD 51', 'Encourages young believers in holiness, mutual love, and hope in Christ\'s return.'],
+  '2 Thessalonians': ['Paul', 'c. AD 51–52', 'Clarifies Christ\'s second coming and urges steadfast endurance and faithful daily work.'],
+  '1 Timothy': ['Paul', 'c. AD 62–64', 'Guides Timothy in pastoral leadership, sound doctrine, prayer, and godly conduct in the church.'],
+  '2 Timothy': ['Paul', 'c. AD 66–67', 'Paul\'s final letter charging Timothy to guard the Gospel, endure hardship, and preach the Word.'],
+  'Titus': ['Paul', 'c. AD 63–65', 'Instructs Titus on healthy church leadership and adorning the Gospel with good works.'],
+  'Philemon': ['Paul', 'c. AD 60–62', 'Appeals for reconciliation and brotherly grace between Philemon and Onesimus in Christ.'],
+  'Hebrews': ['Unknown (Paul/Apollos/Barnabas)', 'c. AD 64–68', 'Shows Jesus as our superior High Priest and better Covenant, urging believers to hold fast in faith.'],
+  'James': ['James (brother of Jesus)', 'c. AD 45–49', 'Calls believers to living faith demonstrated through wisdom, speech, prayer, and active love.'],
+  '1 Peter': ['Peter', 'c. AD 62–64', 'Strengthens suffering believers with living hope, holy identity, and grace under trial.'],
+  '2 Peter': ['Peter', 'c. AD 65–68', 'Urges growth in grace and knowledge of Christ while warning against false teachers.'],
+  '1 John': ['John the Apostle', 'c. AD 85–90', 'Assures believers of eternal life through fellowship with God, walking in light, and loving one another.'],
+  '2 John': ['John the Apostle', 'c. AD 85–90', 'Encourages walking in truth and love while guarding against deceivers.'],
+  '3 John': ['John the Apostle', 'c. AD 85–90', 'Commends Gaius for faithful hospitality to traveling gospel workers.'],
+  'Jude': ['Jude (brother of Jesus)', 'c. AD 65–70', 'Urges believers to contend earnestly for the faith and keep themselves in God\'s love.'],
+  'Revelation': ['John the Apostle', 'c. AD 95', 'Unveils the risen Christ\'s victory over evil, the Lamb on the throne, and the New Heaven and New Earth.']
+};
+
+var TLC_STRONGS_LEXICON = [
+  { num: 'G26', lang: 'Greek', word: 'ἀγάπη', translit: 'agapē', pron: 'ag-ah\'-pay', def: 'Unconditional, self-sacrificial covenant love; the divine love of God toward humanity (John 3:16; 1 Cor. 13).' },
+  { num: 'G5485', lang: 'Greek', word: 'χάρις', translit: 'charis', pron: 'khar\'-ece', def: 'Unmerited divine favor, grace, kindness, and the spiritual empowerment God freely gives believers (Eph. 2:8).' },
+  { num: 'G4102', lang: 'Greek', word: 'πίστις', translit: 'pistis', pron: 'pis\'-tis', def: 'Faith, steadfast trust, conviction, and reliance upon God and Christ\'s promises (Heb. 11:1).' },
+  { num: 'G1515', lang: 'Greek', word: 'εἰρήνη', translit: 'eirēnē', pron: 'i-ray\'-nay', def: 'Peace, wholeness, harmony, and quiet rest of soul reconciled to God through Christ (John 14:27; Phil. 4:7).' },
+  { num: 'G5479', lang: 'Greek', word: 'χαρά', translit: 'chara', pron: 'khar-ah\'', def: 'Deep spiritual joy, gladness, and delight rooted in God\'s presence regardless of circumstances (Gal. 5:22).' },
+  { num: 'G1680', lang: 'Greek', word: 'ἐλπίς', translit: 'elpis', pron: 'el-pece\'', def: 'Confident, joyful expectation of God\'s promised future and salvation; anchor of the soul (Heb. 6:19).' },
+  { num: 'G3056', lang: 'Greek', word: 'λόγος', translit: 'logos', pron: 'log\'-os', def: 'Word, divine expression, message, and the eternal Son of God incarnate (John 1:1, 14).' },
+  { num: 'G4151', lang: 'Greek', word: 'πνεῦμα', translit: 'pneuma', pron: 'pnyoo\'-mah', def: 'Spirit, breath, wind; the Holy Spirit who indwells, teaches, and empowers believers (John 14:26).' },
+  { num: 'G4991', lang: 'Greek', word: 'σωτηρία', translit: 'sōtēria', pron: 'so-tay-ree\'-ah', def: 'Salvation, rescue, deliverance, preservation, and eternal wholeness in Christ (Acts 4:12).' },
+  { num: 'G3341', lang: 'Greek', word: 'μετάνοια', translit: 'metanoia', pron: 'met-an\'-oy-ah', def: 'Repentance; a transformative change of mind, heart, and direction turning toward God (Acts 3:19).' },
+  { num: 'G1137', lang: 'Greek', word: 'ἀκρογωνιαῖος', translit: 'akrogōniaios', pron: 'ak-rog-o-nee-ah\'-yos', def: 'Chief cornerstone; the foundational stone aligning and holding the entire building together—Christ (Eph. 2:20).' },
+  { num: 'H2617', lang: 'Hebrew', word: 'חֶסֶד', translit: 'checed (hesed)', pron: 'kheh\'-sed', def: 'Steadfast covenant love, lovingkindness, mercy, and unfailing faithfulness of God (Ps. 136; Lam. 3:22).' },
+  { num: 'H7965', lang: 'Hebrew', word: 'שָׁלוֹם', translit: 'shalōm', pron: 'shaw-lome\'', def: 'Completeness, wholeness, soundness, welfare, peace, and flourishing in God\'s presence (Num. 6:26; Isa. 26:3).' },
+  { num: 'H530', lang: 'Hebrew', word: 'אֱמוּנָה', translit: 'ʾĕmûnāh', pron: 'em-oo-naw\'', def: 'Firmness, steadfastness, faithfulness, and enduring trust (Lam. 3:23; Hab. 2:4).' },
+  { num: 'H3068', lang: 'Hebrew', word: 'יְהוָה', translit: 'YHWH (Yahweh)', pron: 'yeh-ho-vaw\'', def: 'The covenant name of the self-existent, eternal LORD ("I AM WHO I AM", Ex. 3:14).' },
+  { num: 'H7462', lang: 'Hebrew', word: 'רָעָה', translit: 'rāʿāh', pron: 'raw-aw\'', def: 'To shepherd, tend, feed, pasture, and care for a flock with tender devotion (Ps. 23:1).' },
+  { num: 'H2451', lang: 'Hebrew', word: 'חָכְמָה', translit: 'chokmāh', pron: 'khok-maw\'', def: 'Skillful, godly wisdom for living righteously in reverence of the Lord (Prov. 1:7; 9:10).' },
+  { num: 'H8416', lang: 'Hebrew', word: 'תְּהִלָּה', translit: 'tĕhillāh', pron: 'teh-hil-law\'', def: 'Song of praise, adoration, and thanksgiving celebrating God\'s mighty deeds (Ps. 22:3).' },
+  { num: 'H3444', lang: 'Hebrew', word: 'יְשׁוּעָה', translit: 'yĕshûʿāh', pron: 'yesh-oo\'-aw', def: 'Salvation, deliverance, victory, and rescue—the Hebrew root of the name Jesus (Isa. 12:2).' },
+  { num: 'H6960', lang: 'Hebrew', word: 'קָוָה', translit: 'qāvāh', pron: 'kaw-vaw\'', def: 'To wait eagerly with hopeful expectation, binding oneself to God for renewed strength (Isa. 40:31).' }
+];
+function getChapterTipIns_(book, chap) {
+  var all = (S.settings.bibleTipIns && S.settings.bibleTipIns.data) || {};
+  return all[book + '|' + chap] || [];
+}
+
+function saveChapterTipIns_(book, chap, list) {
+  var all = (S.settings.bibleTipIns && S.settings.bibleTipIns.data) || {};
+  all[book + '|' + chap] = list;
+  put('settings', { id: 'bibleTipIns', data: all }, true);
+}
+
+function toggleTipInFold(domId) {
+  var el = document.getElementById(domId);
+  if (el) el.classList.toggle('open');
+}
+
+function renderBibleTipInsStrip_(book, chap) {
+  var info = TLC_BOOK_INFO[book] || ['Inspired Author', 'Biblical Era', 'God\'s living Word pointing to Christ.'];
+  var tipIns = getChapterTipIns_(book, chap);
+
+  var h = '<div style="margin-bottom:14px;">';
+  h += '  <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">';
+  h += '    <button type="button" class="btn sm" style="border-color:var(--gold); background:var(--gold2);" onclick="openTipInEditorModal()">📌 + Add Tip-In</button>';
+  h += '    <button type="button" class="btn sm" style="border-color:var(--rose); background:var(--blush); color:var(--rose-d);" onclick="openStrongsModal()">🔍 Strong\'s Concordance</button>';
+  h += '  </div>';
+
+  // Automatic 3D Fold-Open Book Overview Tip-In
+  h += '  <div id="tipin_book_overview" class="tlc-tipin-wrap">';
+  h += '    <button type="button" class="tlc-tipin-tab" onclick="toggleTipInFold(\'tipin_book_overview\')">';
+  h += '      <span>📜 Book Overview Tip-In: <b>' + esc(book) + '</b></span>';
+  h += '      <span class="tlc-tipin-chevron">▼</span>';
+  h += '    </button>';
+  h += '    <div class="tlc-tipin-leaf">';
+  h += '      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; font-size:13.5px;">';
+  h += '        <div><span class="ey" style="font-size:10px; color:var(--sage); display:block;">Author</span><b>' + esc(info[0]) + '</b></div>';
+  h += '        <div><span class="ey" style="font-size:10px; color:var(--sage); display:block;">Date Written</span><b>' + esc(info[1]) + '</b></div>';
+  h += '      </div>';
+  h += '      <div style="font-size:14.5px; font-family:var(--serif); line-height:1.5; color:var(--ink);">' + esc(info[2]) + '</div>';
+  h += '    </div>';
+  h += '  </div>';
+
+  // User's Custom Fold-Open Tip-Ins for This Chapter
+  tipIns.forEach(function(ti, idx) {
+    var domId = 'tipin_user_' + idx;
+    h += '  <div id="' + domId + '" class="tlc-tipin-wrap">';
+    h += '    <button type="button" class="tlc-tipin-tab" onclick="toggleTipInFold(\'' + domId + '\')">';
+    h += '      <span>' + esc(ti.icon || '🔖') + ' ' + esc(ti.title) + '</span>';
+    h += '      <span class="tlc-tipin-chevron">▼</span>';
+    h += '    </button>';
+    h += '    <div class="tlc-tipin-leaf">';
+    if (ti.strongsRef) {
+      h += '    <div style="font-size:12px; font-weight:700; color:var(--rose-d); margin-bottom:4px;">' + esc(ti.strongsRef) + '</div>';
+    }
+    h += '      <div style="font-family:var(--serif); font-size:15.5px; line-height:1.55; white-space:pre-wrap; margin-bottom:10px;">' + nl(ti.body) + '</div>';
+    h += '      <div style="display:flex; justify-content:flex-end; gap:8px;">';
+    h += '        <button type="button" class="btn sm ghost" onclick="openTipInEditorModal(' + idx + ')">' + ic('edit') + ' Edit</button>';
+    h += '        <button type="button" class="btn sm ghost" style="color:var(--rose);" onclick="deleteChapterTipIn(' + idx + ')">Delete</button>';
+    h += '      </div>';
+    h += '    </div>';
+    h += '  </div>';
+  });
+
+  h += '</div>';
+  return h;
+}
+
+function openTipInEditorModal(editIdx) {
+  var list = getChapterTipIns_(UI.bibleBook, UI.bibleChapter);
+  var item = (typeof editIdx === 'number' && list[editIdx]) ? list[editIdx] : { icon: '🔖', title: '', body: '' };
+
+  var body = '<div class="f2">' +
+    '  <div class="f"><span>Card Style</span><select id="ti_icon"><option value="🔖"' + (item.icon === '🔖' ? ' selected' : '') + '>🔖 Gold Bookmark</option><option value="🌿"' + (item.icon === '🌿' ? ' selected' : '') + '>🌿 Botanical Vellum</option><option value="🔍"' + (item.icon === '🔍' ? ' selected' : '') + '>🔍 Word Study</option><option value="🙏"' + (item.icon === '🙏' ? ' selected' : '') + '>🙏 Margin Prayer</option></select></div>' +
+    '  <div class="f"><span>Tip-In Tab Title</span><input type="text" id="ti_title" value="' + esc(item.title) + '" placeholder="e.g., Greek Word Study"></div>' +
+    '</div>' +
+    '<div class="f"><span>Study Note / Definition / Prayer</span><textarea id="ti_body" class="lined" rows="5" placeholder="Write your fold-out study insert for ' + esc(UI.bibleBook + ' ' + UI.bibleChapter) + '...">' + esc(item.body) + '</textarea></div>';
+
+  openModal(typeof editIdx === 'number' ? 'Edit Bible Tip-In' : 'New Bible Tip-In', body,
+    '<button type="button" class="btn" onclick="closeModal()">Cancel</button>' +
+    '<button type="button" class="btn pri" onclick="saveTipInFromModal(' + (typeof editIdx === 'number' ? editIdx : 'null') + ')">Pin to Chapter</button>'
+  );
+}
+
+function saveTipInFromModal(editIdx) {
+  var title = val('ti_title');
+  var body = val('ti_body');
+  if (!title || !body) { toast('Please add both a tab title and note text.'); return; }
+  var list = getChapterTipIns_(UI.bibleBook, UI.bibleChapter);
+  var rec = { icon: val('ti_icon') || '🔖', title: title, body: body };
+  if (typeof editIdx === 'number') list[editIdx] = rec;
+  else list.push(rec);
+  saveChapterTipIns_(UI.bibleBook, UI.bibleChapter, list);
+  closeModal();
+  render();
+  toast('Bible Tip-In pinned to ' + UI.bibleBook + ' ' + UI.bibleChapter + '!');
+}
+
+function deleteChapterTipIn(idx) {
+  var list = getChapterTipIns_(UI.bibleBook, UI.bibleChapter);
+  list.splice(idx, 1);
+  saveChapterTipIns_(UI.bibleBook, UI.bibleChapter, list);
+  render();
+  toast('Tip-In removed.');
+}
+
+function openStrongsModal(initialQuery) {
+  var q = String(initialQuery || '').trim();
+  var body = '<div style="display:flex; gap:8px; margin-bottom:12px;">' +
+    '  <input type="text" id="str_q_in" value="' + esc(q) + '" placeholder="Search Strong\'s # (G26, H2617) or word (grace, peace, love)..." oninput="filterStrongsResults()" style="flex:1;">' +
+    '</div>' +
+    '<div id="str_results_box" class="stack" style="gap:8px; max-height:52vh; overflow-y:auto;"></div>';
+  openModal('🔍 Strong\'s Greek & Hebrew Concordance', body, '<button type="button" class="btn" onclick="closeModal()">Close</button>');
+  setTimeout(filterStrongsResults, 20);
+}
+
+function filterStrongsResults() {
+  var box = document.getElementById('str_results_box');
+  if (!box) return;
+  var q = (val('str_q_in') || '').toLowerCase();
+  var hits = TLC_STRONGS_LEXICON.filter(function(item) {
+    if (!q) return true;
+    return [item.num, item.lang, item.word, item.translit, item.def].join(' ').toLowerCase().indexOf(q) >= 0;
+  });
+
+  if (!hits.length) {
+    box.innerHTML = '<p class="mu sm" style="text-align:center; padding:18px;">No matching Strong\'s entry found. Try searching words like <b>agape</b>, <b>grace</b>, <b>shalom</b>, <b>chesed</b>, <b>faith</b>, or <b>G26</b>.</p>';
+    return;
+  }
+
+  box.innerHTML = hits.map(function(it, i) {
+    return '<div class="card" style="padding:12px 14px; border-left:4px solid var(--gold);">' +
+      '<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">' +
+      '  <div><b style="color:var(--rose-d); font-size:15px;">' + esc(it.num) + ' · ' + esc(it.word) + '</b> <span class="mu sm">(' + esc(it.translit) + ' · <i>' + esc(it.pron) + '</i>)</span></div>' +
+      '  <span class="tag ' + (it.lang === 'Greek' ? 'sage' : 'gold') + '">' + esc(it.lang) + '</span>' +
+      '</div>' +
+      '<p style="font-size:14px; line-height:1.45; margin:4px 0 8px;">' + esc(it.def) + '</p>' +
+      '<button type="button" class="btn sm" style="border-color:var(--gold); background:var(--gold2);" onclick="pinStrongsAsTipIn(\'' + esc(it.num) + '\')">📌 Pin as Chapter Tip-In</button>' +
+      '</div>';
+  }).join('');
+}
+
+function pinStrongsAsTipIn(numStr) {
+  var it = TLC_STRONGS_LEXICON.filter(function(x) { return x.num === numStr; })[0];
+  if (!it) return;
+  var list = getChapterTipIns_(UI.bibleBook, UI.bibleChapter);
+  list.push({
+    icon: '🔍',
+    title: 'Strong\'s ' + it.num + ': ' + it.translit,
+    strongsRef: it.lang + ' · ' + it.word + ' (' + it.pron + ')',
+    body: it.def
+  });
+  saveChapterTipIns_(UI.bibleBook, UI.bibleChapter, list);
+  closeModal();
+  render();
+  toast('Pinned Strong\'s ' + it.num + ' Tip-In to ' + UI.bibleBook + ' ' + UI.bibleChapter + '!');
+}
