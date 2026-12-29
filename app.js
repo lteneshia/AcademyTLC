@@ -3749,7 +3749,7 @@ function vBible() {
   var fontSize = parseInt(cfg().bibleFontSize, 10) || 18;
   var audioLabel = window._bibleSpeaking ? '⏹ Stop' : '🔊 Listen';
 
-    h += '<div style="display:flex; gap:8px; margin-bottom:10px; width:100%; flex-wrap:wrap; align-items:center;">';
+  h += '<div style="display:flex; gap:8px; margin-bottom:10px; width:100%; flex-wrap:wrap; align-items:center;">';
   h += '  <button type="button" class="btn sm" style="' + evStyle + '" onclick="toggleEveningTheme()">' + (isEv ? '🕯️ Evening' : '☀️ Day') + '</button>';
   h += '  <button type="button" class="btn sm" style="border-color:var(--gold);background:var(--gold2);color:var(--ink);" onclick="openBibleHighlightsModal()">✨ Highlights</button>';
   h += '  <button type="button" class="btn sm" style="border-color:var(--gold);background:' + (UI.bibleNotesOpen ? 'var(--rose);color:#fff;' : 'var(--gold2);color:var(--ink);') + '" onclick="toggleBibleChapterNotes()">📝 Notes</button>';
@@ -3760,19 +3760,17 @@ function vBible() {
   h += '  </div>';
   h += '</div>';
 
-
   h += '<div style="display:flex; gap:8px; margin-bottom:14px; width:100%; flex-wrap:wrap;">';
-  h += '  <button type="button" class="btn sm" style="flex:1; border-color:var(--rose); ' + kjvStyle + '" onclick="stopBibleAudio();changeBibleVersion(\'KJV\')">KJV · Classic</button>';
-  h += '  <button type="button" class="btn sm" style="flex:1; border-color:var(--rose); ' + bsbStyle + '" onclick="stopBibleAudio();changeBibleVersion(\'BSB\')">BSB · Modern</button>';
-  h += '  <button type="button" class="btn sm" style="' + audioStyle + '" onclick="toggleBibleAudio()">' + audioLabel + '</button>';
+  h += '  <button type="button" id="btn_kjv" class="btn sm" style="flex:1; border-color:var(--rose); ' + kjvStyle + '" onclick="stopBibleAudio();changeBibleVersion(\'KJV\')">KJV · Classic</button>';
+  h += '  <button type="button" id="btn_bsb" class="btn sm" style="flex:1; border-color:var(--rose); ' + bsbStyle + '" onclick="stopBibleAudio();changeBibleVersion(\'BSB\')">BSB · Modern</button>';
+  h += '  <button type="button" id="btn_listen" class="btn sm" style="' + audioStyle + '" onclick="toggleBibleAudio()">' + audioLabel + '</button>';
   h += '</div>';
 
   h += '<div class="bible-reader-layout">';
   h += '  <div class="bible-reader-main">';
   h += '    <div class="card" style="margin-bottom: 16px; padding: 14px 20px;">';
-  h += '      <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin-bottom: 0;">';
-  h += '        <div class="f" style="margin-bottom: 0;"><span>Book</span><select id="b_book" onchange="changeBibleBook(this.value)">';
-
+  h += '      <div class="bible-cv-grid" style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin-bottom: 0;">';
+  h += '        <div class="f bible-book-col" style="margin-bottom: 0;"><span>Book</span><select id="b_book" onchange="changeBibleBook(this.value)">';
   BOOKS.forEach(function(bk) {
     var bName = String(bk.slice(0, 1));
     h += '          <option value="' + bName + '"' + (UI.bibleBook === bName ? ' selected' : '') + '>' + bName + '</option>';
@@ -3781,7 +3779,6 @@ function vBible() {
 
   var currentBookDef = BOOKS.filter(function(b) { return String(b.slice(0, 1)) === UI.bibleBook; }).shift() || BOOKS.slice(0, 1).shift();
   var totalChapters = parseInt(currentBookDef.slice(1, 2), 10) || 50;
-
   h += '        <div class="f" style="margin-bottom: 0;"><span>Chapter</span><select id="b_chap" onchange="changeBibleChapter(this.value)">';
   for (var c = 1; c <= totalChapters; c++) {
     h += '          <option value="' + c + '"' + (String(UI.bibleChapter) === String(c) ? ' selected' : '') + '>' + c + '</option>';
@@ -3797,8 +3794,6 @@ function vBible() {
   h += '        </select></div>';
   h += '      </div>';
   h += '    </div>';
-  h += '      </div>';
-  h += '    </div>';
 
   h += '    <div class="bible-spread-grid">';
   h += '      <div class="card" style="min-height: 300px; margin-bottom:0;">';
@@ -3811,18 +3806,15 @@ function vBible() {
   h += '          <button type="button" class="btn sm" onclick="stepBibleChapter(1)">Next Chapter &rsaquo;</button>';
   h += '        </div>';
   h += '      </div>';
-
   if (typeof renderBibleTipInsStrip_ === 'function') {
     h += renderBibleTipInsStrip_(UI.bibleBook, UI.bibleChapter);
   }
   h += '    </div>';
   h += '  </div>';
-
   h += '  <aside id="bibleTabsHost" class="bible-side-rail"></aside>';
   h += '</div>';
 
-
-    if (UI.bibleNotesOpen) {
+  if (UI.bibleNotesOpen) {
     var chapKey = UI.bibleBook + '|' + UI.bibleChapter;
     var allNotes = (S.settings.bibleStudyNotes && S.settings.bibleStudyNotes.data) || {};
     var curNoteTxt = allNotes[chapKey] || '';
@@ -3839,7 +3831,6 @@ function vBible() {
     h += '</div>';
   }
 
-
   h += '<div id="bible_verse_bar" style="display:none; position:sticky; bottom:74px; z-index:25; margin-top:12px; background:var(--card); border:2px solid var(--gold); border-radius:16px; padding:12px 14px; box-shadow:0 8px 24px rgba(15,74,83,0.18);">';
   h += '  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">';
   h += '    <b id="bible_bar_ref" style="color:var(--rose-d); font-size:14px;"></b>';
@@ -3851,7 +3842,6 @@ function vBible() {
   h += '    <button type="button" class="btn sm" onclick="saveTappedBibleVerse()">' + ic('star') + ' Save Verse</button>';
   h += '    <button type="button" class="btn sm pri" onclick="journalTappedBibleVerse()">' + ic('edit') + ' SOAP Journal</button>';
   h += '  </div>';
-
   h += '</div>';
 
   setTimeout(loadActiveBibleText, 50);
