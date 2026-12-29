@@ -3797,21 +3797,27 @@ function vBible() {
   h += '        </select></div>';
   h += '      </div>';
   h += '    </div>';
+  h += '      </div>';
+  h += '    </div>';
+
+  h += '    <div class="bible-spread-grid">';
+  h += '      <div class="card" style="min-height: 300px; margin-bottom:0;">';
+  h += '        <div id="bible_text_loading" class="mu" style="display:none;">' + ic('today', 'spin') + ' Loading ' + esc(UI.bibleVersion) + ' scripture text...</div>';
+  h += '        <div id="bible_text_body" class="read" style="font-family: var(--serif); font-size: ' + fontSize + 'px; line-height: 1.65; color: var(--ink);">';
+  h += '          <p class="mu">Select a passage above to load text details.</p>';
+  h += '        </div>';
+  h += '        <div style="display:flex; justify-content:space-between; gap:10px; margin-top:20px; padding-top:14px; border-top:1px solid var(--line);">';
+  h += '          <button type="button" class="btn sm" onclick="stepBibleChapter(-1)">&lsaquo; Previous Chapter</button>';
+  h += '          <button type="button" class="btn sm" onclick="stepBibleChapter(1)">Next Chapter &rsaquo;</button>';
+  h += '        </div>';
+  h += '      </div>';
+
   if (typeof renderBibleTipInsStrip_ === 'function') {
     h += renderBibleTipInsStrip_(UI.bibleBook, UI.bibleChapter);
   }
-
-  h += '    <div class="card" style="min-height: 300px;">';
-  h += '      <div id="bible_text_loading" class="mu" style="display:none;">' + ic('today', 'spin') + ' Loading ' + esc(UI.bibleVersion) + ' scripture text...</div>';
-  h += '      <div id="bible_text_body" class="read" style="font-family: var(--serif); font-size: ' + fontSize + 'px; line-height: 1.65; color: var(--ink);">';
-  h += '        <p class="mu">Select a passage above to load text details.</p>';
-  h += '      </div>';
-  h += '      <div style="display:flex; justify-content:space-between; gap:10px; margin-top:20px; padding-top:14px; border-top:1px solid var(--line);">';
-  h += '        <button type="button" class="btn sm" onclick="stepBibleChapter(-1)">&lsaquo; Previous Chapter</button>';
-  h += '        <button type="button" class="btn sm" onclick="stepBibleChapter(1)">Next Chapter &rsaquo;</button>';
-  h += '      </div>';
   h += '    </div>';
   h += '  </div>';
+
   h += '  <aside id="bibleTabsHost" class="bible-side-rail"></aside>';
   h += '</div>';
 
