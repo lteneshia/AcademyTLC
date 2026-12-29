@@ -534,7 +534,8 @@ function renderFellowshipChatTab_() {
     if (m.plan_context) {
       h += '  <div style="font-size:11px; font-weight:700; opacity:0.88; margin-bottom:4px; border-bottom:1px solid rgba(255,255,255,0.25); padding-bottom:2px;">' + esc(m.plan_context) + '</div>';
     }
-    h += '    <div>' + nl(m.body) + '</div>';
+    h += '    <div>' + renderTipInOrText_(m.body, isMe) + '</div>';
+
     h += '  </div>';
   });
   h += '  </div>';
@@ -822,7 +823,8 @@ function renderFellowshipLoungeTab_() {
     h += '    </div>';
     h += '  </div>';
 
-    h += '  <p style="font-family:var(--serif); font-size:16.5px; line-height:1.5; color:var(--ink); margin:6px 0 12px; white-space:pre-wrap;">' + nl(p.body) + '</p>';
+    h += '  <div style="font-family:var(--serif); font-size:16.5px; line-height:1.5; color:var(--ink); margin:6px 0 12px;">' + renderTipInOrText_(p.body, false) + '</div>';
+
 
     // Scripture-Based Reactions
     h += '  <div style="display:flex; gap:8px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--line);">';
@@ -855,4 +857,56 @@ function renderFellowshipLoungeTab_() {
     h += '<div style="text-align:center; margin-top:14px;"><button type="button" class="btn sm" onclick="window._tlcLoungeLimit+=25;loadFellowshipLounge_()">Load Older Posts</button></div>';
   }
   return h;
+}
+/* -------------------- SHARED TIP-IN CARD RENDERER & ONE-TAP PASTE -------------------- */
+window._sharedTipInRegistry = window._sharedTipInRegistry || {};
+
+function renderTipInOrText_(rawBody, isLightText) {
+  var str = String(rawBody || '');
+  var m = str.match(/\[\[TLC_TIPIN:([^\]]+)\]\]/);
+  if (!m) return nl(str);
+
+  try {
+    var data = JSON.parse(decodeURIComponent(m[1]));
+    var regKey = 'ti_' + hash(str);
+    window._sharedTipInRegistry[regKey] = data;
+
+    var card = '<div style="background:#fffdf8; color:#142b44; border:1.5px solid #d4af37; border-radius:14px; padding:12px 14px; margin:4px 0; text-align:left; box-shadow:0 4px 12px rgba(15,74,83,0.1);">';
+    card += '  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">';
+    card += '    <span style="font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:#0f4a53;">📌 Shared Bible Tip-In · ' + esc(data.book + ' ' + data.chapter) + '</span>';
+    card += '  </div>';
+    card += '  <div style="font-family:var(--serif); font-weight:700; font-size:16px; color:#8b3a2b; margin-bottom:4px;">' + esc((data.icon || '✉️') + ' ' + data.title) + '</div>';
+    if (data.strongsRef) {
+      card += '  <div style="font-size:11.5px; font-weight:700; color:#1b6b78; margin-bottom:4px;">' + esc(data.strongsRef) + '</div>';
+    }
+    card += '  <div style="font-family:var(--serif); font-size:14.5px; line-height:1.45; color:#142b44; white-space:pre-wrap; margin-bottom:10px;">' + nl(data.body) + '</div>';
+    card += '  <button type="button" class="btn sm pri" style="width:100%; justify-content:center;" onclick="pasteSharedTipInToBible_(\'' + regKey + '\')">📌 Paste into My ' + esc(data.book + ' ' + data.chapter) + '</button>';
+    card += '</div>';
+    return card;
+  } catch (e) {
+    return nl(str);
+  }
+}
+
+function pasteSharedTipInToBible_(regKey) {
+  var data = (window._sharedTipInRegistry || {})[regKey];
+  if (!data) return;
+  var bk = data.book || 'Genesis';
+  var ch = String(data.chapter || '1');
+  var list = (typeof getChapterTipIns_ === 'function') ? getChapterTipIns_(bk, ch) : [];
+  list.push({
+    cardStyle: data.cardStyle || 'envelope',
+    icon: data.icon || '✉️',
+    title: data.title || 'Shared Tip-In',
+    strongsRef: data.strongsRef || '',
+    body: data.body || ''
+  });
+  if (typeof saveChapterTipIns_ === 'function') {
+    saveChapterTipIns_(bk, ch, list);
+  }
+  UI.bibleBook = bk;
+  UI.bibleChapter = ch;
+  UI.bibleVerse = 'All';
+  toast('Pasted "' + data.title + '" into ' + bk + ' ' + ch + '!');
+  go('bible');
 }
