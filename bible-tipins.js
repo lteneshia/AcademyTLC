@@ -229,6 +229,14 @@ function openTipInEditorModal(editIdx) {
   );
 }
 
+function renderKeepScroll_() {
+  var y = window.scrollY || window.pageYOffset || 0;
+  render();
+  requestAnimationFrame(function() {
+    window.scrollTo(0, y);
+  });
+}
+
 function saveTipInFromModal(editIdx) {
   var title = val('ti_title');
   var body = val('ti_body');
@@ -242,7 +250,7 @@ function saveTipInFromModal(editIdx) {
   else list.push(rec);
   saveChapterTipIns_(UI.bibleBook, UI.bibleChapter, list);
   closeModal();
-  render();
+  renderKeepScroll_();
   toast('Tip-In pinned to ' + UI.bibleBook + ' ' + UI.bibleChapter + ' margin!');
 }
 
@@ -250,9 +258,95 @@ function deleteChapterTipIn(idx) {
   var list = getChapterTipIns_(UI.bibleBook, UI.bibleChapter);
   list.splice(idx, 1);
   saveChapterTipIns_(UI.bibleBook, UI.bibleChapter, list);
-  render();
+  renderKeepScroll_();
   toast('Tip-In removed.');
 }
+
+function shareTipInToCommunity(idx, target) {
+  var list = getChapterTipIns_(UI.bibleBook, UI.bibleChapter);
+  var ti = list[idx];
+  if (!ti) return;
+
+  var payload = {
+    book: UI.bibleBook || 'Genesis',
+    chapter: String(UI.bibleChapter || '1'),
+    cardStyle: ti.cardStyle || 'envelope',
+    icon: ti.icon || '✉️',
+    title: ti.title || 'Bible Study Tip-In',
+    strongsRef: ti.strongsRef || '',
+    body: ti.body || ''
+  };
+  var encoded = '[[TLC_TIPIN:' + encodeURIComponent(JSON.stringify(payload)) + ']]';
+
+  if (target === 'lounge') {
+    confirmBox('Share your "' + payload.title + '" Tip-In (' + payload.book + ' ' + payload.chapter + ') to the Fellowship Lounge so others can paste it into their Bible?', 'Share to Lounge', async function() {
+      try {
+        await sbFetch_('/rest/v1/tlc_fellowship_posts', {
+          method: 'POST',
+          headers: { 'Prefer': 'return=minimal' },
+          body: JSON.stringify([{
+            author_id: getMyDeviceId_(),
+            author_name: (cfg().name || localStorage.getItem('tlc_user_name_v1') || 'Believer').trim(),
+            author_avatar: getMyAvatarValue_(),
+            category: 'Reflection',
+            verse_ref: payload.book + ' ' + payload.chapter,
+            body: encoded
+          }])
+        });
+        toast('Shared Tip-In to the Fellowship Lounge!');
+        UI.commSubTab = 'lounge';
+        if (typeof loadFellowshipLounge_ === 'function') loadFellowshipLounge_();
+        go('prayerWall');
+      } catch (err) {
+        toast('Could not share Tip-In: ' + (err.message || err));
+      }
+    });
+  } else if (target === 'friend') {
+    var friends = window._tlcFriends || [];
+    if (!friends.length) {
+      toast('Connect with a friend in the Community tab first to send Tip-Ins directly!');
+      UI.commSubTab = 'friends';
+      go('prayerWall');
+      return;
+    }
+    window._pendingTipInShare = { payload: payload, encoded: encoded };
+    var fBtns = friends.map(function(fr) {
+      return '<button type="button" class="btn" style="width:100%; justify-content:flex-start; gap:10px;" onclick="sendTipInToFriend_(\'' + esc(fr.device_id) + '\',\'' + esc(fr.display_name) + '\')">' +
+        '<span>💌</span> <b>' + esc(fr.display_name || 'Friend') + '</b> <span class="mu sm">(' + esc(fr.friend_code || '') + ')</span>' +
+      '</button>';
+    }).join('');
+    openModal('Send Tip-In to a Friend',
+      '<p class="mu sm" style="margin-top:0;">Choose a friend to receive <b>' + esc(payload.title) + '</b> (' + esc(payload.book + ' ' + payload.chapter) + ') so they can paste it into their Bible:</p>' +
+      '<div class="stack" style="gap:8px;">' + fBtns + '</div>',
+      '<button type="button" class="btn" onclick="closeModal()">Cancel</button>'
+    );
+  }
+}
+
+async function sendTipInToFriend_(friendId, friendName) {
+  var pending = window._pendingTipInShare;
+  if (!pending || !friendId) return;
+  closeModal();
+  try {
+    await sbFetch_('/rest/v1/tlc_messages', {
+      method: 'POST',
+      headers: { 'Prefer': 'return=minimal' },
+      body: JSON.stringify([{
+        sender_id: getMyDeviceId_(),
+        sender_name: (cfg().name || localStorage.getItem('tlc_user_name_v1') || 'Friend').trim(),
+        recipient_id: friendId,
+        plan_context: '📌 Shared Bible Tip-In · ' + pending.payload.book + ' ' + pending.payload.chapter,
+        body: pending.encoded
+      }])
+    });
+    toast('Sent Tip-In to ' + (friendName || 'your friend') + '!');
+    if (typeof openFriendChat_ === 'function') openFriendChat_(friendId);
+    go('prayerWall');
+  } catch (err) {
+    toast('Could not send Tip-In: ' + (err.message || err));
+  }
+}
+
 
 /* -------------------- FULL 14,198-ENTRY STRONG'S CONCORDANCE LOADER -------------------- */
 window._fullStrongsCache = window._fullStrongsCache || null;
