@@ -180,6 +180,17 @@ var METHODS = {
       ['p', 'Prayer', 'Write a heartfelt response asking the Lord to seal this Word in your heart.']
     ]
   },
+    sermon: {
+    name: '⛪ Sermon Notes',
+    blurb: 'Speaker / Church · Main Passage · Key Points · How I\'ll Apply This Week',
+    fields: [
+      ['speaker', 'Speaker & Church / Service', 'Who preached today and where (or online service)?'],
+      ['passage', 'Main Passage', 'Primary Scripture text(s) studied during the message (e.g., Ephesians 2:19–22).'],
+      ['points', 'Key Points & Takeaways', 'Main truths, outline points, or quotes that stood out to your spirit.'],
+      ['apply', 'How I\'ll Apply This Week', 'One concrete way you will walk out this message in prayer, love, or obedience this week.']
+    ]
+  },
+
   guided: {
     name: 'Guided Prompt',
     blurb: 'A focused reflection based on today\'s faith question',
@@ -2208,7 +2219,8 @@ function vJournal() {
   if (UI.jfilter) list = list.filter(function (e) { return e.type === UI.jfilter; });
   if (UI.q2) { var q = UI.q2.toLowerCase(); list = list.filter(function (e) { return (entryTitle(e) + ' ' + entryText(e) + ' ' + (e.ref || '')).toLowerCase().indexOf(q) >= 0; }); }
   var h = ph('Journal', 'My Daily', plural(entries().length, 'entry').replace('entrys', 'entries') + ' · write with ACTS, SOAP or a free page', '<button class="btn pri" onclick="newEntry()">' + ic('plus') + 'New entry</button>');
-  h += '<div class="seg">' + [['', 'All'], ['acts', 'ACTS'], ['soap', 'SOAP'], ['guided', 'Guided Prompt'], ['free', 'Free write']].map(function (t) { return '<button class="' + (UI.jfilter === t[0] ? 'on' : '') + '" onclick="UI.jfilter=\'' + t[0] + '\';render()">' + t[1] + '</button>'; }).join('') + '</div>';
+  h += '<div class="seg">' + [['', 'All'], ['acts', 'ACTS'], ['soap', 'SOAP'], ['sermon', '⛪ Sermon'], ['guided', 'Guided Prompt'], ['free', 'Free write']].map(function (t) { return '<button class="' + (UI.jfilter === t[0] ? 'on' : '') + '" onclick="UI.jfilter=\'' + t[0] + '\';render()">' + t[1] + '</button>'; }).join('') + '</div>';
+
 
   if (entries().length > 5) h += '<div class="search">' + ic('search') + '<input type="search" placeholder="Search your journal" value="' + esc(UI.q2 || '') + '" oninput="UI.q2=this.value;clearTimeout(window._qs);window._qs=setTimeout(function(){render();var s=document.querySelector(\'.search input\');s.focus();s.setSelectionRange(s.value.length,s.value.length)},250)"></div>';
   if (!entries().length) return h + empty('Your first page is waiting', 'Try the ACTS method for prayer, or SOAP when you read your Bible. Each one guides you with gentle prompts.', '<button class="btn pri" onclick="newEntry()">' + ic('edit') + 'Write my first entry</button>');
@@ -2287,8 +2299,55 @@ function viewEntry(id) {
   var e = S.entries[id], m = METHODS[e.type] || METHODS.free;
   var body = '<div class="ey">' + fmtD(e.date, true) + ' · ' + m.name + '</div>' + (e.ref ? '<h3 style="margin-top:6px">' + esc(e.ref) + '</h3>' : '') + '<div class="read">' +
     m.fields.filter(function (f) { return e[f[0]]; }).map(function (f) { return '<h3>' + esc(f[1]) + '</h3><p>' + esc(e[f[0]]) + '</p>'; }).join('') + '</div>' + divider();
-  openModal(esc(entryTitle(e)), body, '<button class="btn ghost" onclick="copyText(entryPlain(\'' + id + '\'))">' + ic('copy') + 'Copy</button><span class="sp"></span><button class="btn pri" onclick="editEntry(\'' + id + '\')">' + ic('edit') + 'Edit</button>', true);
+  openModal(esc(entryTitle(e)), body,
+    '<button class="btn ghost" onclick="copyText(entryPlain(\'' + id + '\'))">' + ic('copy') + 'Copy</button>' +
+    '<button class="btn sm" style="border-color:var(--gold);background:var(--gold2);" onclick="shareJournalEntryToLounge(\'' + id + '\')">☕ Share to Lounge</button>' +
+    '<span class="sp"></span>' +
+    '<button class="btn pri" onclick="editEntry(\'' + id + '\')">' + ic('edit') + 'Edit</button>', true);
 }
+
+function shareJournalEntryToLounge(id) {
+  var e = S.entries[id];
+  if (!e) return;
+  var m = METHODS[e.type] || METHODS.free;
+  var summaryLines = [];
+  if (e.type === 'sermon') {
+    if (e.speaker) summaryLines.push('⛪ Speaker / Church: ' + e.speaker);
+    if (e.points) summaryLines.push('✨ Key Takeaways:\n' + e.points);
+    if (e.apply) summaryLines.push('🌿 Applying This Week:\n' + e.apply);
+  } else {
+    m.fields.forEach(function(f) {
+      if (e[f[0]]) summaryLines.push(f[1] + ': ' + e[f[0]]);
+    });
+  }
+  var postBody = (e.title ? '📌 ' + e.title + '\n\n' : '') + summaryLines.join('\n\n');
+  var verseRef = (e.passage || e.ref || '').trim();
+
+  confirmBox('Share this ' + m.name + ' reflection to the Fellowship Lounge?', 'Share to Lounge', async function() {
+    try {
+      await sbFetch_('/rest/v1/tlc_fellowship_posts', {
+        method: 'POST',
+        headers: { 'Prefer': 'return=minimal' },
+        body: JSON.stringify([{
+          author_id: getMyDeviceId_(),
+          author_name: (cfg().name || localStorage.getItem('tlc_user_name_v1') || 'Believer').trim(),
+          author_avatar: getMyAvatarValue_(),
+          category: 'Reflection',
+          verse_ref: verseRef,
+          body: postBody.trim()
+        }])
+      });
+      closeModal();
+      toast('Shared to the Fellowship Lounge!');
+      UI.commSubTab = 'lounge';
+      if (typeof loadFellowshipLounge_ === 'function') loadFellowshipLounge_();
+      go('prayerWall');
+    } catch (err) {
+      toast('Could not share to Lounge: ' + (err.message || err));
+    }
+  });
+}
+
 function entryPlain(id) { var e = S.entries[id], m = METHODS[e.type] || METHODS.free; return entryTitle(e) + '\n' + fmtD(e.date, true) + '\n\n' + (e.ref ? e.ref + '\n\n' : '') + m.fields.filter(function (f) { return e[f[0]]; }).map(function (f) { return f[1].toUpperCase() + '\n' + e[f[0]]; }).join('\n\n'); }
 /**
  * Erases written journal entry responses safely and confirms via floating notification.
