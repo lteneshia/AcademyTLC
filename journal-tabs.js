@@ -13,8 +13,10 @@ const JOURNAL_INDEX_TABS = [
   { view: "calendar", label: "CALENDAR" },
   { view: "reflect", label: "REVIEW" },
   { view: "game", label: "GAMES" },
-  { view: "vision", label: "VISION" }
+  { view: "vision", label: "VISION" },
+  { view: "notes", label: "NOTES" }
 ];
+
 
 
 
