@@ -1519,3 +1519,160 @@ body.pen-writing-active [contenteditable="true"] {
     opacity: 0.36 !important;
   }
 }
+
+/* =========================================================
+   INTERACTIVE WATERCOLOR BIBLE BOOKSHELF & SPINE PROGRESS
+   ========================================================= */
+.tlc-bookshelves-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 22px;
+}
+
+@media (min-width: 1024px) {
+  .tlc-bookshelves-grid {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.tlc-bookshelf-arch {
+  position: relative;
+  background: linear-gradient(180deg, #e7d8be 0%, #efe4cf 100%);
+  border: 6px solid #c59b63;
+  border-radius: 130px 130px 16px 16px;
+  padding: 26px 14px 12px;
+  box-shadow: inset 0 8px 22px rgba(74, 52, 26, 0.16), 0 10px 24px rgba(20, 43, 68, 0.1);
+  overflow: hidden;
+}
+
+.tlc-shelf-banner {
+  text-align: center;
+  margin: 0 auto 14px;
+}
+
+.tlc-shelf-banner span {
+  display: inline-block;
+  background: #fdf6e4;
+  color: #142b44;
+  border: 1.5px solid #c59b63;
+  border-radius: 999px;
+  padding: 5px 22px;
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-weight: 800;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  box-shadow: 0 3px 8px rgba(74, 52, 26, 0.14);
+}
+
+.tlc-shelf-row {
+  margin-bottom: 12px;
+}
+
+.tlc-shelf-books {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3px;
+  padding: 4px 6px 0;
+  min-height: 134px;
+}
+
+.tlc-wooden-plank {
+  height: 11px;
+  background: linear-gradient(180deg, #d7b17a 0%, #b5894f 100%);
+  border-top: 1px solid #ead0a6;
+  border-bottom: 2px solid #8c6534;
+  border-radius: 3px;
+  box-shadow: 0 4px 8px rgba(60, 40, 18, 0.22);
+}
+
+.tlc-book-spine {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 20px;
+  max-width: 36px;
+  height: var(--sp-h, 122px);
+  background: var(--sp-bg, #21445B);
+  color: var(--sp-fg, #FDFBF7);
+  border: 1.5px solid var(--sp-bd, #163143);
+  border-radius: 5px 5px 2px 2px;
+  padding: 4px 1px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 1px 0 3px rgba(0, 0, 0, 0.18);
+}
+
+.tlc-book-spine:hover {
+  transform: translateY(-5px) scale(1.04);
+  z-index: 4;
+  box-shadow: 0 6px 14px rgba(15, 74, 83, 0.28);
+}
+
+.tlc-spine-tilt {
+  transform: rotate(-3deg);
+  margin: 0 2px;
+}
+
+/* Bottom-Up Golden Progress Fill Inside Each Spine */
+.tlc-spine-fill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--sp-pct, 0%);
+  background: linear-gradient(180deg, rgba(245, 208, 108, 0.55) 0%, rgba(212, 175, 55, 0.78) 100%);
+  border-top: 2px solid #fff3c4;
+  pointer-events: none;
+  z-index: 1;
+  transition: height 0.45s ease;
+}
+
+.tlc-book-spine.is-complete {
+  border-color: #d4af37 !important;
+  box-shadow: 0 0 10px rgba(212, 175, 55, 0.55);
+}
+
+.tlc-spine-title {
+  position: relative;
+  z-index: 2;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-height: 96px;
+}
+
+.tlc-spine-crown,
+.tlc-spine-pct {
+  position: absolute;
+  top: 3px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  font-size: 8.5px;
+  font-weight: 800;
+  background: #d4af37;
+  color: #142b44;
+  border-radius: 99px;
+  padding: 0 3px;
+  line-height: 1.25;
+}
+
+.tlc-shelf-footer {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 10px 0;
+  font-size: 16px;
+  opacity: 0.85;
+}
