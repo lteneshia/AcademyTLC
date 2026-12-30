@@ -1526,47 +1526,81 @@ body.pen-writing-active [contenteditable="true"] {
 .tlc-bookshelves-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 22px;
-}
-
-@media (min-width: 1024px) {
-  .tlc-bookshelves-grid {
-    grid-template-columns: 1fr 1fr;
-    align-items: start;
-  }
+  gap: 28px;
+  max-width: 680px;
+  margin: 0 auto;
 }
 
 .tlc-bookshelf-arch {
   position: relative;
-  background: linear-gradient(180deg, #e7d8be 0%, #efe4cf 100%);
-  border: 6px solid #c59b63;
-  border-radius: 130px 130px 16px 16px;
-  padding: 26px 14px 12px;
-  box-shadow: inset 0 8px 22px rgba(74, 52, 26, 0.16), 0 10px 24px rgba(20, 43, 68, 0.1);
-  overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, #f5ebd8 0%, #e4d1b1 100%);
+  border: 8px solid #c59b63;
+  outline: 2px solid #9c7440;
+  border-radius: 170px 170px 18px 18px;
+  padding: 34px 16px 12px;
+  box-shadow: inset 0 12px 28px rgba(74, 52, 26, 0.22), 0 12px 28px rgba(20, 43, 68, 0.14);
+  overflow: visible;
 }
 
+/* Watercolor Floral Garlands Draped on Top-Left & Top-Right of Arch */
+.tlc-shelf-floral-tl,
+.tlc-shelf-floral-tr {
+  position: absolute;
+  top: -18px;
+  width: 175px;
+  height: 215px;
+  background: url('./assets/votd-botanical.png') bottom right / contain no-repeat;
+  mix-blend-mode: multiply;
+  opacity: 0.9;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.tlc-shelf-floral-tl {
+  left: -16px;
+  transform: rotate(150deg);
+}
+
+.tlc-shelf-floral-tr {
+  right: -16px;
+  transform: scaleX(-1) rotate(150deg);
+}
+
+@media (max-width: 540px) {
+  .tlc-shelf-floral-tl,
+  .tlc-shelf-floral-tr {
+    width: 120px;
+    height: 150px;
+    top: -12px;
+  }
+}
+
+/* Curved Ribbon Scroll Banner */
 .tlc-shelf-banner {
+  position: relative;
+  z-index: 7;
   text-align: center;
-  margin: 0 auto 14px;
+  margin: 0 auto 16px;
 }
 
 .tlc-shelf-banner span {
   display: inline-block;
-  background: #fdf6e4;
+  background: linear-gradient(180deg, #fffaf0 0%, #f3e4c3 100%);
   color: #142b44;
-  border: 1.5px solid #c59b63;
-  border-radius: 999px;
-  padding: 5px 22px;
+  border: 2px solid #b88c4a;
+  border-radius: 26px 26px 14px 14px;
+  padding: 6px 26px;
   font-family: 'Cormorant Garamond', Georgia, serif;
   font-weight: 800;
-  font-size: 15px;
-  letter-spacing: 0.1em;
-  box-shadow: 0 3px 8px rgba(74, 52, 26, 0.14);
+  font-size: 16px;
+  letter-spacing: 0.11em;
+  box-shadow: 0 4px 10px rgba(74, 52, 26, 0.2), inset 0 1px 0 #fff;
 }
 
 .tlc-shelf-row {
-  margin-bottom: 12px;
+  position: relative;
+  z-index: 4;
+  margin-bottom: 14px;
 }
 
 .tlc-shelf-books {
@@ -1574,30 +1608,31 @@ body.pen-writing-active [contenteditable="true"] {
   align-items: flex-end;
   justify-content: center;
   gap: 3px;
-  padding: 4px 6px 0;
-  min-height: 134px;
+  padding: 6px 8px 0;
+  min-height: 138px;
 }
 
 .tlc-wooden-plank {
-  height: 11px;
-  background: linear-gradient(180deg, #d7b17a 0%, #b5894f 100%);
-  border-top: 1px solid #ead0a6;
-  border-bottom: 2px solid #8c6534;
-  border-radius: 3px;
-  box-shadow: 0 4px 8px rgba(60, 40, 18, 0.22);
+  height: 13px;
+  background: linear-gradient(180deg, #deb882 0%, #b38448 65%, #8f6532 100%);
+  border-top: 1.5px solid #f0d7ae;
+  border-bottom: 2px solid #755024;
+  border-radius: 4px;
+  box-shadow: 0 5px 10px rgba(54, 35, 14, 0.28);
 }
 
+/* 3D Watercolor Book Spine */
 .tlc-book-spine {
   position: relative;
   flex: 1 1 0;
-  min-width: 20px;
-  max-width: 36px;
-  height: var(--sp-h, 122px);
-  background: var(--sp-bg, #21445B);
+  min-width: 21px;
+  max-width: 44px;
+  height: var(--sp-h, 124px);
+  background: linear-gradient(90deg, rgba(255,255,255,0.22) 0%, transparent 25%, rgba(0,0,0,0.12) 100%), var(--sp-bg, #21445B);
   color: var(--sp-fg, #FDFBF7);
   border: 1.5px solid var(--sp-bd, #163143);
-  border-radius: 5px 5px 2px 2px;
-  padding: 4px 1px;
+  border-radius: 6px 6px 2px 2px;
+  padding: 10px 1px 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1605,29 +1640,53 @@ body.pen-writing-active [contenteditable="true"] {
   cursor: pointer;
   overflow: hidden;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
-  box-shadow: 1px 0 3px rgba(0, 0, 0, 0.18);
+  box-shadow: 2px 1px 4px rgba(32, 20, 8, 0.24);
+}
+
+/* 3D Cream Page Edges at Top of Each Book */
+.tlc-spine-cap {
+  position: absolute;
+  top: 0;
+  left: 2px;
+  right: 2px;
+  height: 5px;
+  background: linear-gradient(180deg, #fdf6e7 0%, #dfd0b4 100%);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 4px 4px 0 0;
+  z-index: 2;
+}
+
+/* Decorative Gold Band Near Bottom of Spine */
+.tlc-spine-band {
+  position: absolute;
+  bottom: 6px;
+  left: 3px;
+  right: 3px;
+  height: 2px;
+  background: rgba(212, 175, 55, 0.65);
+  z-index: 2;
 }
 
 .tlc-book-spine:hover {
-  transform: translateY(-5px) scale(1.04);
-  z-index: 4;
-  box-shadow: 0 6px 14px rgba(15, 74, 83, 0.28);
+  transform: translateY(-6px) scale(1.05);
+  z-index: 8;
+  box-shadow: 0 8px 16px rgba(15, 74, 83, 0.32);
 }
 
 .tlc-spine-tilt {
-  transform: rotate(-3deg);
-  margin: 0 2px;
+  transform: rotate(-4deg);
+  margin: 0 3px;
 }
 
-/* Bottom-Up Golden Progress Fill Inside Each Spine */
+/* Bottom-Up Golden Liquid Fill Inside Each Spine */
 .tlc-spine-fill {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   height: var(--sp-pct, 0%);
-  background: linear-gradient(180deg, rgba(245, 208, 108, 0.55) 0%, rgba(212, 175, 55, 0.78) 100%);
-  border-top: 2px solid #fff3c4;
+  background: linear-gradient(180deg, rgba(248, 213, 114, 0.62) 0%, rgba(212, 175, 55, 0.85) 100%);
+  border-top: 2px solid #fff6d1;
   pointer-events: none;
   z-index: 1;
   transition: height 0.45s ease;
@@ -1635,44 +1694,45 @@ body.pen-writing-active [contenteditable="true"] {
 
 .tlc-book-spine.is-complete {
   border-color: #d4af37 !important;
-  box-shadow: 0 0 10px rgba(212, 175, 55, 0.55);
+  box-shadow: 0 0 12px rgba(212, 175, 55, 0.65);
 }
 
 .tlc-spine-title {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-height: 96px;
+  max-height: 98px;
 }
 
 .tlc-spine-crown,
 .tlc-spine-pct {
   position: absolute;
-  top: 3px;
+  top: 7px;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 3;
+  z-index: 4;
   font-size: 8.5px;
   font-weight: 800;
   background: #d4af37;
   color: #142b44;
   border-radius: 99px;
-  padding: 0 3px;
+  padding: 0 4px;
   line-height: 1.25;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
 
 .tlc-shelf-footer {
   display: flex;
   justify-content: space-between;
-  padding: 4px 10px 0;
-  font-size: 16px;
-  opacity: 0.85;
+  align-items: center;
+  padding: 2px 14px 0;
+  font-size: 20px;
 }
