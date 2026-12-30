@@ -97,6 +97,7 @@ function renderSideIndexTabs() {
       <button type="button" id="tlcPenToggleBtn" class="hadarah-pill tool-pill" onclick="if(typeof toggleStylusMode==='function')toggleStylusMode()">✒️ Pen</button>
       <button type="button" class="hadarah-pill sticker-pill tool-pill" onclick="if(typeof openStickerDrawer==='function')openStickerDrawer()">✨ Stickers</button>
       <button type="button" class="hadarah-pill tool-pill" onclick="if(typeof openVoiceRecorderModal==='function')openVoiceRecorderModal()" title="Voice Memos">🎙️</button>
+<button type="button" class="hadarah-pill tool-pill" onclick="if(typeof openGlobalAppSearchModal==='function')openGlobalAppSearchModal()" title="Search Whole App">🔍</button>
 
       <button type="button" class="hadarah-pill settings-pill tool-pill" onclick="openSettingsModal()" aria-label="Settings" title="Settings &amp; Backups">⚙️</button>
     </div>
