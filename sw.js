@@ -36,7 +36,6 @@ const ASSETS = [
   './assets/shelf-empty-nt.png',
   './global-search.js',
   './assets/tipins/tipin-icons.png',
-  './assets/tipins/card-taped-tall.png',
   './assets/tipins/card-ribbon-bookmark.png',
   './assets/tipins/card-envelope-open.png',
   './assets/tipins/card-sticky-botanical.png',
