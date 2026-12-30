@@ -4158,33 +4158,35 @@ if (UI.bibleSubMode === 'shelf' && typeof renderBibleBookshelfView === 'function
   h += '      </div>';
   h += '    </div>';
 
-  h += '    <div class="bible-spread-grid">';
-  h += '      <div class="card" style="min-height: 300px; margin-bottom:0;">';
-  h += '        <div id="bible_text_loading" class="mu" style="display:none;">' + ic('today', 'spin') + ' Loading ' + esc(UI.bibleVersion) + ' scripture text...</div>';
-  h += '        <div id="bible_text_body" class="read" style="font-family: var(--serif); font-size: ' + fontSize + 'px; line-height: 1.65; color: var(--ink);">';
-  h += '          <p class="mu">Select a passage above to load text details.</p>';
-  h += '        </div>';
-
-          var progMap = (S.settings.tlcBibleVerseProgress && S.settings.tlcBibleVerseProgress.data) || {};
-        var isChapRead = !!(progMap[UI.bibleBook] && progMap[UI.bibleBook][String(UI.bibleChapter)] === 'ALL');
-
-        h += '        <div style="margin-top:20px; padding-top:14px; border-top:1px solid var(--line); display:flex; flex-direction:column; gap:10px;">';
-        h += '          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">';
-        h += '            <button type="button" class="btn sm" style="white-space:nowrap;" onclick="stepBibleChapter(-1)">&lsaquo; Prev</button>';
-        h += '            <button type="button" class="btn sm" aria-label="Scroll to top" style="width:36px; height:36px; padding:0; border-radius:50%; justify-content:center; flex-shrink:0;" onclick="window.scrollTo({top:0,behavior:\'smooth\'})">&uarr;</button>';
-        h += '            <button type="button" class="btn sm" style="white-space:nowrap;" onclick="stepBibleChapter(1)">Next &rsaquo;</button>';
-        h += '          </div>';
-        h += '          <div style="display:flex; justify-content:center;">';
-        h += '            <button type="button" class="btn sm" style="border-color:var(--gold); background:' + (isChapRead ? 'var(--rose);color:#fff;' : 'var(--gold2);color:var(--ink);') + ' font-weight:600; padding:6px 18px; white-space:nowrap;" onclick="toggleCurrentBibleChapterRead()">' + (isChapRead ? '✓ Marked Read' : '✓ Read') + '</button>';
-        h += '          </div>';
-        h += '        </div>';
-
-
-  h += '      </div>';
-  if (typeof renderBibleTipInsStrip_ === 'function') {
+   if (typeof renderBibleTipInsStrip_ === 'function') {
     h += renderBibleTipInsStrip_(UI.bibleBook, UI.bibleChapter);
   }
+
+  var curScope = UI.bibleBook + '|' + UI.bibleChapter;
+  h += '    <div id="bible_reader_card" class="card" style="position:relative; min-height: 300px;">';
+  if (typeof renderFloatingTipInPins_ === 'function') {
+    h += renderFloatingTipInPins_(curScope);
+  }
+  h += '      <div id="bible_text_loading" class="mu" style="display:none;">' + ic('today', 'spin') + ' Loading ' + esc(UI.bibleVersion) + ' scripture text...</div>';
+  h += '      <div id="bible_text_body" class="read" style="font-family: var(--serif); font-size: ' + fontSize + 'px; line-height: 1.65; color: var(--ink);">';
+  h += '        <p class="mu">Select a passage above to load text details.</p>';
+  h += '      </div>';
+
+  var progMap = (S.settings.tlcBibleVerseProgress && S.settings.tlcBibleVerseProgress.data) || {};
+  var isChapRead = !!(progMap[UI.bibleBook] && progMap[UI.bibleBook][String(UI.bibleChapter)] === 'ALL');
+
+  h += '      <div style="margin-top:20px; padding-top:14px; border-top:1px solid var(--line); display:flex; flex-direction:column; gap:10px;">';
+  h += '        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">';
+  h += '          <button type="button" class="btn sm" style="white-space:nowrap;" onclick="stepBibleChapter(-1)">&lsaquo; Prev</button>';
+  h += '          <button type="button" class="btn sm" aria-label="Scroll to top" style="width:36px; height:36px; padding:0; border-radius:50%; justify-content:center; flex-shrink:0;" onclick="window.scrollTo({top:0,behavior:\'smooth\'})">&uarr;</button>';
+  h += '          <button type="button" class="btn sm" style="white-space:nowrap;" onclick="stepBibleChapter(1)">Next &rsaquo;</button>';
+  h += '        </div>';
+  h += '        <div style="display:flex; justify-content:center;">';
+  h += '          <button type="button" class="btn sm" style="border-color:var(--gold); background:' + (isChapRead ? 'var(--rose);color:#fff;' : 'var(--gold2);color:var(--ink);') + ' font-weight:600; padding:6px 18px; white-space:nowrap;" onclick="toggleCurrentBibleChapterRead()">' + (isChapRead ? '✓ Marked Read' : '✓ Read') + '</button>';
+  h += '        </div>';
+  h += '      </div>';
   h += '    </div>';
+
   h += '  </div>';
   h += '  <aside id="bibleTabsHost" class="bible-side-rail"></aside>';
   h += '</div>';
@@ -4220,6 +4222,10 @@ if (UI.bibleSubMode === 'shelf' && typeof renderBibleBookshelfView === 'function
   h += '</div>';
 
   setTimeout(loadActiveBibleText, 50);
+    setTimeout(function() {
+    if (typeof initFloatingTipInPins_ === 'function') initFloatingTipInPins_(document.getElementById('bible_reader_card'));
+  }, 60);
+
   return h;
 }
 
