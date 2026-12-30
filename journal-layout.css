@@ -1369,63 +1369,84 @@ body.pen-writing-active [contenteditable="true"] {
   pointer-events: none;
 }
 
-/* Semi-Transparent Vellum Tip-In Lightbox */
+/* Semi-Transparent Backdrop (Tap Anywhere Outside Die-Cut Shape to Close) */
 .tlc-vellum-backdrop {
   position: fixed;
   inset: 0;
   z-index: 9990;
-  background: rgba(15, 35, 45, 0.38);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
+  background: rgba(15, 35, 45, 0.28);
+  backdrop-filter: blur(1px);
+  -webkit-backdrop-filter: blur(1px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 16px;
   animation: tlcFadeIn 0.18s ease;
 }
 
 @keyframes tlcFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
 }
 
-/* Translucent Vellum Card Preserving Your Exact Stationery Artwork */
-.tlc-vellum-sheet {
+/* Die-Cut Stationery Shape Container (No Outer White Box!) */
+.tlc-diecut-wrap {
   position: relative;
   width: 100%;
-  max-width: 420px;
-  max-height: 85vh;
-  overflow-y: auto;
-  border-radius: 20px;
-  padding: 58px 34px 40px;
-  background-color: rgba(255, 252, 244, 0.86);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  border: 1.5px solid rgba(212, 175, 55, 0.75);
-  box-shadow: 0 20px 48px rgba(15, 35, 45, 0.3);
-  color: #142b44;
+  max-width: 390px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  filter: drop-shadow(0 16px 32px rgba(15, 35, 45, 0.34));
+  opacity: 0.94;
 }
 
-/* Unstretched Stationery Frame Layer */
-.tlc-vellum-art {
-  position: absolute;
-  inset: 6px;
-  background-size: contain;
-  background-position: top center;
-  background-repeat: no-repeat;
-  opacity: 0.42;
-  mix-blend-mode: multiply;
+.tlc-diecut-bg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 82vh;
+  object-fit: contain;
   pointer-events: none;
-  z-index: 0;
+  user-select: none;
 }
 
-.tlc-vellum-content {
-  position: relative;
-  z-index: 2;
-  background: rgba(255, 253, 248, 0.62);
-  border-radius: 14px;
-  padding: 14px 16px;
+/* Text Zone Positioned Inside the Safe Inner Paper Area of Each Die-Cut Shape */
+.tlc-diecut-inner {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  color: #142b44;
+  overflow: hidden;
 }
+
+.tlc-diecut-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* Floating Close Pill Tucked Cleanly at Top-Right of Die-Cut */
+.tlc-diecut-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 5;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(255, 253, 248, 0.92);
+  border: 1.5px solid #d4af37;
+  color: #142b44;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+}
+
 
 
 /* Gold Wax Seal Badge (Used on Shared Community Tip-In Cards) */
