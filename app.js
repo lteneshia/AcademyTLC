@@ -3646,6 +3646,152 @@ function openFullScheduleForPlan(planId) {
   render();
 }
 
+/* -------------------- READING PLAN "CATCH ME UP" ENGINE -------------------- */
+function getMissedReadingsForPlan_(planMeta) {
+  var rows = (typeof getPlanRowsByMeta_ === 'function') ? getPlanRowsByMeta_(planMeta) : (window._rawAdminPlan || []);
+  var doneMap = (S.adminPlanProgressById && S.adminPlanProgressById[planMeta.id]) || {};
+  var tStr = today();
+  var missed = [];
+
+  for (var i = 1; i < rows.length; i++) {
+    var r = rows[i];
+    if (!r || r.length < 2) continue;
+    var dStr = String(r[0] || '').trim();
+    if (!dStr || dStr >= tStr) continue;
+
+    [1, 2].forEach(function(col) {
+      var valTxt = String(r[col] || '').trim();
+      if (!valTxt || valTxt === 'Rest Day' || valTxt === 'None Assigned') return;
+      var k = i + '_' + col;
+      if (!doneMap[k]) {
+        missed.push({ rowIdx: i, col: col, key: k, date: dStr, passage: valTxt });
+      }
+    });
+  }
+  return missed;
+}
+
+function openCatchMeUpModal(planId) {
+  var activePlans = (typeof getActivePlansList_ === 'function') ? getActivePlansList_() : [{ id: 'group_live', title: 'Academy T.L.C. Group Plan', rows: window._rawAdminPlan || [] }];
+  var pl = activePlans.filter(function(p) { return p.id === planId; })[0];
+  if (!pl) return;
+
+  var missed = getMissedReadingsForPlan_(pl);
+  if (!missed.length) {
+    openModal('✨ All Caught Up!',
+      '<div style="text-align:center; padding:14px 6px;">' +
+      '  <div style="font-size:32px; margin-bottom:8px;">🌿</div>' +
+      '  <h3 style="color:var(--rose-d); margin:0 0 6px;">You\'re Right on Track!</h3>' +
+      '  <p class="mu sm" style="margin:0;">You have zero missed readings behind today\'s date in <b>' + esc(pl.title) + '</b>. Keep walking with Him one day at a time!</p>' +
+      '</div>',
+      '<button type="button" class="btn pri" style="width:100%;" onclick="closeModal()">Praise God</button>'
+    );
+    return;
+  }
+
+  var firstMissed = missed[0];
+  var previewList = missed.slice(0, 6).map(function(m) {
+    return '<div style="display:flex; justify-content:space-between; gap:8px; font-size:13px; padding:4px 0; border-bottom:1px dashed rgba(198,156,58,0.4);">' +
+      '<span class="mu">' + esc(fmtD(m.date) || m.date) + '</span>' +
+      '<b style="color:var(--ink);">' + esc(m.passage) + '</b>' +
+    '</div>';
+  }).join('');
+
+  var body =
+    '<p class="mu sm" style="margin-top:0;">Grace over guilt! You have <b>' + missed.length + ' unread ' + (missed.length === 1 ? 'reading' : 'readings') + '</b> from earlier dates in <b>' + esc(pl.title) + '</b>. Choose how you\'d like to catch up:</p>' +
+    '<div style="background:var(--paper2); border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:14px;">' +
+      previewList +
+      (missed.length > 6 ? '<div class="mu sm" style="text-align:center; margin-top:6px;">+ ' + (missed.length - 6) + ' more earlier readings</div>' : '') +
+    '</div>' +
+    '<div class="stack" style="gap:10px;">' +
+    '  <button type="button" class="method" onclick="runReadingCatchUp(\'' + esc(planId) + '\',\'jump\')">' +
+    '    <b>📖 Jump to Earliest Unread (' + esc(firstMissed.passage) + ')</b>' +
+    '    <span>Opens your card right at ' + esc(fmtD(firstMissed.date) || firstMissed.date) + ' so you can read at your own pace without losing your place.</span>' +
+    '  </button>' +
+    '  <button type="button" class="method" onclick="runReadingCatchUp(\'' + esc(planId) + '\',\'shift\')">' +
+    '    <b>📅 Shift Remaining Dates to Start Today</b>' +
+    '    <span>Moves your next unread day (' + esc(firstMissed.passage) + ') to today\'s date (' + esc(fmtD(today())) + ') and shifts future days forward cleanly.</span>' +
+    '  </button>' +
+    '  <button type="button" class="method" onclick="runReadingCatchUp(\'' + esc(planId) + '\',\'mark\')">' +
+    '    <b>✅ Mark Past Days Caught Up &amp; Start Fresh Today</b>' +
+    '    <span>Checks off earlier dates so you can jump straight into today\'s reading with a clean slate.</span>' +
+    '  </button>' +
+    '</div>';
+
+  openModal('✨ Catch Me Up · ' + esc(pl.title), body,
+    '<button type="button" class="btn" onclick="closeModal()">Cancel</button>'
+  );
+}
+
+function runReadingCatchUp(planId, mode) {
+  var activePlans = (typeof getActivePlansList_ === 'function') ? getActivePlansList_() : [{ id: 'group_live', title: 'Academy T.L.C. Group Plan', rows: window._rawAdminPlan || [] }];
+  var pl = activePlans.filter(function(p) { return p.id === planId; })[0];
+  if (!pl) return;
+
+  var rows = (typeof getPlanRowsByMeta_ === 'function') ? getPlanRowsByMeta_(pl) : (window._rawAdminPlan || []);
+  var missed = getMissedReadingsForPlan_(pl);
+  if (!missed.length) { closeModal(); return; }
+
+  UI.planCardIdx = UI.planCardIdx || {};
+  S.adminPlanProgressById = S.adminPlanProgressById || {};
+  var doneMap = S.adminPlanProgressById[planId] || {};
+  var tStr = today();
+
+  if (mode === 'jump') {
+    UI.planCardIdx[planId] = missed[0].rowIdx;
+    closeModal();
+    render();
+    toast('Jumped to ' + missed[0].passage + '!');
+    return;
+  }
+
+  if (mode === 'mark') {
+    missed.forEach(function(m) {
+      doneMap[m.key] = tStr;
+    });
+    S.adminPlanProgressById[planId] = doneMap;
+    put('settings', { id: 'admin_plan_progress_by_id', data: S.adminPlanProgressById }, true);
+    var todayIdx = 1;
+    for (var i = 1; i < rows.length; i++) {
+      if (String(rows[i][0] || '').trim() === tStr) { todayIdx = i; break; }
+    }
+    UI.planCardIdx[planId] = todayIdx;
+    closeModal();
+    render();
+    toast('Caught up! Ready for today\'s reading.');
+    return;
+  }
+
+  if (mode === 'shift') {
+    var startRow = missed[0].rowIdx;
+    var shiftedRows = rows.map(function(r, idx) {
+      if (idx === 0 || idx < startRow) return r.slice();
+      var copy = r.slice();
+      copy[0] = addDays(tStr, idx - startRow);
+      return copy;
+    });
+
+    // Save custom shifted schedule onto this active plan in S.settings
+    var savedPlans = (S.settings.tlc_active_plans_list && S.settings.tlc_active_plans_list.data) || activePlans;
+    savedPlans.forEach(function(item) {
+      if (item.id === planId) {
+        item.rows = shiftedRows;
+        item.customRows = shiftedRows;
+      }
+    });
+    if (planId === 'group_live') {
+      window._liveGroupPlanRows = shiftedRows;
+      window._rawAdminPlan = shiftedRows;
+    }
+    put('settings', { id: 'tlc_active_plans_list', data: savedPlans }, true);
+    UI.planCardIdx[planId] = startRow;
+    closeModal();
+    render();
+    toast('Schedule shifted! Starting fresh today with ' + missed[0].passage + '.');
+  }
+}
+
+
 function vAdminPlan() {
   var h = '<div onclick="if(event.target.tagName===\'H1\')tapSecretAdmin_()">' +
     ph('Reading Plan', '📋 Daily Focus', 'Cycle through daily readings for each active plan, or tap Full Schedule to view every date.',
@@ -3777,8 +3923,10 @@ function vAdminPlan() {
     h += '      <h3 style="margin:0; color:var(--rose-d); font-size:19px;">' + esc(pl.title) + '</h3>';
     h += '      <div class="mu sm" style="margin-top:2px;">' + esc(prog.text) + ' · <b>' + prog.pct + '%</b></div>';
     h += '    </div>';
-    h += '    <div style="display:flex; gap:6px; flex-wrap:wrap;">';
+       h += '    <div style="display:flex; gap:6px; flex-wrap:wrap;">';
+    h += '      <button type="button" class="btn sm" style="border-color:var(--rose); background:var(--blush); color:var(--rose-d); font-weight:600;" onclick="openCatchMeUpModal(\'' + esc(pl.id) + '\')">✨ Catch Me Up</button>';
     h += '      <button type="button" class="btn sm" style="border-color:var(--gold); background:var(--gold2);" onclick="openFullScheduleForPlan(\'' + esc(pl.id) + '\')">📅 Full Schedule</button>';
+
         if (activePlans.length > 1) {
 
       h += '    <button type="button" class="btn sm ghost" style="color:var(--mu);" onclick="removeActivePlanFromList(\'' + esc(pl.id) + '\')" title="Leave Plan">✕</button>';
