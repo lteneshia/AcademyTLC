@@ -3473,6 +3473,15 @@ function toggleMultiPlanCheck(planId, key) {
     delete map[key];
   } else {
     map[key] = tDate;
+    if (typeof recordPassageStringProgress === 'function') {
+      var plMeta = (typeof getActivePlansList_ === 'function') ? getActivePlansList_().filter(function(p) { return p.id === planId; })[0] : null;
+      var plRows = (plMeta && typeof getPlanRowsByMeta_ === 'function') ? getPlanRowsByMeta_(plMeta) : (window._rawAdminPlan || []);
+      var parts = String(key).split('_');
+      var rIdx = parseInt(parts[0], 10), cIdx = parseInt(parts[1], 10);
+      if (plRows[rIdx] && plRows[rIdx][cIdx]) {
+        recordPassageStringProgress(plRows[rIdx][cIdx]);
+      }
+    }
     toast('Reading marked complete!');
   }
 
@@ -3491,10 +3500,11 @@ function toggleMultiPlanCheck(planId, key) {
   }
   put('reading', rRec, true);
   if (!cfg().plan) setCfg('plan', rPlanId);
-    if (typeof syncMyFellowshipProfile_ === 'function') syncMyFellowshipProfile_();
+  if (typeof syncMyFellowshipProfile_ === 'function') syncMyFellowshipProfile_();
 
   render();
 }
+
 
 function renderMultiPlanDateReadings_(targetDate) {
   var plans = (typeof getActivePlansList_ === 'function') ? getActivePlansList_() : [{ id: 'group_live', title: 'Reading Plan', rows: window._rawAdminPlan || [] }];
@@ -4084,6 +4094,15 @@ function vBible() {
   UI.bibleVersion = UI.bibleVersion || 'KJV';
 
   var h = ph('Bible Reader', 'Holy Scripture', 'Select a translation, book, and chapter to read from your database. Choosing a verse from the dropdown menu will automatically scroll to it. Clicking a verse gives you the option to highlight it.');
+UI.bibleSubMode = UI.bibleSubMode || 'reader';
+h += '<div class="seg" style="margin-bottom:14px;">' +
+  [['reader', '📖 Read Chapter'], ['shelf', '📚 Bible Bookshelf']].map(function(t) {
+    return '<button type="button" class="' + (UI.bibleSubMode === t[0] ? 'on' : '') + '" onclick="UI.bibleSubMode=\'' + t[0] + '\';render()">' + t[1] + '</button>';
+  }).join('') +
+  '</div>';
+if (UI.bibleSubMode === 'shelf' && typeof renderBibleBookshelfView === 'function') {
+  return h + renderBibleBookshelfView();
+}
 
   var kjvStyle = UI.bibleVersion === 'KJV' ? 'background:var(--rose);color:#fff;font-weight:600;' : 'background:var(--card);color:var(--ink);';
   var bsbStyle = UI.bibleVersion === 'BSB' ? 'background:var(--rose);color:#fff;font-weight:600;' : 'background:var(--card);color:var(--ink);';
@@ -4148,6 +4167,8 @@ function vBible() {
   h += '        <div style="display:flex; justify-content:space-between; gap:10px; margin-top:20px; padding-top:14px; border-top:1px solid var(--line);">';
   h += '          <button type="button" class="btn sm" onclick="stepBibleChapter(-1)">&lsaquo; Previous Chapter</button>';
   h += '          <button type="button" class="btn sm" onclick="stepBibleChapter(1)">Next Chapter &rsaquo;</button>';
+  h += '          <button type="button" class="btn sm" style="border-color:var(--gold);background:var(--gold2);font-weight:600;" onclick="recordBibleReadingProgress(UI.bibleBook,UI.bibleChapter,\'ALL\');toast(\'Marked \' + UI.bibleBook + \' \' + UI.bibleChapter + \' read!\')">✓ Mark Chapter Read</button>';
+
   h += '        </div>';
   h += '      </div>';
   if (typeof renderBibleTipInsStrip_ === 'function') {
@@ -4502,11 +4523,15 @@ function toggleBibleHighlight() {
     toast('Highlight removed.');
   } else {
     saved[key] = 1;
+    if (typeof recordBibleReadingProgress === 'function') {
+      recordBibleReadingProgress(UI.bibleBook, UI.bibleChapter, [tv.vNum], true);
+    }
     toast('Verse highlighted!');
   }
   put('settings', { id: 'bibleHighlights', data: saved }, true);
   closeBibleVerseBar();
 }
+
 
 
 function openBibleHighlightsModal() {
