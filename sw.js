@@ -1,4 +1,4 @@
-const CACHE_NAME = 'academy-tlc-v7';
+const CACHE_NAME = 'academy-tlc-v9';
 const ASSETS = [
   './',
   './index.html',
@@ -46,13 +46,9 @@ const ASSETS = [
   './data/kjv.json',
   './data/plan.json',
   './data/strongs-hebrew.json',
-  './data/strongs-greek.json'
-];
-
+  './data/strongs-greek.json',
 
   // Root & Main Assets
-  './splash.png',
-  './icon-192.png',
   './assets/icon.png',
   './assets/splash.png',
   './assets/corner-floral.png',
@@ -98,7 +94,6 @@ const ASSETS = [
   './assets/stickers/faith-and-fellowship/people-5.jpg',
   './assets/stickers/faith-and-fellowship/people-6.jpg',
   './assets/stickers/faith-and-fellowship/people-7.jpg',
-  './assets/stickers/faith-and-fellowship/people-8.jpg',
   './assets/stickers/faith-and-fellowship/people-9.jpg',
   './assets/stickers/faith-and-fellowship/people-10.jpg',
   './assets/stickers/faith-and-fellowship/people-11.jpg',
