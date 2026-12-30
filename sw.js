@@ -31,6 +31,7 @@ const ASSETS = [
   './vision-editor.js',
   './notes-pad.js',
   './voice-tools.js',
+  './bible-bookshelf.js',
   './full-backup.js',
   './data/bsb.json',
   './data/kjv.json',
