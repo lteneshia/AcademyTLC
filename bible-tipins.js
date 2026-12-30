@@ -95,12 +95,41 @@ var TLC_STRONGS_LEXICON = [
 ];
 var TLC_TIPIN_TEMPLATES = [
   { id: 'taped-note', label: 'Washi-Taped Note', img: './assets/tipins/card-taped-note.png', iconSlot: 0 },
-  { id: 'taped-tall', label: 'Tall Lined Insert', img: './assets/tipins/card-taped-tall.png', iconSlot: 0 },
   { id: 'sticky-cream', label: 'Curled Sticky Note', img: './assets/tipins/card-sticky-cream.png', iconSlot: 1 },
   { id: 'sticky-botanical', label: 'Botanical Sticky Note', img: './assets/tipins/card-sticky-botanical.png', iconSlot: 1 },
   { id: 'envelope-open', label: 'Wax-Seal Envelope', img: './assets/tipins/card-envelope-open.png', iconSlot: 2 },
   { id: 'ribbon-bookmark', label: 'Gold Ribbon Bookmark', img: './assets/tipins/card-ribbon-bookmark.png', iconSlot: 3 }
 ];
+
+function refreshTipInPinsNow_(scopeKey) {
+  var isVision = String(scopeKey || '').indexOf('VISION|') === 0;
+  var host = document.getElementById(isVision ? 'visionBoardCanvas' : 'bible_reader_card');
+  if (!host) {
+    if (typeof renderKeepScroll_ === 'function') renderKeepScroll_();
+    else render();
+    return;
+  }
+
+  // Remove existing floating pins in this container
+  host.querySelectorAll('.tlc-tipin-pin').forEach(function (el) { el.remove(); });
+
+  // Re-inject updated pins immediately without waiting for full page re-render
+  if (typeof renderFloatingTipInPins_ === 'function') {
+    var html = renderFloatingTipInPins_(scopeKey);
+    if (html) host.insertAdjacentHTML('afterbegin', html);
+  }
+  if (typeof initFloatingTipInPins_ === 'function') {
+    initFloatingTipInPins_(host);
+  }
+
+  // Also update the toolbar counter badge if present
+  var toolbarSub = document.querySelector('.tlc-tipin-toolbar .mu.sm');
+  if (toolbarSub && !isVision) {
+    var cnt = getChapterTipIns_(null, null, scopeKey).length;
+    toolbarSub.textContent = cnt ? ('Drag pins anywhere · Tap to unfold (' + cnt + ')') : 'Pin draggable vellum notes to verses';
+  }
+}
+
 
 function getTipInBucketKey_(scopeKey) {
   if (scopeKey) return scopeKey;
@@ -326,14 +355,14 @@ function saveTipInFromModal(editIdx, customScope) {
     title: title,
     strongsRef: existing.strongsRef || '',
     body: body,
-    xPct: (typeof existing.xPct === 'number') ? existing.xPct : (76 - (list.length % 3) * 12),
-    yPct: (typeof existing.yPct === 'number') ? existing.yPct : (10 + (list.length % 5) * 14)
+    xPct: (typeof existing.xPct === 'number') ? existing.xPct : (74 - (list.length % 3) * 12),
+    yPct: (typeof existing.yPct === 'number') ? existing.yPct : (12 + (list.length % 5) * 14)
   };
   if (typeof editIdx === 'number') list[editIdx] = rec;
   else list.push(rec);
   saveChapterTipIns_(null, null, list, scope);
   closeModal();
-  renderKeepScroll_();
+  refreshTipInPinsNow_(scope);
   toast('Tip-In pinned! Drag the mini icon anywhere on the page.');
 }
 
@@ -342,9 +371,10 @@ function deleteChapterTipIn(idx, customScope) {
   var list = getChapterTipIns_(null, null, scope);
   list.splice(idx, 1);
   saveChapterTipIns_(null, null, list, scope);
-  renderKeepScroll_();
+  refreshTipInPinsNow_(scope);
   toast('Tip-In removed.');
 }
+
 
 
 function shareTipInToCommunity(idx, target) {
