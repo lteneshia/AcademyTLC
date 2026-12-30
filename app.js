@@ -4164,12 +4164,13 @@ if (UI.bibleSubMode === 'shelf' && typeof renderBibleBookshelfView === 'function
   h += '        <div id="bible_text_body" class="read" style="font-family: var(--serif); font-size: ' + fontSize + 'px; line-height: 1.65; color: var(--ink);">';
   h += '          <p class="mu">Select a passage above to load text details.</p>';
   h += '        </div>';
-  h += '        <div style="display:flex; justify-content:space-between; gap:10px; margin-top:20px; padding-top:14px; border-top:1px solid var(--line);">';
-  h += '          <button type="button" class="btn sm" onclick="stepBibleChapter(-1)">&lsaquo; Previous Chapter</button>';
-  h += '          <button type="button" class="btn sm" onclick="stepBibleChapter(1)">Next Chapter &rsaquo;</button>';
-  h += '          <button type="button" class="btn sm" style="border-color:var(--gold);background:var(--gold2);font-weight:600;" onclick="recordBibleReadingProgress(UI.bibleBook,UI.bibleChapter,\'ALL\');toast(\'Marked \' + UI.bibleBook + \' \' + UI.bibleChapter + \' read!\')">✓ Mark Chapter Read</button>';
+         h += '        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-top:20px; padding-top:14px; border-top:1px solid var(--line);">';
+        h += '          <button type="button" class="btn sm" style="white-space:nowrap;" onclick="stepBibleChapter(-1)">&lsaquo; Prev</button>';
+        h += '          <button type="button" class="btn sm" style="border-color:var(--gold);background:var(--gold2);font-weight:600;white-space:nowrap;" onclick="recordBibleReadingProgress(UI.bibleBook,UI.bibleChapter,\'ALL\');toast(\'Marked \' + UI.bibleBook + \' \' + UI.bibleChapter + \' read!\')">✓ Mark Read</button>';
+        h += '          <button type="button" class="btn sm" style="white-space:nowrap;" onclick="window.scrollTo({top:0,behavior:\'smooth\'})">&uarr; Top</button>';
+        h += '          <button type="button" class="btn sm" style="white-space:nowrap;" onclick="stepBibleChapter(1)">Next &rsaquo;</button>';
+        h += '        </div>';
 
-  h += '        </div>';
   h += '      </div>';
   if (typeof renderBibleTipInsStrip_ === 'function') {
     h += renderBibleTipInsStrip_(UI.bibleBook, UI.bibleChapter);
