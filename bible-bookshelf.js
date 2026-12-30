@@ -135,33 +135,35 @@
     window._tlcBookshelfStats = { byBook: stats, booksDone: totalBooksDone, overallPct: overallPct };
     return window._tlcBookshelfStats;
   };
-  /* -------------------- 2. WATERCOLOR BOOKSHELF VIEW RENDERER -------------------- */
-  function renderShelfSection_(titleText, bookNames, statsByBook, startIdxOffset) {
-    // Split books evenly across 3 wooden shelves (just like your watercolor illustration)
-    var perShelf = Math.ceil(bookNames.length / 3);
-    var shelves = [
-      bookNames.slice(0, perShelf),
-      bookNames.slice(perShelf, perShelf * 2),
-      bookNames.slice(perShelf * 2)
-    ];
+   /* -------------------- 2. WATERCOLOR BOOKSHELF VIEW RENDERER -------------------- */
+  function renderShelfSection_(titleText, bookNames, statsByBook, startIdxOffset, rowSizes) {
+    var shelves = [];
+    var cursor = 0;
+    (rowSizes || [Math.ceil(bookNames.length / 3), Math.ceil(bookNames.length / 3), bookNames.length]).forEach(function (cnt) {
+      shelves.push(bookNames.slice(cursor, cursor + cnt));
+      cursor += cnt;
+    });
 
     var html = '<div class="tlc-bookshelf-arch">';
+    html += '  <div class="tlc-shelf-floral-tl"></div>';
+    html += '  <div class="tlc-shelf-floral-tr"></div>';
     html += '  <div class="tlc-shelf-banner"><span>' + esc(titleText) + '</span></div>';
 
     shelves.forEach(function (rowBooks, sIdx) {
       html += '  <div class="tlc-shelf-row">';
       html += '    <div class="tlc-shelf-books">';
       rowBooks.forEach(function (bk, bIdx) {
-        var globalIdx = startIdxOffset + sIdx * perShelf + bIdx;
+        var globalIdx = startIdxOffset + sIdx * 13 + bIdx;
         var pal = SPINE_PALETTE[globalIdx % SPINE_PALETTE.length];
         var st = statsByBook[bk] || { pct: 0, done: false };
-        var tilt = (bIdx === 2 || bIdx === rowBooks.length - 1) ? ' tlc-spine-tilt' : '';
+        var tilt = (bIdx === 3 || bIdx === rowBooks.length - 1) ? ' tlc-spine-tilt' : '';
         var doneCls = st.done ? ' is-complete' : '';
 
         html += '<button type="button" class="tlc-book-spine' + tilt + doneCls + '" ' +
           'style="--sp-bg:' + pal.bg + ';--sp-fg:' + pal.fg + ';--sp-bd:' + pal.border + ';--sp-h:' + pal.h + 'px;--sp-pct:' + st.pct + '%;" ' +
           'title="' + esc(bk) + ' · ' + st.pct + '% read" ' +
           'onclick="openBookFromBookshelf(\'' + esc(bk) + '\')">';
+        html += '  <span class="tlc-spine-cap"></span>';
         html += '  <span class="tlc-spine-fill"></span>';
         if (st.done) {
           html += '<span class="tlc-spine-crown">✓</span>';
@@ -169,6 +171,7 @@
           html += '<span class="tlc-spine-pct">' + st.pct + '%</span>';
         }
         html += '  <span class="tlc-spine-title">' + esc(bk) + '</span>';
+        html += '  <span class="tlc-spine-band"></span>';
         html += '</button>';
       });
       html += '    </div>';
@@ -176,7 +179,10 @@
       html += '  </div>';
     });
 
-    html += '  <div class="tlc-shelf-footer"><span>🕊️</span><span>✝️</span></div>';
+    html += '  <div class="tlc-shelf-footer">' +
+      '<span class="tlc-shelf-dove">🕊️</span>' +
+      '<svg width="24" height="30" viewBox="0 0 24 30" aria-hidden="true"><path d="M10 2h4v7h7v4h-7v15h-4V13H3V9h7z" fill="#c99b38" stroke="#8a6518" stroke-width="1"/></svg>' +
+      '</div>';
     html += '</div>';
     return html;
   }
@@ -215,8 +221,8 @@
     h += '</div>';
 
     h += '<div class="tlc-bookshelves-grid">';
-    h += renderShelfSection_('OLD TESTAMENT', otBooks, stats.byBook, 0);
-    h += renderShelfSection_('NEW TESTAMENT', ntBooks, stats.byBook, 39);
+    h += renderShelfSection_('OLD TESTAMENT', otBooks, stats.byBook, 0, [14, 13, 12]);
+    h += renderShelfSection_('NEW TESTAMENT', ntBooks, stats.byBook, 39, [9, 9, 9]);
     h += '</div>';
     return h;
   };
