@@ -1632,14 +1632,16 @@ body.pen-writing-active [contenteditable="true"] {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: clamp(8.5px, 1.55vw, 12px);
+  font-size: clamp(7.5px, 1.35vw, 11px);
   font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-height: 86%;
+  max-height: 92%;
 }
+
 
 .tlc-spine-crown,
 .tlc-spine-pct {
