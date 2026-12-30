@@ -1,11 +1,13 @@
-const CACHE_NAME = 'academy-tlc-v20';
+const CACHE_NAME = 'academy-tlc-v7';
 const ASSETS = [
   './',
   './index.html',
-  './manifest.json',
   './styles.css',
   './journal-layout.css',
   './stationery-cards.css',
+  './manifest.json',
+  './icon-192.png',
+  './splash.png',
   './bible-tabs.js',
   './stickers.js',
   './journal-tabs.js',
@@ -13,8 +15,8 @@ const ASSETS = [
   './daily-spread.js',
   './app.js',
   './reading-plans.js',
-  './community-fellowship.js'
-  './bible-tipins.js'
+  './community-fellowship.js',
+  './bible-tipins.js',
   './journal-polish.js',
   './monthly-focus.js',
   './study-bookshelf.js',
@@ -28,11 +30,15 @@ const ASSETS = [
   './vision-verse-picker.js',
   './vision-editor.js',
   './notes-pad.js',
-  './voice-tools.js',  
+  './voice-tools.js',
   './full-backup.js',
-  './bsb.json',
-  './kjv.json',
-  './plan.json',
+  './data/bsb.json',
+  './data/kjv.json',
+  './data/plan.json',
+  './data/strongs-hebrew.json',
+  './data/strongs-greek.json'
+];
+
 
   // Root & Main Assets
   './splash.png',
