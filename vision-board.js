@@ -350,7 +350,9 @@ window.vVisionBoard = function() {
   h += '      <label class="btn sm" style="cursor:pointer;margin:0;">📷 Photo<input type="file" accept="image/*" style="display:none;" onchange="uploadVisionImage(this)"></label>';
   h += '      <button type="button" class="btn sm" onclick="addVisionTextBox()">✍️ Text</button>';
   h += '      <button type="button" class="btn sm" onclick="openVisionVersePicker()">📖 Verse</button>';
-  h += '      <button type="button" class="btn sm pri" onclick="openVisionStickers()">✦ Stickers</button>';
+    h += '      <button type="button" class="btn sm pri" onclick="openVisionStickers()">✦ Stickers</button>';
+  h += '      <button type="button" class="btn sm" style="border-color:var(--gold);background:var(--gold2);font-weight:600;" onclick="openTipInEditorModal(null,\'VISION|BOARD\')">📌 + Vellum Tip-In</button>';
+
   h += '      <button type="button" class="btn sm" style="border-color:#c69c3a;" onclick="exportVisionBoardImage()">📥 Save Image</button>';
   h += '    </div>';
   h += '  </div>';
@@ -387,6 +389,10 @@ window.vVisionBoard = function() {
     : 'background-color:#fffdf8;background-image:none;';
 
   h += '<div id="visionBoardCanvas" style="position:relative;width:100%;min-height:660px;border:1.5px solid rgba(197,155,72,0.65);border-radius:18px;overflow:hidden;touch-action:pan-y;' + dotBg + '">';
+  if (typeof renderFloatingTipInPins_ === 'function') {
+    h += renderFloatingTipInPins_('VISION|BOARD');
+  }
+
   if (!st.items.length) {
     h += '<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;pointer-events:none;opacity:0.65;">';
     h += '  <div style="font-family:\'Pinyon Script\',cursive !important;font-size:2rem;color:#0f4a53;">Write the vision &amp; make it plain</div>';
@@ -419,9 +425,15 @@ window.vVisionBoard = function() {
     }
     h += '</div>';
   });
-  h += '</div>';
+   h += '</div>';
+  setTimeout(function() {
+    if (typeof initFloatingTipInPins_ === 'function') {
+      initFloatingTipInPins_(document.getElementById('visionBoardCanvas'));
+    }
+  }, 40);
   return h;
 };
+
 document.addEventListener('pointerdown', function(e) {
   var canvas = document.getElementById('visionBoardCanvas');
   if (!canvas) return;
