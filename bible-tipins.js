@@ -203,8 +203,6 @@ function initFloatingTipInPins_(containerEl) {
   });
 
   pins.forEach(function (pin) {
-
-  pins.forEach(function (pin) {
     var startX = 0, startY = 0, origLeft = 0, origTop = 0, moved = false;
 
     pin.onpointerdown = function (e) {
@@ -253,6 +251,7 @@ function initFloatingTipInPins_(containerEl) {
     };
   });
 }
+
 window._cleanDieCutCache = window._cleanDieCutCache || {};
 
 /* Flood-fills outer white pixels from the 4 corners so only the die-cut stationery shape remains */
@@ -287,7 +286,7 @@ function getCleanDieCutUrl_(src, cb) {
         if (cur < 0 || cur >= w * h || visited[cur]) continue;
         visited[cur] = 1;
         if (!isOuterWhite(cur)) continue;
-        d[cur * 4 + 3] = 0; // Make outer white transparent while preserving inner cream paper!
+        d[cur * 4 + 3] = 0;
         var x = cur % w;
         if (x > 0) stack.push(cur - 1);
         if (x < w - 1) stack.push(cur + 1);
@@ -364,51 +363,6 @@ function openTipInVellumViewer_(scopeKey, idx) {
   });
 }
 
-
-function openTipInVellumViewer_(scopeKey, idx) {
-  var list = getChapterTipIns_(null, null, scopeKey);
-  var ti = list[idx];
-  if (!ti) return;
-  var tpl = getTipInTemplateMeta_(ti.templateId || 'taped-note');
-  var isBibleScope = scopeKey.indexOf('VISION|') !== 0;
-
-  var existing = document.getElementById('tlc_active_vellum_overlay');
-  if (existing) existing.remove();
-
-  var overlay = document.createElement('div');
-  overlay.id = 'tlc_active_vellum_overlay';
-  overlay.className = 'tlc-vellum-backdrop';
-  overlay.onclick = function (e) { if (e.target === overlay) overlay.remove(); };
-
-  var shareBtns = isBibleScope
-    ? '<button type="button" class="btn sm" style="padding:3px 8px; font-size:11px; border-color:var(--gold); background:var(--gold2);" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();shareTipInToCommunity(' + idx + ',\'lounge\')">☕ Lounge</button>' +
-      '<button type="button" class="btn sm" style="padding:3px 8px; font-size:11px;" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();shareTipInToCommunity(' + idx + ',\'friend\')">💌 Friend</button>'
-    : '';
-
-  getCleanDieCutUrl_(tpl.img, function (cleanImg) {
-    overlay.innerHTML =
-      '<div class="tlc-diecut-wrap">' +
-      '  <button type="button" class="tlc-diecut-close" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove()">✕</button>' +
-      '  <img src="' + cleanImg + '" alt="" class="tlc-diecut-bg">' +
-      '  <div class="tlc-diecut-inner" style="' + getDieCutSafeInset_(tpl.id) + '">' +
-      '    <div class="tlc-diecut-scroll">' +
-      '      <div class="ey" style="font-size:9.5px; color:#1b6b78;">' + esc(isBibleScope ? scopeKey.replace('|', ' ') : 'Vision Board') + '</div>' +
-      '      <h3 style="font-family:var(--serif); font-size:18.5px; color:#8b3a2b; margin:1px 0 6px;">' + esc(ti.title || 'Bible Tip-In') + '</h3>' +
-      (ti.strongsRef ? '<div style="font-size:11.5px; font-weight:700; color:#1b6b78; margin-bottom:4px;">' + esc(ti.strongsRef) + '</div>' : '') +
-      '      <div style="font-family:var(--serif); font-size:15px; line-height:1.48; color:#142b44; white-space:pre-wrap;">' + nl(ti.body || '') + '</div>' +
-      '    </div>' +
-      '    <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; flex-wrap:wrap; padding-top:6px; margin-top:6px; border-top:1px dashed rgba(198,156,58,0.65);">' +
-      '      <div style="display:flex; gap:4px;">' + shareBtns + '</div>' +
-      '      <div style="display:flex; gap:4px;">' +
-      '        <button type="button" class="btn sm ghost" style="padding:3px 6px; font-size:11px;" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();openTipInEditorModal(' + idx + ',\'' + esc(scopeKey) + '\')">Edit</button>' +
-      '        <button type="button" class="btn sm ghost" style="padding:3px 6px; font-size:11px; color:var(--rose);" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();deleteChapterTipIn(' + idx + ',\'' + esc(scopeKey) + '\')">✕</button>' +
-      '      </div>' +
-      '    </div>' +
-      '  </div>' +
-      '</div>';
-    document.body.appendChild(overlay);
-  });
-}
 
 
 function openTipInEditorModal(editIdx, customScope) {
