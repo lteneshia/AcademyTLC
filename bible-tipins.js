@@ -194,6 +194,16 @@ function renderFloatingTipInPins_(scopeKey) {
 function initFloatingTipInPins_(containerEl) {
   if (!containerEl) return;
   var pins = containerEl.querySelectorAll('.tlc-tipin-pin');
+  if (!pins.length) return;
+
+  getCleanDieCutUrl_('./assets/tipins/tipin-icons.png', function (cleanStripUrl) {
+    pins.forEach(function (p) {
+      p.style.backgroundImage = 'url("' + cleanStripUrl + '")';
+    });
+  });
+
+  pins.forEach(function (pin) {
+
   pins.forEach(function (pin) {
     var startX = 0, startY = 0, origLeft = 0, origTop = 0, moved = false;
 
@@ -297,43 +307,63 @@ function getCleanDieCutUrl_(src, cb) {
   img.src = src;
 }
 
-/* Safe inner text insets tailored to each die-cut stationery silhouette */
+/* Tightened safe inner writing zones so text & buttons stay cleanly inside the gold frame */
 function getDieCutSafeInset_(tplId) {
   var map = {
-    'ribbon-bookmark': 'top:21%; bottom:19%; left:18%; right:18%;',
-    'envelope-open': 'top:28%; bottom:26%; left:15%; right:15%;',
-    'sticky-botanical': 'top:16%; bottom:22%; left:16%; right:16%;',
-    'sticky-cream': 'top:16%; bottom:22%; left:16%; right:16%;',
-    'taped-note': 'top:19%; bottom:15%; left:15%; right:15%;'
+    'ribbon-bookmark': 'top:24%; bottom:22%; left:22%; right:22%;',
+    'envelope-open': 'top:33%; bottom:29%; left:18%; right:18%;',
+    'sticky-botanical': 'top:21%; bottom:24%; left:18%; right:18%;',
+    'sticky-cream': 'top:20%; bottom:24%; left:18%; right:18%;',
+    'taped-note': 'top:22%; bottom:18%; left:18%; right:18%;'
   };
-  return map[tplId] || 'top:18%; bottom:18%; left:16%; right:16%;';
+  return map[tplId] || 'top:21%; bottom:20%; left:18%; right:18%;';
 }
 
-function openBookOverviewVellumModal(book) {
-  var info = TLC_BOOK_INFO[book] || ['Inspired Author', 'Biblical Era', 'God\'s living Word pointing to Christ.'];
+function openTipInVellumViewer_(scopeKey, idx) {
+  var list = getChapterTipIns_(null, null, scopeKey);
+  var ti = list[idx];
+  if (!ti) return;
+  var tpl = getTipInTemplateMeta_(ti.templateId || 'taped-note');
+  var isBibleScope = scopeKey.indexOf('VISION|') !== 0;
+
+  var existing = document.getElementById('tlc_active_vellum_overlay');
+  if (existing) existing.remove();
+
   var overlay = document.createElement('div');
+  overlay.id = 'tlc_active_vellum_overlay';
   overlay.className = 'tlc-vellum-backdrop';
   overlay.onclick = function (e) { if (e.target === overlay) overlay.remove(); };
 
-  getCleanDieCutUrl_('./assets/tipins/card-ribbon-bookmark.png', function (cleanImg) {
+  var shareBtns = isBibleScope
+    ? '<button type="button" class="btn sm" style="padding:2px 7px; font-size:10px; border-color:var(--gold); background:var(--gold2);" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();shareTipInToCommunity(' + idx + ',\'lounge\')">☕ Lounge</button>' +
+      '<button type="button" class="btn sm" style="padding:2px 7px; font-size:10px;" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();shareTipInToCommunity(' + idx + ',\'friend\')">💌 Friend</button>'
+    : '';
+
+  getCleanDieCutUrl_(tpl.img, function (cleanImg) {
     overlay.innerHTML =
-      '<div class="tlc-diecut-wrap" style="max-width:340px;">' +
-      '  <button type="button" class="tlc-diecut-close" onclick="this.closest(\'.tlc-vellum-backdrop\').remove()">✕</button>' +
+      '<div class="tlc-diecut-wrap">' +
+      '  <button type="button" class="tlc-diecut-close" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove()">✕</button>' +
       '  <img src="' + cleanImg + '" alt="" class="tlc-diecut-bg">' +
-      '  <div class="tlc-diecut-inner" style="' + getDieCutSafeInset_('ribbon-bookmark') + '">' +
+      '  <div class="tlc-diecut-inner" style="' + getDieCutSafeInset_(tpl.id) + '">' +
       '    <div class="tlc-diecut-scroll">' +
-      '      <div class="ey" style="font-size:10px; color:#1b6b78; text-align:center;">Book Overview</div>' +
-      '      <h3 style="font-family:var(--serif); color:#8b3a2b; margin:2px 0 8px; text-align:center; font-size:20px;">' + esc(book) + '</h3>' +
-      '      <div style="font-size:12px; background:rgba(244,239,230,0.75); padding:6px 8px; border-radius:8px; margin-bottom:8px; text-align:center;">' +
-      '        <b>' + esc(info[0]) + '</b> · ' + esc(info[1]) +
+      '      <div class="ey" style="font-size:9px; letter-spacing:0.08em; color:#1b6b78;">' + esc(isBibleScope ? scopeKey.replace('|', ' ') : 'Vision Board') + '</div>' +
+      '      <h3 style="font-family:var(--serif); font-size:17px; line-height:1.25; color:#8b3a2b; margin:2px 0 6px;">' + esc(ti.title || 'Bible Tip-In') + '</h3>' +
+      (ti.strongsRef ? '<div style="font-size:11px; font-weight:700; color:#1b6b78; margin-bottom:4px;">' + esc(ti.strongsRef) + '</div>' : '') +
+      '      <div style="font-family:var(--serif); font-size:14px; line-height:1.45; color:#142b44; white-space:pre-wrap;">' + nl(ti.body || '') + '</div>' +
+      '    </div>' +
+      '    <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; flex-wrap:wrap; padding-top:5px; margin-top:5px; border-top:1px dashed rgba(198,156,58,0.6);">' +
+      '      <div style="display:flex; gap:4px;">' + shareBtns + '</div>' +
+      '      <div style="display:flex; gap:3px;">' +
+      '        <button type="button" class="btn sm ghost" style="padding:2px 6px; font-size:10px;" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();openTipInEditorModal(' + idx + ',\'' + esc(scopeKey) + '\')">Edit</button>' +
+      '        <button type="button" class="btn sm ghost" style="padding:2px 6px; font-size:10px; color:var(--rose);" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();deleteChapterTipIn(' + idx + ',\'' + esc(scopeKey) + '\')">✕</button>' +
       '      </div>' +
-      '      <p style="font-family:var(--serif); font-size:14.5px; line-height:1.45; margin:0; text-align:center;">' + esc(info[2]) + '</p>' +
       '    </div>' +
       '  </div>' +
       '</div>';
     document.body.appendChild(overlay);
   });
 }
+
 
 function openTipInVellumViewer_(scopeKey, idx) {
   var list = getChapterTipIns_(null, null, scopeKey);
