@@ -34,6 +34,7 @@ const ASSETS = [
   './bible-bookshelf.js',
   './assets/shelf-empty-ot.png',
   './assets/shelf-empty-nt.png',
+  './global-search.js',
   './full-backup.js',
   './data/bsb.json',
   './data/kjv.json',
