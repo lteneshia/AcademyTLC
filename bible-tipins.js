@@ -93,174 +93,259 @@ var TLC_STRONGS_LEXICON = [
   { num: 'H3444', lang: 'Hebrew', word: 'יְשׁוּעָה', translit: 'yĕshûʿāh', pron: 'yesh-oo\'-aw', def: 'Salvation, deliverance, victory, and rescue—the Hebrew root of the name Jesus (Isa. 12:2).' },
   { num: 'H6960', lang: 'Hebrew', word: 'קָוָה', translit: 'qāvāh', pron: 'kaw-vaw\'', def: 'To wait eagerly with hopeful expectation, binding oneself to God for renewed strength (Isa. 40:31).' }
 ];
-function getChapterTipIns_(book, chap) {
-  var all = (S.settings.bibleTipIns && S.settings.bibleTipIns.data) || {};
-  return all[book + '|' + chap] || [];
+var TLC_TIPIN_TEMPLATES = [
+  { id: 'taped-note', label: 'Washi-Taped Note', img: './assets/tipins/card-taped-note.png', iconSlot: 0 },
+  { id: 'taped-tall', label: 'Tall Lined Insert', img: './assets/tipins/card-taped-tall.png', iconSlot: 0 },
+  { id: 'sticky-cream', label: 'Curled Sticky Note', img: './assets/tipins/card-sticky-cream.png', iconSlot: 1 },
+  { id: 'sticky-botanical', label: 'Botanical Sticky Note', img: './assets/tipins/card-sticky-botanical.png', iconSlot: 1 },
+  { id: 'envelope-open', label: 'Wax-Seal Envelope', img: './assets/tipins/card-envelope-open.png', iconSlot: 2 },
+  { id: 'ribbon-bookmark', label: 'Gold Ribbon Bookmark', img: './assets/tipins/card-ribbon-bookmark.png', iconSlot: 3 }
+];
+
+function getTipInBucketKey_(scopeKey) {
+  if (scopeKey) return scopeKey;
+  return (UI.bibleBook || 'Genesis') + '|' + String(UI.bibleChapter || '1');
 }
 
-function saveChapterTipIns_(book, chap, list) {
+function getChapterTipIns_(book, chap, customScope) {
   var all = (S.settings.bibleTipIns && S.settings.bibleTipIns.data) || {};
-  all[book + '|' + chap] = list;
+  var k = customScope || (book + '|' + chap);
+  return all[k] || [];
+}
+
+function saveChapterTipIns_(book, chap, list, customScope) {
+  var all = (S.settings.bibleTipIns && S.settings.bibleTipIns.data) || {};
+  var k = customScope || (book + '|' + chap);
+  all[k] = list;
   put('settings', { id: 'bibleTipIns', data: all }, true);
 }
 
-function toggleTipInFold(domId) {
-  var el = document.getElementById(domId);
-  if (el) el.classList.toggle('open');
+function getTipInTemplateMeta_(tplId) {
+  for (var i = 0; i < TLC_TIPIN_TEMPLATES.length; i++) {
+    if (TLC_TIPIN_TEMPLATES[i].id === tplId) return TLC_TIPIN_TEMPLATES[i];
+  }
+  return TLC_TIPIN_TEMPLATES[0];
 }
 
+/* Compact Top Bar for Book Overview, + Tip-In, and Strong's */
 function renderBibleTipInsStrip_(book, chap) {
-  var info = TLC_BOOK_INFO[book] || ['Inspired Author', 'Biblical Era', 'God\'s living Word pointing to Christ.'];
   var tipIns = getChapterTipIns_(book, chap);
-
-  var h = '<aside class="bible-wide-margin">';
-  h += '  <div class="tlc-margin-header">';
-  h += '    <span class="ey" style="color:var(--rose-d); font-weight:700; font-size:11px;">✒️ Margin &amp; Tip-Ins</span>';
-  h += '    <div style="display:flex; gap:6px; flex-wrap:wrap;">';
-  h += '      <button type="button" class="btn sm" style="padding:5px 10px; font-size:12px; border-color:var(--gold); background:#fffdf8;" onclick="openTipInEditorModal()">+ Tip-In</button>';
-  h += '      <button type="button" class="btn sm" style="padding:5px 10px; font-size:12px; border-color:var(--rose); background:var(--blush); color:var(--rose-d);" onclick="openStrongsModal()">🔍 Strong\'s</button>';
-  h += '    </div>';
+  var h = '<div class="tlc-tipin-toolbar">';
+  h += '  <div style="display:flex; gap:6px; flex-wrap:wrap;">';
+  h += '    <button type="button" class="btn sm" style="border-color:var(--gold); background:#fffdf8; font-weight:600;" onclick="openBookOverviewVellumModal(\'' + esc(book) + '\')">📜 Book Info</button>';
+  h += '    <button type="button" class="btn sm pri" onclick="openTipInEditorModal()">📌 + Tip-In</button>';
+  h += '    <button type="button" class="btn sm" style="border-color:var(--rose); background:var(--blush); color:var(--rose-d); font-weight:600;" onclick="openStrongsModal()">🔍 Strong\'s</button>';
   h += '  </div>';
-
-  // 1. Deckle-Edge Cream Parchment Book Overview With Gold Wax Seal
-  h += '  <div class="tlc-parchment-note">';
-  h += '    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:8px;">';
-  h += '      <div>';
-  h += '        <div class="ey" style="font-size:10px; color:var(--sage);">Book Overview</div>';
-  h += '        <b style="font-family:var(--serif); font-size:17px; color:var(--rose-d);">' + esc(book) + '</b>';
-  h += '      </div>';
-  h += '      <span class="tlc-wax-seal" title="Academy T.L.C. Seal">T.L.C.</span>';
-  h += '    </div>';
-  h += '    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px; font-size:12.5px; background:var(--paper2); padding:6px 8px; border-radius:8px;">';
-  h += '      <div><span class="mu sm" style="display:block;font-size:10px;">Author</span><b>' + esc(info[0]) + '</b></div>';
-  h += '      <div><span class="mu sm" style="display:block;font-size:10px;">Date</span><b>' + esc(info[1]) + '</b></div>';
-  h += '    </div>';
-  h += '    <div style="font-size:13.5px; font-family:var(--serif); line-height:1.45; color:var(--ink);">' + esc(info[2]) + '</div>';
-  h += '  </div>';
-
-  // 2. User's Custom Realistic Paper Tip-Ins
-  tipIns.forEach(function(ti, idx) {
-    var styleType = ti.cardStyle || (ti.icon === '🔍' ? 'envelope' : ti.icon === '🙏' ? 'floral' : 'parchment');
-    var actionsHtml =
-      '<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-top:10px; padding-top:8px; border-top:1px dashed rgba(198,156,58,0.45);">' +
-      '  <div style="display:flex; gap:5px; flex-wrap:wrap;">' +
-      '    <button type="button" class="btn sm" style="padding:3px 8px; font-size:11.5px; border-color:var(--gold); background:var(--gold2);" onclick="shareTipInToCommunity(' + idx + ',\'lounge\')">☕ Lounge</button>' +
-      '    <button type="button" class="btn sm" style="padding:3px 8px; font-size:11.5px;" onclick="shareTipInToCommunity(' + idx + ',\'friend\')">💌 Friend</button>' +
-      '  </div>' +
-      '  <div style="display:flex; gap:4px;">' +
-      '    <button type="button" class="btn sm ghost" style="padding:3px 7px; font-size:11.5px;" onclick="openTipInEditorModal(' + idx + ')">Edit</button>' +
-      '    <button type="button" class="btn sm ghost" style="padding:3px 7px; font-size:11.5px; color:var(--rose);" onclick="deleteChapterTipIn(' + idx + ')">✕</button>' +
-      '  </div>' +
-      '</div>';
-
-    if (styleType === 'envelope') {
-      var envId = 'tlc_env_' + idx;
-      h += '  <div id="' + envId + '" class="tlc-envelope-card open">';
-      h += '    <div class="tlc-envelope-flap"></div>';
-      h += '    <div class="tlc-envelope-insert">';
-      if (ti.strongsRef) {
-        h += '    <div style="font-size:11.5px; font-weight:700; color:var(--rose-d); margin-bottom:3px;">' + esc(ti.strongsRef) + '</div>';
-      }
-      h += '      <div style="font-family:var(--serif); font-size:14.5px; line-height:1.5; color:var(--ink); white-space:pre-wrap;">' + nl(ti.body) + '</div>';
-      h +=        actionsHtml;
-      h += '    </div>';
-      h += '    <div class="tlc-envelope-pocket" onclick="document.getElementById(\'' + envId + '\').classList.toggle(\'open\')">';
-      h += '      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">';
-      h += '        <span style="font-size:13px; font-weight:600;">✉️ ' + esc(ti.title) + '</span>';
-      h += '        <span style="font-size:10.5px; opacity:0.85;">Tap Pocket</span>';
-      h += '      </div>';
-      h += '    </div>';
-      h += '  </div>';
-    } else if (styleType === 'floral') {
-      h += '  <div class="tlc-floral-tipin">';
-      h += '    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">';
-      h += '      <b style="font-family:var(--serif); font-size:15.5px; color:var(--rose-d);">🌸 ' + esc(ti.title) + '</b>';
-      h += '      <span style="font-size:14px;" title="Gold Paperclip">📎</span>';
-      h += '    </div>';
-      if (ti.strongsRef) {
-        h += '  <div style="font-size:11.5px; font-weight:700; color:var(--sage); margin-bottom:4px;">' + esc(ti.strongsRef) + '</div>';
-      }
-      h += '    <div style="font-family:var(--serif); font-style:italic; font-size:15px; line-height:1.5; color:var(--ink); white-space:pre-wrap;">' + nl(ti.body) + '</div>';
-      h +=      actionsHtml;
-      h += '  </div>';
-    } else {
-      h += '  <div class="tlc-parchment-note">';
-      h += '    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">';
-      h += '      <b style="font-family:var(--serif); font-size:15.5px; color:var(--rose-d);">📜 ' + esc(ti.title) + '</b>';
-      h += '      <span class="tlc-wax-seal" style="width:28px; height:28px; font-size:8.5px;">TLC</span>';
-      h += '    </div>';
-      if (ti.strongsRef) {
-        h += '  <div style="font-size:11.5px; font-weight:700; color:var(--rose-d); margin-bottom:4px;">' + esc(ti.strongsRef) + '</div>';
-      }
-      h += '    <div style="font-family:var(--serif); font-size:14.5px; line-height:1.5; color:var(--ink); white-space:pre-wrap;">' + nl(ti.body) + '</div>';
-      h +=      actionsHtml;
-      h += '  </div>';
-    }
-  });
-
-  if (!tipIns.length) {
-    h += '  <div style="text-align:center; padding:12px 8px; border:1px dashed rgba(198,156,58,0.55); border-radius:12px; color:var(--mu); font-size:12.5px;">';
-    h += '    Pin a pocket envelope note, floral prayer card, or Strong\'s word study into the margin of <b>' + esc(book + ' ' + chap) + '</b>.';
-    h += '  </div>';
-  }
-
-  h += '</aside>';
+  h += '  <span class="mu sm" style="font-size:11.5px;">' + (tipIns.length ? ('Drag pins anywhere · Tap to unfold (' + tipIns.length + ')') : 'Pin draggable vellum notes to verses') + '</span>';
+  h += '</div>';
   return h;
 }
 
-function openTipInEditorModal(editIdx) {
-  var list = getChapterTipIns_(UI.bibleBook, UI.bibleChapter);
-  var item = (typeof editIdx === 'number' && list[editIdx]) ? list[editIdx] : { cardStyle: 'envelope', icon: '✉️', title: '', body: '' };
-  var curStyle = item.cardStyle || 'envelope';
+/* Renders Draggable Mini Stationery Pins Inside Either Bible Card or Vision Board */
+function renderFloatingTipInPins_(scopeKey) {
+  var list = getChapterTipIns_(null, null, scopeKey);
+  if (!list.length) return '';
 
-  var body = '<div class="f2">' +
-    '  <div class="f"><span>Stationery Style</span><select id="ti_style">' +
-    '    <option value="envelope"' + (curStyle === 'envelope' ? ' selected' : '') + '>✉️ Folded Pocket Envelope</option>' +
-    '    <option value="floral"' + (curStyle === 'floral' ? ' selected' : '') + '>🌸 Floral Prayer Card</option>' +
-    '    <option value="parchment"' + (curStyle === 'parchment' ? ' selected' : '') + '>📜 Wax-Seal Parchment</option>' +
-    '  </select></div>' +
-    '  <div class="f"><span>Tip-In Title</span><input type="text" id="ti_title" value="' + esc(item.title) + '" placeholder="e.g., Greek Word Study"></div>' +
+  return list.map(function (ti, idx) {
+    var tpl = getTipInTemplateMeta_(ti.templateId || 'taped-note');
+    var slot = (typeof ti.iconSlot === 'number') ? ti.iconSlot : tpl.iconSlot;
+    var x = (typeof ti.xPct === 'number') ? ti.xPct : (78 - (idx % 3) * 14);
+    var y = (typeof ti.yPct === 'number') ? ti.yPct : (12 + idx * 14);
+    x = Math.max(2, Math.min(86, x));
+    y = Math.max(2, Math.min(88, y));
+
+    return '<div class="tlc-tipin-pin" data-scope="' + esc(scopeKey) + '" data-idx="' + idx + '" data-icon-slot="' + slot + '" ' +
+      'style="left:' + x + '%; top:' + y + '%;" title="' + esc(ti.title || 'Bible Tip-In') + ' (Drag to move · Tap to open)">' +
+      '<span class="tlc-tipin-pin-badge">' + esc(ti.title || 'Tip-In') + '</span>' +
+      '</div>';
+  }).join('');
+}
+
+/* Attaches Smooth Drag-and-Drop + Tap-to-Open Listeners to All Floating Pins */
+function initFloatingTipInPins_(containerEl) {
+  if (!containerEl) return;
+  var pins = containerEl.querySelectorAll('.tlc-tipin-pin');
+  pins.forEach(function (pin) {
+    var startX = 0, startY = 0, origLeft = 0, origTop = 0, moved = false;
+
+    pin.onpointerdown = function (e) {
+      e.stopPropagation();
+      moved = false;
+      startX = e.clientX;
+      startY = e.clientY;
+      origLeft = parseFloat(pin.style.left) || 75;
+      origTop = parseFloat(pin.style.top) || 15;
+      pin.classList.add('dragging');
+      pin.setPointerCapture(e.pointerId);
+    };
+
+    pin.onpointermove = function (e) {
+      if (!pin.classList.contains('dragging')) return;
+      var dx = e.clientX - startX;
+      var dy = e.clientY - startY;
+      if (Math.abs(dx) > 5 || Math.abs(dy) > 5) moved = true;
+      if (!moved) return;
+
+      var rect = containerEl.getBoundingClientRect();
+      var newX = origLeft + (dx / Math.max(1, rect.width)) * 100;
+      var newY = origTop + (dy / Math.max(1, rect.height)) * 100;
+      newX = Math.max(1, Math.min(86, newX));
+      newY = Math.max(1, Math.min(88, newY));
+      pin.style.left = newX.toFixed(1) + '%';
+      pin.style.top = newY.toFixed(1) + '%';
+    };
+
+    pin.onpointerup = function (e) {
+      if (!pin.classList.contains('dragging')) return;
+      pin.classList.remove('dragging');
+      var scope = pin.getAttribute('data-scope');
+      var idx = parseInt(pin.getAttribute('data-idx'), 10);
+
+      if (moved) {
+        var list = getChapterTipIns_(null, null, scope);
+        if (list[idx]) {
+          list[idx].xPct = parseFloat(pin.style.left);
+          list[idx].yPct = parseFloat(pin.style.top);
+          saveChapterTipIns_(null, null, list, scope);
+        }
+      } else {
+        openTipInVellumViewer_(scope, idx);
+      }
+    };
+  });
+}
+function openBookOverviewVellumModal(book) {
+  var info = TLC_BOOK_INFO[book] || ['Inspired Author', 'Biblical Era', 'God\'s living Word pointing to Christ.'];
+  var overlay = document.createElement('div');
+  overlay.className = 'tlc-vellum-backdrop';
+  overlay.onclick = function (e) { if (e.target === overlay) overlay.remove(); };
+  overlay.innerHTML =
+    '<div class="tlc-vellum-sheet">' +
+    '  <div class="tlc-vellum-art" style="background-image:url(\'./assets/tipins/card-ribbon-bookmark.png\');"></div>' +
+    '  <div class="tlc-vellum-content">' +
+    '    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">' +
+    '      <span class="ey" style="font-size:11px; color:var(--sage);">Book Overview</span>' +
+    '      <button type="button" class="iconbtn" style="width:30px;height:30px;" onclick="this.closest(\'.tlc-vellum-backdrop\').remove()">✕</button>' +
+    '    </div>' +
+    '    <h2 style="font-family:var(--serif); color:var(--rose-d); margin:0 0 12px;">' + esc(book) + '</h2>' +
+    '    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; font-size:13.5px; background:rgba(244,239,230,0.85); padding:8px 10px; border-radius:10px;">' +
+    '      <div><span class="mu sm" style="display:block;font-size:10.5px;">Author</span><b>' + esc(info[0]) + '</b></div>' +
+    '      <div><span class="mu sm" style="display:block;font-size:10.5px;">Date Written</span><b>' + esc(info[1]) + '</b></div>' +
+    '    </div>' +
+    '    <p style="font-family:var(--serif); font-size:16.5px; line-height:1.55; margin:0;">' + esc(info[2]) + '</p>' +
+    '  </div>' +
+    '</div>';
+  document.body.appendChild(overlay);
+}
+
+function openTipInVellumViewer_(scopeKey, idx) {
+  var list = getChapterTipIns_(null, null, scopeKey);
+  var ti = list[idx];
+  if (!ti) return;
+  var tpl = getTipInTemplateMeta_(ti.templateId || 'taped-note');
+  var isBibleScope = scopeKey.indexOf('VISION|') !== 0;
+
+  var overlay = document.createElement('div');
+  overlay.id = 'tlc_active_vellum_overlay';
+  overlay.className = 'tlc-vellum-backdrop';
+  overlay.onclick = function (e) { if (e.target === overlay) overlay.remove(); };
+
+  var shareBtns = isBibleScope
+    ? '<button type="button" class="btn sm" style="border-color:var(--gold); background:var(--gold2);" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();shareTipInToCommunity(' + idx + ',\'lounge\')">☕ Lounge</button>' +
+      '<button type="button" class="btn sm" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();shareTipInToCommunity(' + idx + ',\'friend\')">💌 Friend</button>'
+    : '';
+
+  overlay.innerHTML =
+    '<div class="tlc-vellum-sheet">' +
+    '  <div class="tlc-vellum-art" style="background-image:url(\'' + esc(tpl.img) + '\');"></div>' +
+    '  <div class="tlc-vellum-content">' +
+    '    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:8px;">' +
+    '      <div>' +
+    '        <div class="ey" style="font-size:10.5px; color:var(--sage);">' + esc(isBibleScope ? scopeKey.replace('|', ' ') : 'Vision Board Tip-In') + ' · Translucent Vellum</div>' +
+    '        <h3 style="font-family:var(--serif); font-size:21px; color:var(--rose-d); margin:2px 0 0;">' + esc(ti.title || 'Bible Tip-In') + '</h3>' +
+    '      </div>' +
+    '      <button type="button" class="iconbtn" style="width:30px;height:30px;" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove()">✕</button>' +
+    '    </div>' +
+    (ti.strongsRef ? '<div style="font-size:12.5px; font-weight:700; color:#1b6b78; margin-bottom:6px;">' + esc(ti.strongsRef) + '</div>' : '') +
+    '    <div style="font-family:var(--serif); font-size:16.5px; line-height:1.58; color:#142b44; white-space:pre-wrap; margin:10px 0 16px;">' + nl(ti.body || '') + '</div>' +
+    '    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; padding-top:10px; border-top:1px dashed rgba(198,156,58,0.6);">' +
+    '      <div style="display:flex; gap:6px; flex-wrap:wrap;">' + shareBtns + '</div>' +
+    '      <div style="display:flex; gap:6px;">' +
+    '        <button type="button" class="btn sm ghost" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();openTipInEditorModal(' + idx + ',\'' + esc(scopeKey) + '\')">Edit</button>' +
+    '        <button type="button" class="btn sm ghost" style="color:var(--rose);" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();deleteChapterTipIn(' + idx + ',\'' + esc(scopeKey) + '\')">Delete</button>' +
+    '      </div>' +
+    '    </div>' +
+    '  </div>' +
+    '</div>';
+  document.body.appendChild(overlay);
+}
+
+function openTipInEditorModal(editIdx, customScope) {
+  var scope = getTipInBucketKey_(customScope);
+  var list = getChapterTipIns_(null, null, scope);
+  var item = (typeof editIdx === 'number' && list[editIdx]) ? list[editIdx] : { templateId: 'taped-note', title: '', body: '' };
+  var curTpl = item.templateId || 'taped-note';
+
+  var tplCards = TLC_TIPIN_TEMPLATES.map(function (t) {
+    var active = (t.id === curTpl);
+    return '<label style="display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 6px; border-radius:12px; border:2px solid ' + (active ? 'var(--rose)' : 'var(--line)') + '; background:' + (active ? 'var(--gold2)' : '#fffdf8') + '; cursor:pointer; text-align:center;">' +
+      '<input type="radio" name="ti_tpl_radio" value="' + t.id + '"' + (active ? ' checked' : '') + ' style="display:none;" onchange="this.closest(\'.ti-tpl-grid\').querySelectorAll(\'label\').forEach(function(l){l.style.borderColor=\'var(--line)\';l.style.background=\'#fffdf8\';});this.parentElement.style.borderColor=\'var(--rose)\';this.parentElement.style.background=\'var(--gold2)\';">' +
+      '<img src="' + t.img + '" alt="' + esc(t.label) + '" style="width:52px; height:64px; object-fit:contain;">' +
+      '<span style="font-size:11px; font-weight:600; line-height:1.2;">' + esc(t.label) + '</span>' +
+      '</label>';
+  }).join('');
+
+  var body =
+    '<div class="f"><span>Choose Vellum Stationery Design</span>' +
+    '  <div class="ti-tpl-grid" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;">' + tplCards + '</div>' +
     '</div>' +
-    '<div class="f"><span>Study Note / Definition / Prayer</span><textarea id="ti_body" class="lined" rows="5" placeholder="Write your study insert for ' + esc(UI.bibleBook + ' ' + UI.bibleChapter) + '...">' + esc(item.body) + '</textarea></div>';
+    '<div class="f"><span>Tip-In Label / Title</span><input type="text" id="ti_title" value="' + esc(item.title) + '" placeholder="e.g., Verse 16 Note"></div>' +
+    '<div class="f"><span>Study Note / Reflection / Prayer</span><textarea id="ti_body" class="lined" rows="5" placeholder="Write your translucent vellum study note...">' + esc(item.body) + '</textarea></div>';
 
-  openModal(typeof editIdx === 'number' ? 'Edit Bible Tip-In' : 'New Bible Tip-In', body,
+  openModal(typeof editIdx === 'number' ? 'Edit Vellum Tip-In' : 'New Draggable Tip-In', body,
     '<button type="button" class="btn" onclick="closeModal()">Cancel</button>' +
-    '<button type="button" class="btn pri" onclick="saveTipInFromModal(' + (typeof editIdx === 'number' ? editIdx : 'null') + ')">Pin to Margin</button>'
+    '<button type="button" class="btn pri" onclick="saveTipInFromModal(' + (typeof editIdx === 'number' ? editIdx : 'null') + ',\'' + esc(scope) + '\')">Pin to Page</button>'
   );
 }
 
-function renderKeepScroll_() {
-  var y = window.scrollY || window.pageYOffset || 0;
-  render();
-  requestAnimationFrame(function() {
-    window.scrollTo(0, y);
-  });
-}
-
-function saveTipInFromModal(editIdx) {
+function saveTipInFromModal(editIdx, customScope) {
+  var scope = getTipInBucketKey_(customScope);
   var title = val('ti_title');
   var body = val('ti_body');
   if (!title || !body) { toast('Please add both a title and note text.'); return; }
-  var st = val('ti_style') || 'envelope';
-  var iconMap = { envelope: '✉️', floral: '🌸', parchment: '📜' };
-  var list = getChapterTipIns_(UI.bibleBook, UI.bibleChapter);
+  var checkedRadio = document.querySelector('input[name="ti_tpl_radio"]:checked');
+  var tplId = checkedRadio ? checkedRadio.value : 'taped-note';
+  var tpl = getTipInTemplateMeta_(tplId);
+
+  var list = getChapterTipIns_(null, null, scope);
   var existing = (typeof editIdx === 'number' && list[editIdx]) ? list[editIdx] : {};
-  var rec = { cardStyle: st, icon: iconMap[st] || '✉️', title: title, strongsRef: existing.strongsRef || '', body: body };
+  var rec = {
+    templateId: tplId,
+    iconSlot: tpl.iconSlot,
+    icon: '📌',
+    title: title,
+    strongsRef: existing.strongsRef || '',
+    body: body,
+    xPct: (typeof existing.xPct === 'number') ? existing.xPct : (76 - (list.length % 3) * 12),
+    yPct: (typeof existing.yPct === 'number') ? existing.yPct : (10 + (list.length % 5) * 14)
+  };
   if (typeof editIdx === 'number') list[editIdx] = rec;
   else list.push(rec);
-  saveChapterTipIns_(UI.bibleBook, UI.bibleChapter, list);
+  saveChapterTipIns_(null, null, list, scope);
   closeModal();
   renderKeepScroll_();
-  toast('Tip-In pinned to ' + UI.bibleBook + ' ' + UI.bibleChapter + ' margin!');
+  toast('Tip-In pinned! Drag the mini icon anywhere on the page.');
 }
 
-function deleteChapterTipIn(idx) {
-  var list = getChapterTipIns_(UI.bibleBook, UI.bibleChapter);
+function deleteChapterTipIn(idx, customScope) {
+  var scope = getTipInBucketKey_(customScope);
+  var list = getChapterTipIns_(null, null, scope);
   list.splice(idx, 1);
-  saveChapterTipIns_(UI.bibleBook, UI.bibleChapter, list);
+  saveChapterTipIns_(null, null, list, scope);
   renderKeepScroll_();
   toast('Tip-In removed.');
 }
+
 
 function shareTipInToCommunity(idx, target) {
   var list = getChapterTipIns_(UI.bibleBook, UI.bibleChapter);
