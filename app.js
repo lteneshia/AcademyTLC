@@ -4164,12 +4164,21 @@ if (UI.bibleSubMode === 'shelf' && typeof renderBibleBookshelfView === 'function
   h += '        <div id="bible_text_body" class="read" style="font-family: var(--serif); font-size: ' + fontSize + 'px; line-height: 1.65; color: var(--ink);">';
   h += '          <p class="mu">Select a passage above to load text details.</p>';
   h += '        </div>';
-         h += '        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-top:20px; padding-top:14px; border-top:1px solid var(--line);">';
-        h += '          <button type="button" class="btn sm" style="white-space:nowrap;" onclick="stepBibleChapter(-1)">&lsaquo; Prev</button>';
-        h += '          <button type="button" class="btn sm" style="border-color:var(--gold);background:var(--gold2);font-weight:600;white-space:nowrap;" onclick="recordBibleReadingProgress(UI.bibleBook,UI.bibleChapter,\'ALL\');toast(\'Marked \' + UI.bibleBook + \' \' + UI.bibleChapter + \' read!\')">✓ Mark Read</button>';
-        h += '          <button type="button" class="btn sm" style="white-space:nowrap;" onclick="window.scrollTo({top:0,behavior:\'smooth\'})">&uarr; Top</button>';
-        h += '          <button type="button" class="btn sm" style="white-space:nowrap;" onclick="stepBibleChapter(1)">Next &rsaquo;</button>';
+
+          var progMap = (S.settings.tlcBibleVerseProgress && S.settings.tlcBibleVerseProgress.data) || {};
+        var isChapRead = !!(progMap[UI.bibleBook] && progMap[UI.bibleBook][String(UI.bibleChapter)] === 'ALL');
+
+        h += '        <div style="margin-top:20px; padding-top:14px; border-top:1px solid var(--line); display:flex; flex-direction:column; gap:10px;">';
+        h += '          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">';
+        h += '            <button type="button" class="btn sm" style="white-space:nowrap;" onclick="stepBibleChapter(-1)">&lsaquo; Prev</button>';
+        h += '            <button type="button" class="btn sm" aria-label="Scroll to top" style="width:36px; height:36px; padding:0; border-radius:50%; justify-content:center; flex-shrink:0;" onclick="window.scrollTo({top:0,behavior:\'smooth\'})">&uarr;</button>';
+        h += '            <button type="button" class="btn sm" style="white-space:nowrap;" onclick="stepBibleChapter(1)">Next &rsaquo;</button>';
+        h += '          </div>';
+        h += '          <div style="display:flex; justify-content:center;">';
+        h += '            <button type="button" class="btn sm" style="border-color:var(--gold); background:' + (isChapRead ? 'var(--rose);color:#fff;' : 'var(--gold2);color:var(--ink);') + ' font-weight:600; padding:6px 18px; white-space:nowrap;" onclick="toggleCurrentBibleChapterRead()">' + (isChapRead ? '✓ Marked Read' : '✓ Read') + '</button>';
+        h += '          </div>';
         h += '        </div>';
+
 
   h += '      </div>';
   if (typeof renderBibleTipInsStrip_ === 'function') {
@@ -4214,6 +4223,23 @@ if (UI.bibleSubMode === 'shelf' && typeof renderBibleBookshelfView === 'function
   return h;
 }
 
+function toggleCurrentBibleChapterRead() {
+  var progMap = (S.settings.tlcBibleVerseProgress && S.settings.tlcBibleVerseProgress.data) || {};
+  var bk = UI.bibleBook;
+  var ch = String(UI.bibleChapter);
+  if (progMap[bk] && progMap[bk][ch] === 'ALL') {
+    delete progMap[bk][ch];
+    put('settings', { id: 'tlcBibleVerseProgress', data: progMap }, true);
+    window._tlcBookshelfStats = null;
+    render();
+    toast('Unmarked ' + bk + ' ' + ch + '.');
+  } else if (typeof recordBibleReadingProgress === 'function') {
+    recordBibleReadingProgress(bk, ch, 'ALL');
+    window._tlcBookshelfStats = null;
+    render();
+    toast('Marked ' + bk + ' ' + ch + ' read!');
+  }
+}
 
 
 function stepBibleFont(delta) {
