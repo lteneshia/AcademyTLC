@@ -220,7 +220,7 @@ function getCleanMiniIconSlotUrl_(slotIdx, cb) {
         c.width = 96;
         c.height = 96;
         var ctx = c.getContext('2d');
-        var scale = Math.min(88 / sw, 88 / h);
+        var scale = Math.min(94 / sw, 94 / h);
         var dw = sw * scale;
         var dh = h * scale;
         ctx.drawImage(img, sx, 0, sw, h, (96 - dw) / 2, (96 - dh) / 2, dw, dh);
@@ -357,14 +357,15 @@ function getCleanDieCutUrl_(src, cb) {
 /* Centered safe inner writing zones clear of top floral wreaths & wax seals */
 function getDieCutSafeInset_(tplId) {
   var map = {
-    'ribbon-bookmark': 'top:28%; bottom:25%; left:18%; right:18%;',
-    'envelope-open': 'top:36%; bottom:32%; left:16%; right:16%;',
-    'sticky-botanical': 'top:28%; bottom:25%; left:18%; right:18%;',
-    'sticky-cream': 'top:25%; bottom:25%; left:18%; right:18%;',
-    'taped-note': 'top:25%; bottom:19%; left:17%; right:17%;'
+    'ribbon-bookmark': 'top:26%; bottom:24%; left:17%; right:17%;',
+    'envelope-open': 'top:24%; bottom:32%; left:18%; right:18%;',
+    'sticky-botanical': 'top:22%; bottom:25%; left:16%; right:16%;',
+    'sticky-cream': 'top:21%; bottom:25%; left:16%; right:16%;',
+    'taped-note': 'top:22%; bottom:17%; left:15%; right:15%;'
   };
-  return map[tplId] || 'top:26%; bottom:22%; left:17%; right:17%;';
+  return map[tplId] || 'top:22%; bottom:20%; left:16%; right:16%;';
 }
+
 
 function openTipInVellumViewer_(scopeKey, idx) {
   var list = getChapterTipIns_(null, null, scopeKey);
