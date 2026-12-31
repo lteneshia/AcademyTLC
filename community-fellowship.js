@@ -1111,29 +1111,95 @@ window._sharedTipInRegistry = window._sharedTipInRegistry || {};
 
 window._sharedTipInRegistry = window._sharedTipInRegistry || {};
 
+window._sharedMemChallengeRegistry = window._sharedMemChallengeRegistry || {};
+
 function renderTipInOrText_(rawBody) {
   var str = String(rawBody || '').trim();
-  var m = str.match(/\[\[TLC_TIPIN:([^\]]+)\]\]/);
-  if (!m) return nl(str);
+
+  // 1. Scripture Memory Challenge Card
+  if (str.indexOf('[[TLC_MEM_CHALLENGE:') !== -1) {
+    try {
+      var cStart = str.indexOf('[[TLC_MEM_CHALLENGE:') + 20;
+      var cEnd = str.indexOf(']]', cStart);
+      var cEnc = cEnd > cStart ? str.slice(cStart, cEnd) : str.slice(cStart);
+      var cData = JSON.parse(decodeURIComponent(cEnc));
+      var cKey = 'mc_' + Math.abs(hash(str));
+      window._sharedMemChallengeRegistry[cKey] = cData;
+
+      var mcCard = '<div style="background:linear-gradient(180deg, #fffdf8 0%, #f8f1e4 100%); color:#142b44; border:1.5px solid #d4af37; border-radius:16px; padding:14px 16px; margin:6px 0; text-align:left; box-shadow:0 4px 14px rgba(15,74,83,0.12);">';
+      mcCard += '  <div style="font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:#0f4a53; margin-bottom:4px;">🏆 Scripture Memory Challenge</div>';
+      mcCard += '  <div style="font-family:var(--serif); font-weight:700; font-size:17px; color:#8b3a2b; margin-bottom:6px;">' + esc(cData.ref) + (cData.tr ? ' · ' + esc(cData.tr) : '') + '</div>';
+      mcCard += '  <div style="font-family:var(--serif); font-style:italic; font-size:15px; line-height:1.48; color:#142b44; margin-bottom:12px;">“' + esc(cData.text) + '”</div>';
+      mcCard += '  <button type="button" class="btn sm pri" style="width:100%; justify-content:center;" onclick="acceptMemoryChallengeCard_(\'' + cKey + '\')">🎯 Practice This Verse Now</button>';
+      mcCard += '</div>';
+      return mcCard;
+    } catch (e) {
+      return nl(str);
+    }
+  }
+
+  // 2. Shared Bible Tip-In Card
+  if (str.indexOf('[[TLC_TIPIN:') === -1) return nl(str);
 
   try {
-    var data = JSON.parse(decodeURIComponent(m[1]));
+    var start = str.indexOf('[[TLC_TIPIN:') + 12;
+    var end = str.indexOf(']]', start);
+    var encoded = end > start ? str.slice(start, end) : str.slice(start);
+    var data = JSON.parse(decodeURIComponent(encoded));
     var regKey = 'ti_' + Math.abs(hash(str));
     window._sharedTipInRegistry[regKey] = data;
 
-    var card = '<div style="background:#fffdf8; color:#142b44; border:1.5px solid #d4af37; border-radius:14px; padding:12px 14px; margin:4px 0; text-align:left; box-shadow:0 4px 12px rgba(15,74,83,0.1);">';
-    card += '  <div style="font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:#0f4a53; margin-bottom:4px;">📌 Shared Bible Tip-In · ' + esc(data.book + ' ' + data.chapter) + '</div>';
-    card += '  <div style="font-family:var(--serif); font-weight:700; font-size:16px; color:#8b3a2b; margin-bottom:4px;">' + esc((data.icon || '✉️') + ' ' + data.title) + '</div>';
+    var bk = data.book || 'Genesis';
+    var ch = String(data.chapter || '1');
+    var icon = data.icon || '✉️';
+    var title = data.title || 'Bible Study Tip-In';
+
+    var card = '<div style="background:#fffdf8; color:#142b44; border:1.5px solid #d4af37; border-radius:16px; padding:14px 16px; margin:6px 0; text-align:left; box-shadow:0 4px 14px rgba(15,74,83,0.12), 2px 3px 0 #ebe1cd;">';
+    card += '  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; padding-bottom:6px; border-bottom:1px dashed rgba(198,156,58,0.55);">';
+    card += '    <span style="font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:#0f4a53;">📌 Shared Bible Tip-In · ' + esc(bk + ' ' + ch) + '</span>';
+    card += '    <span class="tlc-wax-seal" style="width:26px; height:26px; font-size:8px;">TLC</span>';
+    card += '  </div>';
+    card += '  <div style="font-family:var(--serif); font-weight:700; font-size:17px; color:#8b3a2b; margin-bottom:4px;">' + esc(icon + ' ' + title) + '</div>';
     if (data.strongsRef) {
-      card += '  <div style="font-size:11.5px; font-weight:700; color:#1b6b78; margin-bottom:4px;">' + esc(data.strongsRef) + '</div>';
+      card += '  <div style="font-size:12px; font-weight:700; color:#1b6b78; margin-bottom:4px;">' + esc(data.strongsRef) + '</div>';
     }
-    card += '  <div style="font-family:var(--serif); font-size:14.5px; line-height:1.45; color:#142b44; white-space:pre-wrap; margin-bottom:10px;">' + nl(data.body) + '</div>';
-    card += '  <button type="button" class="btn sm pri" style="width:100%; justify-content:center;" onclick="pasteSharedTipInToBible_(\'' + regKey + '\')">📌 Paste into My ' + esc(data.book + ' ' + data.chapter) + '</button>';
+    card += '  <div style="font-family:var(--serif); font-size:15px; line-height:1.5; color:#142b44; white-space:pre-wrap; margin-bottom:12px;">' + nl(data.body || '') + '</div>';
+    card += '  <button type="button" class="btn sm pri" style="width:100%; justify-content:center;" onclick="pasteSharedTipInToBible_(\'' + regKey + '\')">📌 Paste into My ' + esc(bk + ' ' + ch) + '</button>';
     card += '</div>';
     return card;
   } catch (e) {
     return nl(str);
   }
+}
+
+function acceptMemoryChallengeCard_(cKey) {
+  var cData = (window._sharedMemChallengeRegistry || {})[cKey];
+  if (!cData) return;
+  var existing = all('verses').filter(function (v) {
+    return String(v.ref || '').toLowerCase() === String(cData.ref || '').toLowerCase();
+  })[0];
+
+  if (!existing) {
+    put('verses', {
+      ref: cData.ref,
+      tr: cData.tr || 'KJV',
+      text: cData.text,
+      memory: true,
+      created: Date.now(),
+      date: today()
+    }, true);
+  } else if (!existing.memory) {
+    existing.memory = true;
+    put('verses', existing, true);
+  }
+
+  UI.vtab = 'practice';
+  PR.i = 0;
+  PR.mode = 'fade';
+  PR.fadeStep = 0;
+  PR.peekIdx = {};
+  toast('Added ' + cData.ref + ' to your Memory Studio!');
+  go('scripture');
 }
 
 function pasteSharedTipInToBible_(regKey) {
