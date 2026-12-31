@@ -220,7 +220,7 @@ function getCleanMiniIconSlotUrl_(slotIdx, cb) {
         c.width = 96;
         c.height = 96;
         var ctx = c.getContext('2d');
-        var scale = Math.min(94 / sw, 94 / h);
+        var scale = Math.min(98 / sw, 98 / h);
         var dw = sw * scale;
         var dh = h * scale;
         ctx.drawImage(img, sx, 0, sw, h, (96 - dw) / 2, (96 - dh) / 2, dw, dh);
