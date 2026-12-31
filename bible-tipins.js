@@ -252,9 +252,6 @@ function initFloatingTipInPins_(containerEl) {
   });
 
   pins.forEach(function (pin) {
-
-
-  pins.forEach(function (pin) {
     var startX = 0, startY = 0, origLeft = 0, origTop = 0, moved = false;
 
     pin.onpointerdown = function (e) {
