@@ -2889,32 +2889,87 @@ function shareMemoryVerseChallenge() {
     tr: activeVerse.tr || 'KJV',
     text: activeVerse.text || ''
   };
-  var encoded = '[[TLC_MEM_CHALLENGE:' + encodeURIComponent(JSON.stringify(payload)) + ']]';
+  window._pendingMemChallenge = {
+    payload: payload,
+    encoded: '[[TLC_MEM_CHALLENGE:' + encodeURIComponent(JSON.stringify(payload)) + ']]'
+  };
 
-  confirmBox('Post a Scripture Memory Challenge for ' + payload.ref + ' to your Fellowship Lounge / Study Circle?', 'Post Challenge', async function () {
-    try {
-      await sbFetch_('/rest/v1/tlc_fellowship_posts', {
-        method: 'POST',
-        headers: { 'Prefer': 'return=minimal' },
-        body: JSON.stringify([{
-          author_id: getMyDeviceId_(),
-          author_name: (cfg().name || localStorage.getItem('tlc_user_name_v1') || 'Believer').trim(),
-          author_avatar: getMyAvatarValue_(),
-          category: 'Encouragement',
-          verse_ref: payload.ref,
-          circle_code: (typeof getActiveCircleCode_ === 'function') ? getActiveCircleCode_() : 'OPEN',
-          body: encoded
-        }])
-      });
-      toast('🏆 Memory Challenge posted!');
-      UI.commSubTab = 'lounge';
-      if (typeof loadFellowshipLounge_ === 'function') loadFellowshipLounge_();
-      go('prayerWall');
-    } catch (err) {
-      toast('Could not post challenge: ' + (err.message || err));
-    }
+  var circles = (typeof getMyStudyCircles_ === 'function') ? getMyStudyCircles_() : [];
+  var friends = window._tlcFriends || [];
+
+  var destHtml = '<div class="stack" style="gap:8px;">';
+  destHtml += '<button type="button" class="btn" style="width:100%; justify-content:flex-start; gap:10px; border-color:var(--gold); background:var(--gold2);" onclick="sendMemChallengeToRoom_(\'OPEN\',\'Open Fellowship Lounge\')"><span>🌍</span> <b>Open Fellowship Lounge</b></button>';
+
+  circles.forEach(function (c) {
+    destHtml += '<button type="button" class="btn" style="width:100%; justify-content:flex-start; gap:10px;" onclick="sendMemChallengeToRoom_(\'' + esc(c.code) + '\',\'' + esc(c.name) + '\')"><span>🔒</span> <b>' + esc(c.name) + '</b> <span class="mu sm">(' + esc(c.code) + ')</span></button>';
   });
+
+  if (friends.length) {
+    destHtml += '<div class="ey" style="font-size:10.5px; color:var(--sage); margin-top:8px;">Or Send Directly to a Friend</div>';
+    friends.forEach(function (fr) {
+      destHtml += '<button type="button" class="btn" style="width:100%; justify-content:flex-start; gap:10px;" onclick="sendMemChallengeToFriend_(\'' + esc(fr.device_id) + '\',\'' + esc(fr.display_name) + '\')"><span>💌</span> <b>' + esc(fr.display_name || 'Friend') + '</b></button>';
+    });
+  }
+  destHtml += '</div>';
+
+  openModal('🏆 Challenge Friends · ' + esc(payload.ref),
+    '<p class="mu sm" style="margin-top:0;">Choose where you\'d like to post this Scripture Memory Challenge:</p>' + destHtml,
+    '<button type="button" class="btn" onclick="closeModal()">Cancel</button>'
+  );
 }
+
+async function sendMemChallengeToRoom_(circleCode, roomLabel) {
+  var pending = window._pendingMemChallenge;
+  if (!pending) return;
+  closeModal();
+  try {
+    await sbFetch_('/rest/v1/tlc_fellowship_posts', {
+      method: 'POST',
+      headers: { 'Prefer': 'return=minimal' },
+      body: JSON.stringify([{
+        author_id: getMyDeviceId_(),
+        author_name: (cfg().name || localStorage.getItem('tlc_user_name_v1') || 'Believer').trim(),
+        author_avatar: getMyAvatarValue_(),
+        category: 'Encouragement',
+        verse_ref: pending.payload.ref,
+        circle_code: circleCode || 'OPEN',
+        body: pending.encoded
+      }])
+    });
+    if (typeof setActiveCircleCode_ === 'function') localStorage.setItem('tlc_active_circle_v1', circleCode || 'OPEN');
+    toast('🏆 Challenge posted to ' + roomLabel + '!');
+    UI.commSubTab = 'lounge';
+    if (typeof loadFellowshipLounge_ === 'function') loadFellowshipLounge_();
+    go('prayerWall');
+  } catch (err) {
+    toast('Could not post challenge: ' + (err.message || err));
+  }
+}
+
+async function sendMemChallengeToFriend_(friendId, friendName) {
+  var pending = window._pendingMemChallenge;
+  if (!pending || !friendId) return;
+  closeModal();
+  try {
+    await sbFetch_('/rest/v1/tlc_messages', {
+      method: 'POST',
+      headers: { 'Prefer': 'return=minimal' },
+      body: JSON.stringify([{
+        sender_id: getMyDeviceId_(),
+        sender_name: (cfg().name || localStorage.getItem('tlc_user_name_v1') || 'Friend').trim(),
+        recipient_id: friendId,
+        plan_context: '🏆 Scripture Memory Challenge · ' + pending.payload.ref,
+        body: pending.encoded
+      }])
+    });
+    toast('🏆 Sent Memory Challenge to ' + (friendName || 'your friend') + '!');
+    if (typeof openFriendChat_ === 'function') openFriendChat_(friendId);
+    go('prayerWall');
+  } catch (err) {
+    toast('Could not send challenge: ' + (err.message || err));
+  }
+}
+
 
 
 /* ---------- INTENSIVE 31-DAY GRATITUDE MATRIX ENGINE ---------- */
