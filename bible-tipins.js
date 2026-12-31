@@ -191,16 +191,68 @@ function renderFloatingTipInPins_(scopeKey) {
 }
 
 /* Attaches Smooth Drag-and-Drop + Tap-to-Open Listeners to All Floating Pins */
+window._cleanMiniIconSlots = window._cleanMiniIconSlots || {};
+
+function getCleanMiniIconSlotUrl_(slotIdx, cb) {
+  var s = Math.max(0, Math.min(3, parseInt(slotIdx, 10) || 0));
+  if (window._cleanMiniIconSlots[s]) {
+    cb(window._cleanMiniIconSlots[s]);
+    return;
+  }
+  getCleanDieCutUrl_('./assets/tipins/tipin-icons.png', function (cleanStripUrl) {
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var w = img.naturalWidth || img.width;
+        var h = img.naturalHeight || img.height;
+        // Exact non-overlapping horizontal slices for each of the 4 icons in tipin-icons.png
+        var slices = [
+          [0.02, 0.25], // Slot 0: Washi-taped card
+          [0.27, 0.50], // Slot 1: Curled sticky note
+          [0.52, 0.76], // Slot 2: Wax-seal envelope
+          [0.78, 0.99]  // Slot 3: Gold ribbon bookmark (isolated from envelope)
+        ];
+        var range = slices[s];
+        var sx = Math.floor(w * range[0]);
+        var sw = Math.max(10, Math.floor(w * (range[1] - range[0])));
+
+        var c = document.createElement('canvas');
+        c.width = 96;
+        c.height = 96;
+        var ctx = c.getContext('2d');
+        var scale = Math.min(88 / sw, 88 / h);
+        var dw = sw * scale;
+        var dh = h * scale;
+        ctx.drawImage(img, sx, 0, sw, h, (96 - dw) / 2, (96 - dh) / 2, dw, dh);
+
+        var url = c.toDataURL('image/png');
+        window._cleanMiniIconSlots[s] = url;
+        cb(url);
+      } catch (e) {
+        cb(cleanStripUrl);
+      }
+    };
+    img.src = cleanStripUrl;
+  });
+}
+
+/* Attaches Smooth Drag-and-Drop + Tap-to-Open Listeners to All Floating Pins */
 function initFloatingTipInPins_(containerEl) {
   if (!containerEl) return;
   var pins = containerEl.querySelectorAll('.tlc-tipin-pin');
   if (!pins.length) return;
 
-  getCleanDieCutUrl_('./assets/tipins/tipin-icons.png', function (cleanStripUrl) {
-    pins.forEach(function (p) {
-      p.style.backgroundImage = 'url("' + cleanStripUrl + '")';
+  pins.forEach(function (p) {
+    var slot = p.getAttribute('data-icon-slot') || '0';
+    getCleanMiniIconSlotUrl_(slot, function (iconUrl) {
+      p.style.backgroundImage = 'url("' + iconUrl + '")';
+      p.style.backgroundSize = 'contain';
+      p.style.backgroundPosition = 'center';
     });
   });
+
+  pins.forEach(function (pin) {
+
 
   pins.forEach(function (pin) {
     var startX = 0, startY = 0, origLeft = 0, origTop = 0, moved = false;
