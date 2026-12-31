@@ -1313,37 +1313,29 @@ body.pen-writing-active [contenteditable="true"] {
   border-radius: 14px;
 }
 
-/* Draggable Die-Cut Mini Stationery Icon (No White Box or Border) */
+/* Draggable Die-Cut Mini Stationery Icon (Zero Ghost Streaks on iOS) */
 .tlc-tipin-pin {
   position: absolute;
   z-index: 18;
-  width: 52px;
-  height: 52px;
+  width: 50px;
+  height: 50px;
   background-color: transparent;
   background-image: url('./assets/tipins/tipin-icons.png');
   background-size: 420% auto;
   background-repeat: no-repeat;
-  filter: drop-shadow(0 4px 8px rgba(15, 74, 83, 0.32));
   cursor: grab;
   touch-action: none;
   user-select: none;
-  transition: transform 0.16s ease, filter 0.16s ease;
-}
-
-.tlc-tipin-pin:hover {
-  transform: scale(1.12);
-  filter: drop-shadow(0 6px 12px rgba(15, 74, 83, 0.42));
+  -webkit-user-select: none;
+  will-change: left, top;
 }
 
 .tlc-tipin-pin.dragging {
   cursor: grabbing;
-  transform: scale(1.16);
-  opacity: 0.92;
+  opacity: 0.9;
   z-index: 30;
 }
 
-
-/* Exact horizontal centers for each of the 4 icons in tipin-icons.png */
 .tlc-tipin-pin[data-icon-slot="0"] { background-position: 6% 50%; }
 .tlc-tipin-pin[data-icon-slot="1"] { background-position: 35.5% 50%; }
 .tlc-tipin-pin[data-icon-slot="2"] { background-position: 64.5% 50%; }
@@ -1351,66 +1343,54 @@ body.pen-writing-active [contenteditable="true"] {
 
 .tlc-tipin-pin-badge {
   position: absolute;
-  bottom: -7px;
+  bottom: -6px;
   left: 50%;
   transform: translateX(-50%);
   background: #142b44;
   color: #fffaf0;
-  font-size: 9.5px;
+  font-size: 9px;
   font-weight: 700;
-  padding: 1px 7px;
+  padding: 1px 6px;
   border-radius: 99px;
   white-space: nowrap;
-  max-width: 84px;
+  max-width: 80px;
   overflow: hidden;
   text-overflow: ellipsis;
   border: 1px solid #d4af37;
   pointer-events: none;
 }
 
-/* Semi-Transparent Backdrop (Tap Anywhere Outside Die-Cut Shape to Close) */
+/* Semi-Transparent Backdrop */
 .tlc-vellum-backdrop {
   position: fixed;
   inset: 0;
   z-index: 9990;
-  background: rgba(15, 35, 45, 0.28);
-  backdrop-filter: blur(1px);
-  -webkit-backdrop-filter: blur(1px);
+  background: rgba(15, 35, 45, 0.34);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 16px;
-  animation: tlcFadeIn 0.18s ease;
 }
 
-@keyframes tlcFadeIn {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-/* Die-Cut Stationery Shape Container (No Outer White Box!) */
+/* Hugs Exact Rendered Die-Cut Image Width & Height So Inner Insets Never Spill Out */
 .tlc-diecut-wrap {
   position: relative;
-  width: 100%;
-  max-width: 390px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  filter: drop-shadow(0 16px 32px rgba(15, 35, 45, 0.34));
+  display: inline-block;
+  width: auto;
+  max-width: min(92vw, 400px);
   opacity: 0.94;
 }
 
 .tlc-diecut-bg {
   display: block;
-  width: 100%;
+  width: auto;
+  max-width: 100%;
+  max-height: 80vh;
   height: auto;
-  max-height: 82vh;
-  object-fit: contain;
   pointer-events: none;
   user-select: none;
 }
 
-/* Text Zone Positioned Inside the Safe Inner Paper Area of Each Die-Cut Shape */
 .tlc-diecut-inner {
   position: absolute;
   display: flex;
@@ -1418,33 +1398,34 @@ body.pen-writing-active [contenteditable="true"] {
   justify-content: space-between;
   color: #142b44;
   overflow: hidden;
+  box-sizing: border-box;
 }
 
 .tlc-diecut-scroll {
   flex: 1;
   overflow-y: auto;
-  padding-right: 4px;
+  padding-right: 2px;
 }
 
-/* Floating Close Pill Tucked Cleanly at Top-Right of Die-Cut */
 .tlc-diecut-close {
   position: absolute;
-  top: 8px;
-  right: 8px;
+  top: 6px;
+  right: 6px;
   z-index: 5;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  background: rgba(255, 253, 248, 0.92);
+  background: rgba(255, 253, 248, 0.95);
   border: 1.5px solid #d4af37;
   color: #142b44;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   display: grid;
   place-items: center;
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
 }
+
 
 
 
