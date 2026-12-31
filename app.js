@@ -4167,6 +4167,13 @@ if (UI.bibleSubMode === 'shelf' && typeof renderBibleBookshelfView === 'function
   if (typeof renderFloatingTipInPins_ === 'function') {
     h += renderFloatingTipInPins_(curScope);
   }
+  h += '      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-bottom:10px; margin-bottom:14px; border-bottom:1.5px solid rgba(198,156,58,0.45);">';
+h += '        <div>';
+h += '          <div class="ey" style="font-size:10px; color:var(--sage);">' + esc(UI.bibleVersion) + ' Translation</div>';
+h += '          <h2 style="font-family:var(--serif); color:var(--rose-d); margin:2px 0 0; font-size:22px;">' + esc(UI.bibleBook) + ' · Chapter ' + esc(UI.bibleChapter) + '</h2>';
+h += '        </div>';
+h += '      </div>';
+
   h += '      <div id="bible_text_loading" class="mu" style="display:none;">' + ic('today', 'spin') + ' Loading ' + esc(UI.bibleVersion) + ' scripture text...</div>';
   h += '      <div id="bible_text_body" class="read" style="font-family: var(--serif); font-size: ' + fontSize + 'px; line-height: 1.65; color: var(--ink);">';
   h += '        <p class="mu">Select a passage above to load text details.</p>';
@@ -4221,13 +4228,20 @@ if (UI.bibleSubMode === 'shelf' && typeof renderBibleBookshelfView === 'function
   h += '  </div>';
   h += '</div>';
 
-  setTimeout(loadActiveBibleText, 50);
-    setTimeout(function() {
-    if (typeof initFloatingTipInPins_ === 'function') initFloatingTipInPins_(document.getElementById('bible_reader_card'));
-  }, 60);
+   setTimeout(loadActiveBibleText, 50);
+  setTimeout(function() {
+    if (typeof initFloatingTipInPins_ === 'function') {
+      initFloatingTipInPins_(document.getElementById('bible_reader_card'));
+    }
+    var activeTabPill = document.querySelector('#bibleTabsHost .on, #bibleTabsHost .active, #bibleTabsHost [aria-current="true"]');
+    if (activeTabPill && activeTabPill.scrollIntoView) {
+      activeTabPill.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+  }, 90);
 
   return h;
 }
+
 
 function toggleCurrentBibleChapterRead() {
   var progMap = (S.settings.tlcBibleVerseProgress && S.settings.tlcBibleVerseProgress.data) || {};
