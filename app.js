@@ -2428,48 +2428,340 @@ function saveVerse(id) {
   closeModal(); put('verses', v); toast('Verse saved.');
 }
 function removeVerse(id) { var v = S.verses[id]; closeModal(); del('verses', id); toast('Verse deleted.', function () { put('verses', v); }); }
-var PR = { i: 0, lvl: 0 };
+var PR = { i: 0, mode: 'fade', fadeStep: 0, peekIdx: {}, tiles: null, built: [], voiceTranscript: '', voiceScore: null, addrChoice: '' };
 
-function practice(list) {
-  if (!list || !list.length) {
-    return empty('No memory verses selected', 'Tap the star icon on any saved verse to add it to your practice deck.', '');
+function getVerseMasteryMeta_(v) {
+  if (v.memorized || (v.practiceCount || 0) >= 5) return { label: '🌿 Rooted', cls: 'sage' };
+  if ((v.practiceCount || 0) >= 1) return { label: '🌱 Practicing (' + (v.practiceCount || 0) + 'x)', cls: 'gold' };
+  return { label: '✨ New', cls: '' };
+}
+
+function recordVersePracticeRep_(verseId) {
+  var v = S.verses[verseId];
+  if (!v) return;
+  v.practiceCount = (parseInt(v.practiceCount, 10) || 0) + 1;
+  v.lastPracticed = today();
+  if (v.practiceCount >= 5) v.memorized = true;
+  put('verses', v, true);
+}
+
+function buildPhraseTilesForVerse_(verseId, text) {
+  if (PR.tiles && PR.tiles.verseId === verseId) return PR.tiles;
+  var words = String(text || '').trim().split(/\s+/);
+  var chunkSize = words.length > 18 ? 3 : 2;
+  var chunks = [];
+  for (var i = 0; i < words.length; i += chunkSize) {
+    chunks.push({ id: i, text: words.slice(i, i + chunkSize).join(' ') });
   }
-  PR.i = PR.i % list.length;
-  var activeVerse = list.slice(PR.i, PR.i + 1).pop();
-  var tokens = String(activeVerse.text || '').split(/\s+/);
-  var mode = PR.lvl;
+  var shuffled = chunks.slice();
+  for (var j = shuffled.length - 1; j > 0; j--) {
+    var r = Math.floor(Math.random() * (j + 1));
+    var tmp = shuffled[j]; shuffled[j] = shuffled[r]; shuffled[r] = tmp;
+  }
+  PR.tiles = { verseId: verseId, ordered: chunks, shuffled: shuffled };
+  PR.built = [];
+  return PR.tiles;
+}
 
-  var renderedVerse = tokens.map(function(tok, idx) {
-    var parts = tok.match(/^([“"'(]*)([A-Za-z’']+)(.*)$/);
-    if (!parts || mode === 0) return esc(tok);
-    var shouldMask = (mode === 3) || (mode === 2) || (mode === 1 && (idx % 3 === 1));
-    if (!shouldMask) return esc(tok);
-    var pCopy = parts.slice();
-    pCopy.shift();
-    var lead = pCopy.shift();
-    var core = pCopy.shift();
-    var trail = pCopy.shift();
-    if (mode === 2) {
-      return esc(lead) + '<span class="fl">' + esc(core.charAt(0)) + '</span><span class="blank">' + esc(core.slice(1)) + '</span>' + esc(trail);
+function tapMemoryTile_(tileId) {
+  if (!PR.tiles) return;
+  var nextExpected = PR.tiles.ordered[PR.built.length];
+  if (!nextExpected) return;
+  if (nextExpected.id === tileId) {
+    PR.built.push(tileId);
+    if (PR.built.length === PR.tiles.ordered.length) {
+      recordVersePracticeRep_(PR.tiles.verseId);
+      toast('🎉 Verse rebuilt! Mastery rep logged.');
     }
-    return esc(lead) + '<span class="blank">' + esc(core) + '</span>' + esc(trail);
-  }).join(' ');
+    render();
+  } else {
+    toast('Not quite next—look for the phrase that follows!');
+  }
+}
 
-  var modes = ['Full Text', 'Fill Blanks', 'First Letters', 'Recite All'];
-  var modeButtons = modes.map(function(lbl, idx) {
-    return '<button type="button" class="' + (mode === idx ? 'on' : '') + '" onclick="PR.lvl=' + idx + ';render()">' + lbl + '</button>';
-  }).join('');
+function runVoiceReciteCheck_(verseId) {
+  var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    toast('Speech recognition is not supported on this browser—use Recite All mode to speak aloud!');
+    return;
+  }
+  var v = S.verses[verseId];
+  if (!v) return;
+  var recog = new SpeechRec();
+  recog.lang = navigator.language || 'en-US';
+  recog.continuous = false;
+  recog.interimResults = false;
+  toast('🎙️ Listening... Recite ' + v.ref + ' aloud now!');
+
+  recog.onresult = function (ev) {
+    var spoken = '';
+    for (var i = 0; i < ev.results.length; i++) {
+      spoken += ev.results[i][0].transcript + ' ';
+    }
+    spoken = spoken.trim();
+    PR.voiceTranscript = spoken;
+
+    var clean = function (s) { return String(s || '').toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter(Boolean); };
+    var targetWords = clean(v.text);
+    var spokenWords = clean(spoken);
+    var matched = 0;
+    targetWords.forEach(function (tw) {
+      if (spokenWords.indexOf(tw) >= 0) matched++;
+    });
+    var pct = targetWords.length ? Math.round((matched / targetWords.length) * 100) : 0;
+    PR.voiceScore = pct;
+    if (pct >= 80) {
+      recordVersePracticeRep_(verseId);
+      toast('🙌 ' + pct + '% match! Great recall!');
+    }
+    render();
+  };
+  recog.onerror = function () {
+    toast('Could not hear clearly—tap Recite Out Loud to try again.');
+  };
+  try { recog.start(); } catch (e) {}
+}
+var PR = { i: 0, mode: 'fade', fadeStep: 0, peekIdx: {}, tiles: null, built: [], voiceTranscript: '', voiceScore: null, addrChoice: '' };
+
+var STARTER_MEMORY_DECK_ = [
+  { id: 'starter_1', ref: 'Philippians 4:6–7', tr: 'KJV', text: 'Be careful for nothing; but in every thing by prayer and supplication with thanksgiving let your requests be made known unto God.' },
+  { id: 'starter_2', ref: 'Proverbs 3:5–6', tr: 'KJV', text: 'Trust in the LORD with all thine heart; and lean not unto thine own understanding. In all thy ways acknowledge him, and he shall direct thy paths.' },
+  { id: 'starter_3', ref: 'Joshua 1:9', tr: 'KJV', text: 'Have not I commanded thee? Be strong and of a good courage; be not afraid, neither be thou dismayed: for the LORD thy God is with thee whithersoever thou goest.' },
+  { id: 'starter_4', ref: 'Psalm 46:10', tr: 'KJV', text: 'Be still, and know that I am God: I will be exalted among the heathen, I will be exalted in the earth.' },
+  { id: 'starter_5', ref: 'Romans 8:28', tr: 'KJV', text: 'And we know that all things work together for good to them that love God, to them who are the called according to his purpose.' },
+  { id: 'starter_6', ref: 'Isaiah 41:10', tr: 'KJV', text: 'Fear thou not; for I am with thee: be not dismayed; for I am thy God: I will strengthen thee; yea, I will help thee.' }
+];
+
+function getVerseMasteryMeta_(v) {
+  if (v.memorized || (v.practiceCount || 0) >= 5) return { label: '🌿 Rooted', cls: 'sage' };
+  if ((v.practiceCount || 0) >= 1) return { label: '🌱 Practicing (' + (v.practiceCount || 0) + 'x)', cls: 'gold' };
+  return { label: '✨ New', cls: '' };
+}
+
+function recordVersePracticeRep_(verseId) {
+  var v = S.verses[verseId];
+  if (!v) return;
+  v.practiceCount = (parseInt(v.practiceCount, 10) || 0) + 1;
+  v.lastPracticed = today();
+  if (v.practiceCount >= 5) v.memorized = true;
+  put('verses', v, true);
+}
+
+function peekBlankWordTemporarily_(idx) {
+  PR.peekIdx[idx] = true;
+  render();
+  setTimeout(function () {
+    if (PR.peekIdx[idx]) {
+      delete PR.peekIdx[idx];
+      if (UI.view === 'scripture' && UI.vtab === 'practice') render();
+    }
+  }, 2000);
+}
+
+function advancePracticeStep_() {
+  var order = ['fade', 'letters', 'scramble', 'voice', 'address'];
+  if (PR.mode === 'fade' && (PR.fadeStep || 0) < 3) {
+    PR.fadeStep = (PR.fadeStep || 0) + 1;
+  } else {
+    var nextIdx = (order.indexOf(PR.mode || 'fade') + 1) % order.length;
+    PR.mode = order[nextIdx];
+    PR.fadeStep = 0;
+  }
+  PR.peekIdx = {};
+  PR.addrChoice = '';
+  render();
+}
+
+function buildPhraseTilesForVerse_(verseId, text) {
+  if (PR.tiles && PR.tiles.verseId === verseId) return PR.tiles;
+  var words = String(text || '').trim().split(/\s+/);
+  var chunkSize = words.length > 18 ? 3 : 2;
+  var chunks = [];
+  for (var i = 0; i < words.length; i += chunkSize) {
+    chunks.push({ id: i, text: words.slice(i, i + chunkSize).join(' ') });
+  }
+  var shuffled = chunks.slice();
+  for (var j = shuffled.length - 1; j > 0; j--) {
+    var r = Math.floor(Math.random() * (j + 1));
+    var tmp = shuffled[j]; shuffled[j] = shuffled[r]; shuffled[r] = tmp;
+  }
+  PR.tiles = { verseId: verseId, ordered: chunks, shuffled: shuffled };
+  PR.built = [];
+  return PR.tiles;
+}
+
+function tapMemoryTile_(tileId) {
+  if (!PR.tiles) return;
+  var nextExpected = PR.tiles.ordered[PR.built.length];
+  if (!nextExpected) return;
+  if (nextExpected.id === tileId) {
+    PR.built.push(tileId);
+    if (PR.built.length === PR.tiles.ordered.length) {
+      recordVersePracticeRep_(PR.tiles.verseId);
+      toast('🎉 Verse rebuilt! Mastery rep logged.');
+    }
+    render();
+  } else {
+    toast('Not quite next—look for the phrase that follows!');
+  }
+}
+
+function runVoiceReciteCheck_(verseId) {
+  var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRec) {
+    toast('Speech recognition is not supported on this browser—use Recall All mode to speak aloud!');
+    return;
+  }
+  var v = S.verses[verseId] || STARTER_MEMORY_DECK_.filter(function (x) { return x.id === verseId; })[0];
+  if (!v) return;
+  var recog = new SpeechRec();
+  recog.lang = navigator.language || 'en-US';
+  recog.continuous = false;
+  recog.interimResults = false;
+  toast('🎙️ Listening... Recite ' + v.ref + ' aloud now!');
+
+  recog.onresult = function (ev) {
+    var spoken = '';
+    for (var i = 0; i < ev.results.length; i++) spoken += ev.results[i][0].transcript + ' ';
+    spoken = spoken.trim();
+    PR.voiceTranscript = spoken;
+    var clean = function (s) { return String(s || '').toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter(Boolean); };
+    var targetWords = clean(v.text), spokenWords = clean(spoken), matched = 0;
+    targetWords.forEach(function (tw) { if (spokenWords.indexOf(tw) >= 0) matched++; });
+    var pct = targetWords.length ? Math.round((matched / targetWords.length) * 100) : 0;
+    PR.voiceScore = pct;
+    if (pct >= 80) {
+      recordVersePracticeRep_(verseId);
+      toast('🙌 ' + pct + '% match! Great recall!');
+    }
+    render();
+  };
+  recog.onerror = function () { toast('Could not hear clearly—tap Recite Out Loud to try again.'); };
+  try { recog.start(); } catch (e) {}
+}
+function practice(list) {
+  var usingStarter = (!list || !list.length);
+  var deck = usingStarter ? STARTER_MEMORY_DECK_ : list;
+  PR.i = PR.i % deck.length;
+  var activeVerse = deck[PR.i];
+  var mastery = getVerseMasteryMeta_(activeVerse);
+  var mode = PR.mode || 'fade';
+
+  var activityTabs = [
+    ['fade', '1. Fade-Out'],
+    ['letters', '2. First Letters'],
+    ['scramble', '3. Tile Scramble'],
+    ['voice', '4. Voice Recite'],
+    ['address', '5. Address Match']
+  ];
+
+  var navPills = '<div class="chips" style="justify-content:center; margin-bottom:14px;">' +
+    activityTabs.map(function (t) {
+      return '<button type="button" class="chip' + (mode === t[0] ? ' on' : '') + '" onclick="PR.mode=\'' + t[0] + '\';PR.peekIdx={};PR.addrChoice=\'\';render()">' + t[1] + '</button>';
+    }).join('') + '</div>';
+
+  var stageHtml = '';
+
+  if (mode === 'fade' || mode === 'letters') {
+    var tokens = String(activeVerse.text || '').split(/\s+/);
+    var step = PR.fadeStep || 0;
+    var renderedVerse = tokens.map(function (tok, idx) {
+      var parts = tok.match(/^([“"'(]*)([A-Za-z’']+)(.*)$/);
+      if (!parts || (mode === 'fade' && step === 0)) return esc(tok);
+      var shouldMask = (mode === 'letters') || (step === 3) || (step === 2 && (idx % 2 === 1)) || (step === 1 && (idx % 3 === 1));
+      if (!shouldMask) return esc(tok);
+      var isPeeked = !!PR.peekIdx[idx];
+      var lead = parts[1], core = parts[2], trail = parts[3];
+      var peekAttr = ' style="cursor:pointer;" title="Tap to peek for 2s" onclick="peekBlankWordTemporarily_(' + idx + ')"';
+      if (isPeeked) {
+        return esc(lead) + '<span style="background:var(--gold2);padding:0 4px;border-radius:5px;color:var(--rose-d);font-weight:600;">' + esc(core) + '</span>' + esc(trail);
+      }
+      if (mode === 'letters') {
+        return esc(lead) + '<span class="fl">' + esc(core.charAt(0)) + '</span><span class="blank"' + peekAttr + '>' + esc(core.slice(1)) + '</span>' + esc(trail);
+      }
+      return esc(lead) + '<span class="blank"' + peekAttr + '>' + esc(core) + '</span>' + esc(trail);
+    }).join(' ');
+
+    stageHtml += '<div class="vt">' + renderedVerse + '</div>';
+    if (mode === 'fade') {
+      var steps = ['Full', '25% Hidden', '50% Hidden', 'Recall All'];
+      stageHtml += '<div class="seg" style="margin-bottom:12px;">' + steps.map(function (lbl, sIdx) {
+        return '<button type="button" class="' + (step === sIdx ? 'on' : '') + '" onclick="PR.fadeStep=' + sIdx + ';PR.peekIdx={};render()">' + lbl + '</button>';
+      }).join('') + '</div>';
+    }
+    stageHtml += '<div class="mu sm" style="margin-bottom:12px;">Tap any blank word for a 2-second peek · <button type="button" class="link" onclick="recordVersePracticeRep_(\'' + activeVerse.id + '\');toast(\'Practice rep logged!\');render()">+ Log Recitation</button></div>';
+  } else if (mode === 'scramble') {
+    var tData = buildPhraseTilesForVerse_(activeVerse.id, activeVerse.text);
+    var builtHtml = PR.built.map(function (bId, bPos) {
+      var obj = tData.ordered.filter(function (o) { return o.id === bId; })[0];
+      var isLast = (bPos === PR.built.length - 1);
+      return '<span class="tag sage" style="font-size:14px; padding:5px 10px;' + (isLast ? 'cursor:pointer;' : '') + '"' + (isLast ? ' title="Tap to undo" onclick="PR.built.pop();render()"' : '') + '>' + esc(obj ? obj.text : '') + '</span>';
+    }).join(' ');
+
+    stageHtml += '<div style="min-height:74px; background:var(--paper2); border:1.5px dashed var(--gold); border-radius:14px; padding:12px; margin-bottom:12px; display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center;">' +
+      (builtHtml || '<span class="mu sm">Tap the shuffled phrase tiles below in order to rebuild the verse...</span>') +
+      '</div>';
+    stageHtml += '<div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-bottom:12px;">' +
+      tData.shuffled.map(function (tile) {
+        if (PR.built.indexOf(tile.id) >= 0) return '';
+        return '<button type="button" class="btn sm" style="border-color:var(--gold); background:#fffdf8; font-family:var(--serif); font-size:15px;" onclick="tapMemoryTile_(' + tile.id + ')">' + esc(tile.text) + '</button>';
+      }).join('') + '</div>';
+    stageHtml += '<div style="margin-bottom:10px;"><button type="button" class="btn sm ghost" onclick="PR.tiles=null;render()">↻ Reshuffle Tiles</button></div>';
+  } else if (mode === 'voice') {
+    stageHtml += '<div style="background:var(--paper2); border-radius:14px; padding:16px; margin-bottom:12px;">';
+    stageHtml += '  <p class="mu sm" style="margin-top:0;">Speak <b>' + esc(activeVerse.ref) + '</b> from memory and let your device check your recall:</p>';
+    stageHtml += '  <button type="button" class="btn pri" onclick="runVoiceReciteCheck_(\'' + activeVerse.id + '\')">🎙️ Recite Out Loud</button>';
+    if (PR.voiceScore !== null) {
+      stageHtml += '<div style="margin-top:12px; padding:10px; background:#fffdf8; border:1px solid var(--gold); border-radius:10px;">';
+      stageHtml += '  <b style="color:var(--rose-d);">Recall Score: ' + PR.voiceScore + '%</b>';
+      stageHtml += '  <div class="mu sm" style="margin-top:4px;">Heard: “' + esc(PR.voiceTranscript) + '”</div>';
+      stageHtml += '</div>';
+    }
+    stageHtml += '</div>';
+  } else if (mode === 'address') {
+    var decoys = ['Philippians 4:6–7', 'Romans 8:28', 'Proverbs 3:5–6', 'Psalm 46:10', 'Isaiah 41:10', 'Joshua 1:9'];
+    var choices = [activeVerse.ref];
+    decoys.forEach(function (dRef) {
+      if (choices.length < 4 && choices.indexOf(dRef) < 0) choices.push(dRef);
+    });
+    choices.sort();
+
+    stageHtml += '<div class="vt" style="font-size:19px;">“' + esc(activeVerse.text) + '”</div>';
+    stageHtml += '<div class="mu sm" style="margin-bottom:10px;">Where is this verse found in Scripture?</div>';
+    stageHtml += '<div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; max-width:420px; margin:0 auto 12px;">' +
+      choices.map(function (cRef) {
+        var picked = PR.addrChoice === cRef;
+        var isRight = cRef === activeVerse.ref;
+        var st = picked ? (isRight ? 'background:var(--sage);color:#fff;border-color:var(--sage);' : 'background:var(--rose);color:#fff;border-color:var(--rose);') : '';
+        return '<button type="button" class="btn sm" style="justify-content:center;' + st + '" onclick="PR.addrChoice=\'' + esc(cRef) + '\';if(PR.addrChoice===\'' + esc(activeVerse.ref) + '\'){recordVersePracticeRep_(\'' + activeVerse.id + '\');toast(\'✅ Exact match!\');}render()">' + esc(cRef) + '</button>';
+      }).join('') + '</div>';
+  }
+
+  var headerRef = (mode === 'address') ? 'Scripture Address Challenge' : (esc(activeVerse.ref) + (activeVerse.tr ? ' · ' + esc(activeVerse.tr) : ''));
+  var starterBanner = usingStarter
+    ? '<div style="background:var(--gold2); border:1px solid var(--gold); border-radius:10px; padding:8px 12px; margin-bottom:12px; font-size:12.5px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">' +
+      '<span>Practicing from the <b>Starter Memory Deck</b> (star any saved verse to practice your own!)</span>' +
+      '<button type="button" class="btn sm" style="background:#fffdf8;" onclick="put(\'verses\',{ref:\'' + esc(activeVerse.ref) + '\',tr:\'' + esc(activeVerse.tr) + '\',text:\'' + esc(activeVerse.text) + '\',memory:true,created:Date.now(),date:today()});toast(\'Saved to your Memory Verses!\')">+ Save Verse</button>' +
+      '</div>'
+    : '';
 
   return '<div class="card practice">' +
-    '<div class="ref">' + esc(activeVerse.ref) + (activeVerse.tr ? ' · ' + esc(activeVerse.tr) : '') + '</div>' +
-    '<div class="vt">' + renderedVerse + '</div>' +
-    '<div class="seg">' + modeButtons + '</div>' +
-    '<div class="row" style="justify-content:center;flex-wrap:wrap;">' +
-    '  <button type="button" class="btn" onclick="PR.i=(PR.i+' + (list.length - 1) + ')%' + list.length + ';PR.lvl=0;render()">' + ic('back') + 'Previous</button>' +
-    '  <button type="button" class="btn ' + (activeVerse.memorized ? 'sage' : '') + '" onclick="toggleVerseMemorized(\'' + activeVerse.id + '\')">' + ic('check') + (activeVerse.memorized ? 'Memorized' : 'Mark Memorized') + '</button>' +
-    '  <button type="button" class="btn" onclick="PR.i=(PR.i+1)%' + list.length + ';PR.lvl=0;render()">Next' + ic('next') + '</button>' +
+    starterBanner +
+    navPills +
+    '<div style="display:flex; justify-content:center; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">' +
+    '  <div class="ref" style="margin:0;">' + headerRef + '</div>' +
+    '  <span class="tag ' + mastery.cls + '" style="font-size:11px;">' + mastery.label + '</span>' +
     '</div>' +
-    '<p class="mu sm" style="margin-top:14px;">Verse ' + (PR.i + 1) + ' of ' + list.length + ' · Speak it aloud, then increase the challenge level.</p>' +
+    stageHtml +
+    '<div style="margin:8px 0 12px;">' +
+    '  <button type="button" class="btn sm pri" onclick="advancePracticeStep_()">Next Challenge Step &rarr;</button>' +
+    '</div>' +
+    '<div class="row" style="justify-content:center; flex-wrap:wrap;">' +
+    '  <button type="button" class="btn" onclick="PR.i=(PR.i+' + (deck.length - 1) + ')%' + deck.length + ';PR.fadeStep=0;PR.peekIdx={};PR.tiles=null;PR.voiceScore=null;PR.addrChoice=\'\';render()">' + ic('back') + 'Prev Verse</button>' +
+    (!usingStarter ? '  <button type="button" class="btn ' + (activeVerse.memorized ? 'sage' : '') + '" onclick="toggleVerseMemorized(\'' + activeVerse.id + '\')">' + ic('check') + (activeVerse.memorized ? 'Rooted ✓' : 'Mark Rooted') + '</button>' : '') +
+    '  <button type="button" class="btn" onclick="PR.i=(PR.i+1)%' + deck.length + ';PR.fadeStep=0;PR.peekIdx={};PR.tiles=null;PR.voiceScore=null;PR.addrChoice=\'\';render()">Next Verse' + ic('next') + '</button>' +
+    '</div>' +
+    '<p class="mu sm" style="margin-top:12px;">Verse ' + (PR.i + 1) + ' of ' + deck.length + ' · Complete 5 practice rounds to earn your 🌿 Rooted badge.</p>' +
     '</div>';
 }
 
@@ -2480,6 +2772,7 @@ function toggleVerseMemorized(verseId) {
   item.memory = true;
   put('verses', item);
 }
+
 
 
 /* ---------- INTENSIVE 31-DAY GRATITUDE MATRIX ENGINE ---------- */
