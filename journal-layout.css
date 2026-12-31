@@ -1377,8 +1377,8 @@ body.pen-writing-active [contenteditable="true"] {
   position: relative;
   display: inline-block;
   width: auto;
-  max-width: min(92vw, 400px);
-  opacity: 0.94;
+  max-width: min(92vw, 410px);
+  opacity: 0.97;
 }
 
 .tlc-diecut-bg {
@@ -1404,7 +1404,13 @@ body.pen-writing-active [contenteditable="true"] {
 .tlc-diecut-scroll {
   flex: 1;
   overflow-y: auto;
-  padding-right: 2px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+  background: rgba(255, 252, 244, 0.82);
+  border-radius: 10px;
+  padding: 6px 8px;
 }
 
 .tlc-diecut-close {
@@ -1652,4 +1658,39 @@ body.pen-writing-active [contenteditable="true"] {
   padding: 0 3px;
   line-height: 1.2;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+
+/* =========================================================
+   IPAD / TABLET PORTRAIT & LANDSCAPE POLISH
+   ========================================================= */
+@media (min-width: 700px) {
+  #modal.modal {
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 24px !important;
+  }
+
+  #modal.modal > .sheet {
+    max-width: 520px !important;
+    width: 100% !important;
+    max-height: 86vh !important;
+    border-radius: 22px !important;
+    margin: auto !important;
+  }
+}
+
+/* Balanced Centered Journal Frame on iPad Landscape (900px – 1366px) */
+@media (min-width: 900px) and (max-width: 1366px) and (orientation: landscape) {
+  .hadarah-topbar,
+  .journal-book-shell {
+    max-width: 980px !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+
+  body.journal-mode #main.journal-page-surface,
+  body.journal-mode main.main.journal-page-surface {
+    padding: 18px 24px 32px !important;
+  }
 }
