@@ -178,10 +178,10 @@ function renderFloatingTipInPins_(scopeKey) {
   return list.map(function (ti, idx) {
     var tpl = getTipInTemplateMeta_(ti.templateId || 'taped-note');
     var slot = (typeof ti.iconSlot === 'number') ? ti.iconSlot : tpl.iconSlot;
-    var x = (typeof ti.xPct === 'number') ? ti.xPct : (78 - (idx % 3) * 14);
-    var y = (typeof ti.yPct === 'number') ? ti.yPct : (12 + idx * 14);
+    var x = (typeof ti.xPct === 'number') ? ti.xPct : Math.max(12, 80 - (idx % 4) * 14);
+    var y = (typeof ti.yPct === 'number') ? ti.yPct : 3;
     x = Math.max(2, Math.min(86, x));
-    y = Math.max(2, Math.min(88, y));
+    y = Math.max(1, Math.min(90, y));
 
     return '<div class="tlc-tipin-pin" data-scope="' + esc(scopeKey) + '" data-idx="' + idx + '" data-icon-slot="' + slot + '" ' +
       'style="left:' + x + '%; top:' + y + '%;" title="' + esc(ti.title || 'Bible Tip-In') + ' (Drag to move · Tap to open)">' +
@@ -211,7 +211,7 @@ function initFloatingTipInPins_(containerEl) {
       startX = e.clientX;
       startY = e.clientY;
       origLeft = parseFloat(pin.style.left) || 75;
-      origTop = parseFloat(pin.style.top) || 15;
+      origTop = parseFloat(pin.style.top) || 3;
       pin.classList.add('dragging');
       pin.setPointerCapture(e.pointerId);
     };
@@ -227,7 +227,7 @@ function initFloatingTipInPins_(containerEl) {
       var newX = origLeft + (dx / Math.max(1, rect.width)) * 100;
       var newY = origTop + (dy / Math.max(1, rect.height)) * 100;
       newX = Math.max(1, Math.min(86, newX));
-      newY = Math.max(1, Math.min(88, newY));
+      newY = Math.max(1, Math.min(90, newY));
       pin.style.left = newX.toFixed(1) + '%';
       pin.style.top = newY.toFixed(1) + '%';
     };
@@ -305,17 +305,16 @@ function getCleanDieCutUrl_(src, cb) {
   img.onerror = function () { cb(src); };
   img.src = src;
 }
-
-/* Tightened safe inner writing zones so text & buttons stay cleanly inside the gold frame */
+/* Calibrated inner writing zones matched to each die-cut stationery card's inner border */
 function getDieCutSafeInset_(tplId) {
   var map = {
-    'ribbon-bookmark': 'top:24%; bottom:22%; left:22%; right:22%;',
-    'envelope-open': 'top:33%; bottom:29%; left:18%; right:18%;',
-    'sticky-botanical': 'top:21%; bottom:24%; left:18%; right:18%;',
-    'sticky-cream': 'top:20%; bottom:24%; left:18%; right:18%;',
-    'taped-note': 'top:22%; bottom:18%; left:18%; right:18%;'
+    'ribbon-bookmark': 'top:26%; bottom:24%; left:17%; right:17%;',
+    'envelope-open': 'top:34%; bottom:32%; left:15%; right:15%;',
+    'sticky-botanical': 'top:22%; bottom:25%; left:16%; right:16%;',
+    'sticky-cream': 'top:21%; bottom:25%; left:16%; right:16%;',
+    'taped-note': 'top:22%; bottom:17%; left:15%; right:15%;'
   };
-  return map[tplId] || 'top:21%; bottom:20%; left:18%; right:18%;';
+  return map[tplId] || 'top:22%; bottom:20%; left:16%; right:16%;';
 }
 
 function openTipInVellumViewer_(scopeKey, idx) {
@@ -334,8 +333,8 @@ function openTipInVellumViewer_(scopeKey, idx) {
   overlay.onclick = function (e) { if (e.target === overlay) overlay.remove(); };
 
   var shareBtns = isBibleScope
-    ? '<button type="button" class="btn sm" style="padding:2px 7px; font-size:10px; border-color:var(--gold); background:var(--gold2);" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();shareTipInToCommunity(' + idx + ',\'lounge\')">☕ Lounge</button>' +
-      '<button type="button" class="btn sm" style="padding:2px 7px; font-size:10px;" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();shareTipInToCommunity(' + idx + ',\'friend\')">💌 Friend</button>'
+    ? '<button type="button" class="btn sm" style="padding:2px 6px; font-size:9.5px; border-color:var(--gold); background:var(--gold2);" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();shareTipInToCommunity(' + idx + ',\'lounge\')">☕ Lounge</button>' +
+      '<button type="button" class="btn sm" style="padding:2px 6px; font-size:9.5px;" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();shareTipInToCommunity(' + idx + ',\'friend\')">💌 Friend</button>'
     : '';
 
   getCleanDieCutUrl_(tpl.img, function (cleanImg) {
@@ -345,16 +344,16 @@ function openTipInVellumViewer_(scopeKey, idx) {
       '  <img src="' + cleanImg + '" alt="" class="tlc-diecut-bg">' +
       '  <div class="tlc-diecut-inner" style="' + getDieCutSafeInset_(tpl.id) + '">' +
       '    <div class="tlc-diecut-scroll">' +
-      '      <div class="ey" style="font-size:9px; letter-spacing:0.08em; color:#1b6b78;">' + esc(isBibleScope ? scopeKey.replace('|', ' ') : 'Vision Board') + '</div>' +
-      '      <h3 style="font-family:var(--serif); font-size:17px; line-height:1.25; color:#8b3a2b; margin:2px 0 6px;">' + esc(ti.title || 'Bible Tip-In') + '</h3>' +
-      (ti.strongsRef ? '<div style="font-size:11px; font-weight:700; color:#1b6b78; margin-bottom:4px;">' + esc(ti.strongsRef) + '</div>' : '') +
-      '      <div style="font-family:var(--serif); font-size:14px; line-height:1.45; color:#142b44; white-space:pre-wrap;">' + nl(ti.body || '') + '</div>' +
+      '      <div class="ey" style="font-size:8.5px; letter-spacing:0.07em; color:#1b6b78;">' + esc(isBibleScope ? scopeKey.replace('|', ' ') : 'Vision Board') + '</div>' +
+      '      <h3 style="font-family:var(--serif); font-size:15.5px; line-height:1.2; color:#8b3a2b; margin:2px 0 5px;">' + esc(ti.title || 'Bible Tip-In') + '</h3>' +
+      (ti.strongsRef ? '<div style="font-size:10.5px; font-weight:700; color:#1b6b78; margin-bottom:4px;">' + esc(ti.strongsRef) + '</div>' : '') +
+      '      <div style="font-family:var(--serif); font-size:13.5px; line-height:1.42; color:#142b44; white-space:pre-wrap;">' + nl(ti.body || '') + '</div>' +
       '    </div>' +
-      '    <div style="display:flex; justify-content:space-between; align-items:center; gap:4px; flex-wrap:wrap; padding-top:5px; margin-top:5px; border-top:1px dashed rgba(198,156,58,0.6);">' +
-      '      <div style="display:flex; gap:4px;">' + shareBtns + '</div>' +
-      '      <div style="display:flex; gap:3px;">' +
-      '        <button type="button" class="btn sm ghost" style="padding:2px 6px; font-size:10px;" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();openTipInEditorModal(' + idx + ',\'' + esc(scopeKey) + '\')">Edit</button>' +
-      '        <button type="button" class="btn sm ghost" style="padding:2px 6px; font-size:10px; color:var(--rose);" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();deleteChapterTipIn(' + idx + ',\'' + esc(scopeKey) + '\')">✕</button>' +
+      '    <div style="display:flex; justify-content:space-between; align-items:center; gap:3px; flex-wrap:wrap; padding-top:4px; margin-top:4px; border-top:1px dashed rgba(198,156,58,0.6);">' +
+      '      <div style="display:flex; gap:3px;">' + shareBtns + '</div>' +
+      '      <div style="display:flex; gap:2px;">' +
+      '        <button type="button" class="btn sm ghost" style="padding:2px 5px; font-size:9.5px;" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();openTipInEditorModal(' + idx + ',\'' + esc(scopeKey) + '\')">Edit</button>' +
+      '        <button type="button" class="btn sm ghost" style="padding:2px 5px; font-size:9.5px; color:var(--rose);" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();deleteChapterTipIn(' + idx + ',\'' + esc(scopeKey) + '\')">✕</button>' +
       '      </div>' +
       '    </div>' +
       '  </div>' +
@@ -362,8 +361,6 @@ function openTipInVellumViewer_(scopeKey, idx) {
     document.body.appendChild(overlay);
   });
 }
-
-
 
 function openTipInEditorModal(editIdx, customScope) {
   var scope = getTipInBucketKey_(customScope);
@@ -375,7 +372,7 @@ function openTipInEditorModal(editIdx, customScope) {
     var active = (t.id === curTpl);
     return '<label style="display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 6px; border-radius:12px; border:2px solid ' + (active ? 'var(--rose)' : 'var(--line)') + '; background:' + (active ? 'var(--gold2)' : '#fffdf8') + '; cursor:pointer; text-align:center;">' +
       '<input type="radio" name="ti_tpl_radio" value="' + t.id + '"' + (active ? ' checked' : '') + ' style="display:none;" onchange="this.closest(\'.ti-tpl-grid\').querySelectorAll(\'label\').forEach(function(l){l.style.borderColor=\'var(--line)\';l.style.background=\'#fffdf8\';});this.parentElement.style.borderColor=\'var(--rose)\';this.parentElement.style.background=\'var(--gold2)\';">' +
-      '<img src="' + t.img + '" alt="' + esc(t.label) + '" style="width:52px; height:64px; object-fit:contain;">' +
+      '<img class="ti-preview-diecut" data-raw-src="' + t.img + '" src="' + t.img + '" alt="' + esc(t.label) + '" style="width:54px; height:64px; object-fit:contain; mix-blend-mode:multiply;">' +
       '<span style="font-size:11px; font-weight:600; line-height:1.2;">' + esc(t.label) + '</span>' +
       '</label>';
   }).join('');
@@ -391,6 +388,13 @@ function openTipInEditorModal(editIdx, customScope) {
     '<button type="button" class="btn" onclick="closeModal()">Cancel</button>' +
     '<button type="button" class="btn pri" onclick="saveTipInFromModal(' + (typeof editIdx === 'number' ? editIdx : 'null') + ',\'' + esc(scope) + '\')">Pin to Page</button>'
   );
+
+  setTimeout(function () {
+    document.querySelectorAll('.ti-preview-diecut').forEach(function (imgEl) {
+      var raw = imgEl.getAttribute('data-raw-src');
+      if (raw) getCleanDieCutUrl_(raw, function (clean) { imgEl.src = clean; });
+    });
+  }, 15);
 }
 
 function saveTipInFromModal(editIdx, customScope) {
@@ -411,15 +415,15 @@ function saveTipInFromModal(editIdx, customScope) {
     title: title,
     strongsRef: existing.strongsRef || '',
     body: body,
-    xPct: (typeof existing.xPct === 'number') ? existing.xPct : (74 - (list.length % 3) * 12),
-    yPct: (typeof existing.yPct === 'number') ? existing.yPct : (12 + (list.length % 5) * 14)
+    xPct: (typeof existing.xPct === 'number') ? existing.xPct : Math.max(12, 80 - (list.length % 4) * 14),
+    yPct: (typeof existing.yPct === 'number') ? existing.yPct : 3
   };
   if (typeof editIdx === 'number') list[editIdx] = rec;
   else list.push(rec);
   saveChapterTipIns_(null, null, list, scope);
   closeModal();
   refreshTipInPinsNow_(scope);
-  toast('Tip-In pinned! Drag the mini icon anywhere on the page.');
+  toast('Tip-In pinned at the top of the page—drag it to any verse!');
 }
 
 function deleteChapterTipIn(idx, customScope) {
