@@ -305,16 +305,16 @@ function getCleanDieCutUrl_(src, cb) {
   img.onerror = function () { cb(src); };
   img.src = src;
 }
-/* Calibrated inner writing zones matched to each die-cut stationery card's inner border */
+/* Centered safe inner writing zones clear of top floral wreaths & wax seals */
 function getDieCutSafeInset_(tplId) {
   var map = {
-    'ribbon-bookmark': 'top:26%; bottom:24%; left:17%; right:17%;',
-    'envelope-open': 'top:34%; bottom:32%; left:15%; right:15%;',
-    'sticky-botanical': 'top:22%; bottom:25%; left:16%; right:16%;',
-    'sticky-cream': 'top:21%; bottom:25%; left:16%; right:16%;',
-    'taped-note': 'top:22%; bottom:17%; left:15%; right:15%;'
+    'ribbon-bookmark': 'top:28%; bottom:25%; left:18%; right:18%;',
+    'envelope-open': 'top:36%; bottom:32%; left:16%; right:16%;',
+    'sticky-botanical': 'top:28%; bottom:25%; left:18%; right:18%;',
+    'sticky-cream': 'top:25%; bottom:25%; left:18%; right:18%;',
+    'taped-note': 'top:25%; bottom:19%; left:17%; right:17%;'
   };
-  return map[tplId] || 'top:22%; bottom:20%; left:16%; right:16%;';
+  return map[tplId] || 'top:26%; bottom:22%; left:17%; right:17%;';
 }
 
 function openTipInVellumViewer_(scopeKey, idx) {
@@ -333,8 +333,8 @@ function openTipInVellumViewer_(scopeKey, idx) {
   overlay.onclick = function (e) { if (e.target === overlay) overlay.remove(); };
 
   var shareBtns = isBibleScope
-    ? '<button type="button" class="btn sm" style="padding:2px 6px; font-size:9.5px; border-color:var(--gold); background:var(--gold2);" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();shareTipInToCommunity(' + idx + ',\'lounge\')">☕ Lounge</button>' +
-      '<button type="button" class="btn sm" style="padding:2px 6px; font-size:9.5px;" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();shareTipInToCommunity(' + idx + ',\'friend\')">💌 Friend</button>'
+    ? '<button type="button" class="btn sm" style="padding:3px 7px; font-size:10px; border-color:var(--gold); background:var(--gold2);" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();shareTipInToCommunity(' + idx + ',\'lounge\')">☕ Lounge</button>' +
+      '<button type="button" class="btn sm" style="padding:3px 7px; font-size:10px;" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();shareTipInToCommunity(' + idx + ',\'friend\')">💌 Friend</button>'
     : '';
 
   getCleanDieCutUrl_(tpl.img, function (cleanImg) {
@@ -344,23 +344,22 @@ function openTipInVellumViewer_(scopeKey, idx) {
       '  <img src="' + cleanImg + '" alt="" class="tlc-diecut-bg">' +
       '  <div class="tlc-diecut-inner" style="' + getDieCutSafeInset_(tpl.id) + '">' +
       '    <div class="tlc-diecut-scroll">' +
-      '      <div class="ey" style="font-size:8.5px; letter-spacing:0.07em; color:#1b6b78;">' + esc(isBibleScope ? scopeKey.replace('|', ' ') : 'Vision Board') + '</div>' +
-      '      <h3 style="font-family:var(--serif); font-size:15.5px; line-height:1.2; color:#8b3a2b; margin:2px 0 5px;">' + esc(ti.title || 'Bible Tip-In') + '</h3>' +
-      (ti.strongsRef ? '<div style="font-size:10.5px; font-weight:700; color:#1b6b78; margin-bottom:4px;">' + esc(ti.strongsRef) + '</div>' : '') +
-      '      <div style="font-family:var(--serif); font-size:13.5px; line-height:1.42; color:#142b44; white-space:pre-wrap;">' + nl(ti.body || '') + '</div>' +
+      '      <div class="ey" style="font-size:9px; letter-spacing:0.08em; color:#1b6b78; text-align:center;">' + esc(isBibleScope ? scopeKey.replace('|', ' ') : 'Vision Board') + '</div>' +
+      '      <h3 style="font-family:var(--serif); font-size:16.5px; line-height:1.25; color:#8b3a2b; margin:3px 0 6px; text-align:center;">' + esc(ti.title || 'Bible Tip-In') + '</h3>' +
+      (ti.strongsRef ? '<div style="font-size:11px; font-weight:700; color:#1b6b78; margin-bottom:5px; text-align:center;">' + esc(ti.strongsRef) + '</div>' : '') +
+      '      <div style="font-family:var(--serif); font-size:14px; line-height:1.45; color:#142b44; white-space:pre-wrap; text-align:center;">' + nl(ti.body || '') + '</div>' +
       '    </div>' +
-      '    <div style="display:flex; justify-content:space-between; align-items:center; gap:3px; flex-wrap:wrap; padding-top:4px; margin-top:4px; border-top:1px dashed rgba(198,156,58,0.6);">' +
-      '      <div style="display:flex; gap:3px;">' + shareBtns + '</div>' +
-      '      <div style="display:flex; gap:2px;">' +
-      '        <button type="button" class="btn sm ghost" style="padding:2px 5px; font-size:9.5px;" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();openTipInEditorModal(' + idx + ',\'' + esc(scopeKey) + '\')">Edit</button>' +
-      '        <button type="button" class="btn sm ghost" style="padding:2px 5px; font-size:9.5px; color:var(--rose);" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();deleteChapterTipIn(' + idx + ',\'' + esc(scopeKey) + '\')">✕</button>' +
-      '      </div>' +
+      '    <div style="display:flex; justify-content:center; align-items:center; gap:4px; flex-wrap:wrap; padding-top:5px; margin-top:5px; border-top:1px dashed rgba(198,156,58,0.65);">' +
+             shareBtns +
+      '      <button type="button" class="btn sm ghost" style="padding:2px 6px; font-size:10px;" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();openTipInEditorModal(' + idx + ',\'' + esc(scopeKey) + '\')">Edit</button>' +
+      '      <button type="button" class="btn sm ghost" style="padding:2px 6px; font-size:10px; color:var(--rose);" onclick="document.getElementById(\'tlc_active_vellum_overlay\').remove();deleteChapterTipIn(' + idx + ',\'' + esc(scopeKey) + '\')">✕</button>' +
       '    </div>' +
       '  </div>' +
       '</div>';
     document.body.appendChild(overlay);
   });
 }
+
 
 function openTipInEditorModal(editIdx, customScope) {
   var scope = getTipInBucketKey_(customScope);
