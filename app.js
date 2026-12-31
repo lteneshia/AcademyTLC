@@ -1632,7 +1632,12 @@ function vPrayers() {
 
    var activeCount = active().filter(function(p) { return p.id !== 'dummy_potd_log'; }).length;
   var prayModeBtn = activeCount ? '<button class="btn" style="border-color:var(--gold); background:var(--gold2);" onclick="startGuidedPrayerMode()">&#128591; Pray Through My List</button>' : '';
-  var h = ph('Prayer List', 'My', 'Lift them up, one by one. Tap Pray as you go.', '<div class="row" style="flex-wrap:wrap;">' + prayModeBtn + '<button class="btn pri" onclick="editPrayer()">' + ic('plus') + 'New prayer</button></div>');
+    var h = ph('Prayer List', 'Intercession', 'Keep track of the people and burdens God has laid on your heart.',
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+    '  <button type="button" class="btn sm" style="border-color:var(--gold);background:var(--gold2);font-weight:600;" onclick="openTopicalPrayerPacksModal()">🌿 Prayer Packs</button>' +
+    '  <button type="button" class="btn pri" onclick="editPrayer()">' + ic('plus') + 'Add prayer</button>' +
+    '</div>');
+
 
 
   h += '<div class="seg">' + [['active', 'Praying (' + active().length + ')'], ['answered', 'Answered (' + answered().length + ')'], ['all', 'All']].map(function (t) { return '<button class="' + (UI.ptab === t[0] ? 'on' : '') + '" onclick="UI.ptab=\'' + t[0] + '\';render()">' + t[1] + '</button>'; }).join('') + '</div>';
@@ -1642,6 +1647,102 @@ function vPrayers() {
   if (!list.length) return h + '<div class="card empty"><p>Nothing here yet.</p></div>';
   return h + '<div class="plist">' + list.map(prayerCard).join('') + '</div>';
 }
+
+var TLC_PRAYER_PACKS_ = [
+  {
+    id: 'peace',
+    title: '🕊️ Peace Over Anxiety',
+    desc: '5 Scripture-anchored prayers to trade worry for God’s stillness.',
+    items: [
+      { title: 'Surrendering Worry & Fear', cat: 'personal', details: 'Lord, I bring every anxious thought to You in prayer and thanksgiving, trusting Your peace to guard my heart and mind (Philippians 4:6–7).' },
+      { title: 'Stillness in the Storm', cat: 'personal', details: 'Father, quiet my racing mind and remind me that You are God and You are in control (Psalm 46:10).' },
+      { title: 'Casting Today’s Burdens on Christ', cat: 'personal', details: 'Jesus, I cast this specific care upon You today because You care for me deeply (1 Peter 5:7).' },
+      { title: 'Restful Sleep & Renewal', cat: 'health', details: 'Lord, grant me peaceful rest tonight without fear, knowing You sustain me (Psalm 4:8).' },
+      { title: 'Unshakable Trust in His Provision', cat: 'provision', details: 'Father, help me seek Your Kingdom first today and trust You for every need (Matthew 6:33).' }
+    ]
+  },
+  {
+    id: 'family',
+    title: '🏡 Family & Marriage',
+    desc: '5 daily prayers covering your household, spouse, and children.',
+    items: [
+      { title: 'Christ at the Center of Our Home', cat: 'family', details: 'Lord, let our household serve You with grace, patience, and genuine love (Joshua 24:15).' },
+      { title: 'Unity, Patience & Tenderness', cat: 'family', details: 'Father, clothe us in compassion, kindness, humility, and quick forgiveness toward one another (Colossians 3:12–14).' },
+      { title: 'Spiritual Protection Over Our Children', cat: 'family', details: 'Lord, guard the hearts, minds, and friendships of our children and draw them close to You (Isaiah 54:13).' },
+      { title: 'Wisdom in Parenting & Decisions', cat: 'family', details: 'Father, give us discernment and gentle words when guiding our family (Proverbs 22:6).' },
+      { title: 'Generational Faithfulness', cat: 'family', details: 'Lord, let Your faithfulness and blessing rest on our family for generations to come (Psalm 103:17).' }
+    ]
+  },
+  {
+    id: 'wisdom',
+    title: '🧭 Wisdom & Direction',
+    desc: '4 prayers for clarity, open doors, and discernment.',
+    items: [
+      { title: 'Clarity for Next Steps', cat: 'guidance', details: 'Lord, I trust You with all my heart and lean not on my own understanding—make my path straight (Proverbs 3:5–6).' },
+      { title: 'Generous Wisdom Without Doubt', cat: 'guidance', details: 'Father, I ask You for wisdom today, believing You give generously without reproach (James 1:5).' },
+      { title: 'Discernment in Every Conversation', cat: 'guidance', details: 'Holy Spirit, help me be quick to listen, slow to speak, and full of grace (James 1:19).' },
+      { title: 'Open & Closed Doors', cat: 'guidance', details: 'Lord, open the doors You have prepared for me and give me peace about every door You close (Revelation 3:8).' }
+    ]
+  },
+  {
+    id: 'healing',
+    title: '🌿 Healing & Strength',
+    desc: '4 prayers for physical recovery, emotional renewal, and endurance.',
+    items: [
+      { title: 'Physical & Emotional Restoration', cat: 'health', details: 'Lord, You are the God who heals—bring restoration, comfort, and strength to body and soul (Jeremiah 17:14).' },
+      { title: 'Renewed Strength When Weary', cat: 'health', details: 'Father, as I wait on You today, renew my strength so I will not grow weary or faint (Isaiah 40:31).' },
+      { title: 'Grace Sufficient in Weakness', cat: 'health', details: 'Jesus, let Your strength be made perfect in my weakness today (2 Corinthians 12:9).' },
+      { title: 'Joy as My Daily Strength', cat: 'personal', details: 'Lord, fill my heart with Your presence so the joy of the Lord is my strength (Nehemiah 8:10).' }
+    ]
+  }
+];
+
+function openTopicalPrayerPacksModal() {
+  var cards = TLC_PRAYER_PACKS_.map(function (pk) {
+    return '<div class="card" style="padding:14px 16px; border-left:4px solid var(--gold);">' +
+      '<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">' +
+      '  <div style="flex:1; min-width:180px;">' +
+      '    <b style="font-size:16px; color:var(--rose-d);">' + esc(pk.title) + '</b>' +
+      '    <p class="mu sm" style="margin:3px 0 0;">' + esc(pk.desc) + '</p>' +
+      '  </div>' +
+      '  <button type="button" class="btn sm pri" onclick="installTopicalPrayerPack(\'' + esc(pk.id) + '\')">+ Add Pack (' + pk.items.length + ')</button>' +
+      '</div>' +
+      '</div>';
+  }).join('');
+
+  openModal('🌿 Guided Topical Prayer Packs',
+    '<p class="mu sm" style="margin-top:0;">Choose a Scripture-anchored prayer pack to add to your daily Prayer List:</p>' +
+    '<div class="stack" style="gap:10px;">' + cards + '</div>',
+    '<button type="button" class="btn" onclick="closeModal()">Close</button>'
+  );
+}
+
+function installTopicalPrayerPack(packId) {
+  var pk = TLC_PRAYER_PACKS_.filter(function (p) { return p.id === packId; })[0];
+  if (!pk) return;
+  var existingTitles = active().map(function (p) { return String(p.title || '').toLowerCase(); });
+  var added = 0;
+
+  pk.items.forEach(function (it, idx) {
+    if (existingTitles.indexOf(it.title.toLowerCase()) >= 0) return;
+    put('prayers', {
+      title: it.title,
+      who: '',
+      cat: it.cat || 'personal',
+      details: it.details,
+      freq: 'daily',
+      start: today(),
+      created: Date.now() + idx,
+      log: []
+    }, true);
+    added++;
+  });
+
+  closeModal();
+  render();
+  toast(added ? ('Added ' + added + ' prayers from "' + pk.title + '"!') : 'All prayers in this pack are already on your list!');
+}
+
 
 function editPrayer(id) {
   var item = id ? S.prayers[id] : { cat: UI.pcat || 'family', freq: 'daily', start: today() };
@@ -2752,10 +2853,12 @@ function practice(list) {
     '  <div class="ref" style="margin:0;">' + headerRef + '</div>' +
     '  <span class="tag ' + mastery.cls + '" style="font-size:11px;">' + mastery.label + '</span>' +
     '</div>' +
-    stageHtml +
-    '<div style="margin:8px 0 12px;">' +
+       stageHtml +
+    '<div style="margin:8px 0 12px; display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">' +
     '  <button type="button" class="btn sm pri" onclick="advancePracticeStep_()">Next Challenge Step &rarr;</button>' +
+    '  <button type="button" class="btn sm" style="border-color:var(--gold); background:var(--gold2); color:var(--rose-d); font-weight:600;" onclick="shareMemoryVerseChallenge()">🏆 Challenge Friends</button>' +
     '</div>' +
+
     '<div class="row" style="justify-content:center; flex-wrap:wrap;">' +
     '  <button type="button" class="btn" onclick="PR.i=(PR.i+' + (deck.length - 1) + ')%' + deck.length + ';PR.fadeStep=0;PR.peekIdx={};PR.tiles=null;PR.voiceScore=null;PR.addrChoice=\'\';render()">' + ic('back') + 'Prev Verse</button>' +
     (!usingStarter ? '  <button type="button" class="btn ' + (activeVerse.memorized ? 'sage' : '') + '" onclick="toggleVerseMemorized(\'' + activeVerse.id + '\')">' + ic('check') + (activeVerse.memorized ? 'Rooted ✓' : 'Mark Rooted') + '</button>' : '') +
@@ -2773,6 +2876,45 @@ function toggleVerseMemorized(verseId) {
   put('verses', item);
 }
 
+function shareMemoryVerseChallenge() {
+  var vs = all('verses').sort(function (a, b) { return (b.created || 0) - (a.created || 0); });
+  var mem = vs.filter(function (v) { return v.memory; });
+  var list = mem.length ? mem : vs;
+  var deck = (list && list.length) ? list : STARTER_MEMORY_DECK_;
+  var activeVerse = deck[(PR.i || 0) % deck.length];
+  if (!activeVerse) return;
+
+  var payload = {
+    ref: activeVerse.ref || 'Scripture',
+    tr: activeVerse.tr || 'KJV',
+    text: activeVerse.text || ''
+  };
+  var encoded = '[[TLC_MEM_CHALLENGE:' + encodeURIComponent(JSON.stringify(payload)) + ']]';
+
+  confirmBox('Post a Scripture Memory Challenge for ' + payload.ref + ' to your Fellowship Lounge / Study Circle?', 'Post Challenge', async function () {
+    try {
+      await sbFetch_('/rest/v1/tlc_fellowship_posts', {
+        method: 'POST',
+        headers: { 'Prefer': 'return=minimal' },
+        body: JSON.stringify([{
+          author_id: getMyDeviceId_(),
+          author_name: (cfg().name || localStorage.getItem('tlc_user_name_v1') || 'Believer').trim(),
+          author_avatar: getMyAvatarValue_(),
+          category: 'Encouragement',
+          verse_ref: payload.ref,
+          circle_code: (typeof getActiveCircleCode_ === 'function') ? getActiveCircleCode_() : 'OPEN',
+          body: encoded
+        }])
+      });
+      toast('🏆 Memory Challenge posted!');
+      UI.commSubTab = 'lounge';
+      if (typeof loadFellowshipLounge_ === 'function') loadFellowshipLounge_();
+      go('prayerWall');
+    } catch (err) {
+      toast('Could not post challenge: ' + (err.message || err));
+    }
+  });
+}
 
 
 /* ---------- INTENSIVE 31-DAY GRATITUDE MATRIX ENGINE ---------- */
