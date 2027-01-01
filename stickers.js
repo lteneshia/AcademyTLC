@@ -181,22 +181,72 @@ function sliceStickerImage(img) {
 
 
 /* stickers.js — Part 2 of 2: Free Corner Resize, Free Rotate, Favorites & Drawer */
+/* IndexedDB Cache for Instant Sliced Transparent Stickers */
+const STICKER_IDB_NAME = "tlc_sliced_stickers_v1";
+const STICKER_IDB_STORE = "categories";
+
+function openStickerCacheDb() {
+  return new Promise((resolve) => {
+    if (!window.indexedDB) { resolve(null); return; }
+    const req = indexedDB.open(STICKER_IDB_NAME, 1);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(STICKER_IDB_STORE)) {
+        db.createObjectStore(STICKER_IDB_STORE);
+      }
+    };
+    req.onsuccess = (e) => resolve(e.target.result);
+    req.onerror = () => resolve(null);
+  });
+}
+
+async function readCachedStickersIdb(catId) {
+  const db = await openStickerCacheDb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    const tx = db.transaction(STICKER_IDB_STORE, "readonly");
+    const req = tx.objectStore(STICKER_IDB_STORE).get(catId);
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => resolve(null);
+  });
+}
+
+async function writeCachedStickersIdb(catId, urls) {
+  const db = await openStickerCacheDb();
+  if (!db || !urls || !urls.length) return;
+  try {
+    const tx = db.transaction(STICKER_IDB_STORE, "readwrite");
+    tx.objectStore(STICKER_IDB_STORE).put(urls, catId);
+  } catch (e) {}
+}
+
 async function getCategoryStickers(cat) {
   if (cat.isFav) return getFavoriteStickers();
   if (SLICED_CACHE[cat.id]) return SLICED_CACHE[cat.id];
   if (PENDING_CACHE[cat.id]) return PENDING_CACHE[cat.id];
 
   PENDING_CACHE[cat.id] = (async () => {
+    const cached = await readCachedStickersIdb(cat.id);
+    if (cached && cached.length) {
+      SLICED_CACHE[cat.id] = cached;
+      delete PENDING_CACHE[cat.id];
+      return cached;
+    }
+
     const jobs = [];
     for (let i = 1; i <= (cat.count || 16); i++) {
       jobs.push(loadStickerFast(`./assets/stickers/${cat.id}/${cat.prefix}${i}`));
     }
     const imgs = await Promise.all(jobs);
     const results = [];
-    imgs.forEach((img) => {
-      if (img) results.push(...sliceStickerImage(img));
-    });
+    for (const img of imgs) {
+      if (img) {
+        results.push(...sliceStickerImage(img));
+        await new Promise((r) => setTimeout(r, 12)); // Yield briefly so UI never freezes
+      }
+    }
     SLICED_CACHE[cat.id] = results;
+    await writeCachedStickersIdb(cat.id, results);
     delete PENDING_CACHE[cat.id];
     return results;
   })();
@@ -204,17 +254,18 @@ async function getCategoryStickers(cat) {
   return PENDING_CACHE[cat.id];
 }
 
-// Quietly preload all sticker categories in the background right after the app opens
+// Warm up sticker cache gently one category at a time after launch
 window.addEventListener("load", () => {
   setTimeout(async () => {
     for (const cat of STICKER_CATEGORIES) {
       if (!cat.isFav) {
         await getCategoryStickers(cat);
-        await new Promise((r) => setTimeout(r, 120));
+        await new Promise((r) => setTimeout(r, 250));
       }
     }
-  }, 1500);
+  }, 1800);
 });
+
 
 
 
