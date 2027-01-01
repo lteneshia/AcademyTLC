@@ -153,7 +153,7 @@ function renderSideIndexTabs() {
         return `<button type="button" class="tlc-hub-pill ${isOn ? "active" : ""}" onclick="openHubSubItem('${it.view}','${it.sub}')">${it.label}</button>`;
       }).join("");
 
-      const phEl = sheet.querySelector(".ph");
+           const phEl = sheet.querySelector(".ph");
       if (phEl && phEl.nextSibling) {
         sheet.insertBefore(subBar, phEl.nextSibling);
       } else {
@@ -161,3 +161,4 @@ function renderSideIndexTabs() {
       }
     }
   }
+}
