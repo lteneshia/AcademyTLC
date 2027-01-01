@@ -1696,3 +1696,67 @@ body.pen-writing-active [contenteditable="true"] {
     padding: 18px 24px 32px !important;
   }
 }
+/* =========================================================
+   6-HUB BINDER RAIL & HUB SUB-NAVIGATION BAR
+   ========================================================= */
+.tlc-hub-subbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px;
+  margin-bottom: 16px;
+  background: rgba(243, 234, 219, 0.82);
+  border: 1px solid rgba(197, 155, 72, 0.45);
+  border-radius: 16px;
+}
+
+.tlc-hub-pill {
+  flex: 1 1 auto;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #142b44;
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.tlc-hub-pill.active {
+  background: #0f4a53;
+  color: #fffaf0;
+  box-shadow: 0 2px 6px rgba(15, 74, 83, 0.22);
+}
+
+@media (min-width: 1367px) {
+  .side-tabs-rail {
+    gap: 8px !important;
+    top: 28px !important;
+    bottom: 28px !important;
+  }
+  .side-tab-item {
+    font-size: 0.78rem !important;
+    letter-spacing: 0.12em !important;
+    padding: 12px 4px !important;
+  }
+}
+
+@media (max-width: 1366px) {
+  .side-tabs-rail {
+    justify-content: space-around !important;
+    padding: 6px 10px calc(6px + env(safe-area-inset-bottom)) !important;
+  }
+  .side-tab-item {
+    flex: 1 1 0 !important;
+    text-align: center !important;
+    justify-content: center !important;
+    padding: 0 6px !important;
+    font-size: 0.74rem !important;
+  }
+  .tlc-hub-subbar {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+  }
+}
