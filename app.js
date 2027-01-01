@@ -533,6 +533,7 @@ function $(id) { return document.getElementById(id); }
 function qa(sel, root) { return [].slice.call((root || document).querySelectorAll(sel)); }
 function val(id) { var el = $(id); return el ? el.value.trim() : ''; }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function(ch) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]; }); }
+
 function nl(s) { return esc(s).replace(/\n/g, '<br>'); }
 
 function setPill(label) {
