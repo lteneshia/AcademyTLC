@@ -1481,10 +1481,126 @@ function vToday() {
     return h;
   }
 
+  function renderContinueReadingBanner_(t) {
+  var nextPassage = '';
+  var rows = window._rawAdminPlan || [];
+  for (var i = 1; i < rows.length; i++) {
+    if (rows[i] && String(rows[i][0] || '').trim() === t) {
+      var p1 = String(rows[i][1] || '').trim();
+      var p2 = String(rows[i][2] || '').trim();
+      if (p1 && p1 !== 'Rest Day' && p1 !== 'None Assigned') nextPassage = p1;
+      else if (p2 && p2 !== 'Rest Day' && p2 !== 'None Assigned') nextPassage = p2;
+      break;
+    }
+  }
+  var fallbackRef = (UI.bibleBook || 'Genesis') + ' ' + (UI.bibleChapter || '1');
+  var targetRef = nextPassage || fallbackRef;
+  var labelPrefix = nextPassage ? 'Today\'s Reading' : 'Continue Reading';
+
+  return '<div class="card" style="margin-top:12px; padding:12px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:var(--gold2); border-color:var(--gold);">' +
+    '  <div><div class="ey" style="font-size:10px; color:var(--sage);">' + labelPrefix + '</div>' +
+    '  <b style="font-family:var(--serif); font-size:17.5px; color:var(--rose-d);">📖 ' + esc(targetRef) + '</b></div>' +
+    '  <button type="button" class="btn sm pri" onclick="routeToBiblePassage(\'' + esc(targetRef) + '\')">Open Passage &rarr;</button>' +
+    '</div>';
+}
+
+/* ---------- TODAY (MULTI-PAGE DAILY JOURNAL SPREAD) ---------- */
+function vToday() {
+  var c = cfg(), st = streaks();
+  var t = (typeof getActiveSpreadDate === 'function') ? getActiveSpreadDate() : today();
+  var page = UI.dayPage || 'morning';
+  var v = verseOfDay(t);
+  var nm = c.name ? ', ' + esc(c.name) : '';
+  var h = '';
+
+  if (window._groupAnnouncement) {
+    var isDismissed = (cfg().seenAnnouncement === String(window._groupAnnouncement || '').trim());
+    if (isDismissed) {
+      h += '<div style="display:flex; justify-content:flex-end; margin-bottom:10px;">';
+      h += '  <button type="button" class="btn sm" onclick="reopenGroupNoticeBar()" style="background:var(--gold2); border-color:var(--gold); color:var(--rose-d); font-weight:600; gap:6px;">📣 Announcement</button>';
+      h += '</div>';
+    } else {
+      h += '<div class="card" style="background:var(--gold2); border:1.5px solid var(--gold); margin-bottom:14px; padding:12px 16px;">';
+      h += '  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">';
+      h += '    <span style="font-size:11px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--rose-d);">📣 Group Announcement</span>';
+      h += '    <button type="button" class="btn sm" onclick="dismissGroupNoticeBar()">Dismiss</button>';
+      h += '  </div>';
+      h += '  <div style="font-family:var(--serif); font-size:16.5px; color:var(--ink); white-space:pre-wrap;">' + nl(window._groupAnnouncement) + '</div>';
+      h += '</div>';
+    }
+  }
+
+  // Date Navigator (< Previous Day | Date | Next Day >) + 4 Sub-Page Tabs
+  if (typeof renderDateNavigatorBar === 'function') h += renderDateNavigatorBar(t);
+  if (typeof renderSubPageTabs === 'function') h += renderSubPageTabs(t, page);
+
+  // PAGE 2: Daily Planner, Water Tracker, Habits & 24-Hour Schedule
+  if (page === 'planner' && typeof renderPlannerSubPage === 'function') {
+    return h + renderPlannerSubPage(t);
+  }
+
+  // PAGE 3: Shared Prayer, Personal Prayer List & Daily Gratitude
+  if (page === 'prayer') {
+    var due = active().filter(function(p) { return dueToday(p, t) && p.id !== 'dummy_potd_log'; });
+    var doneCount = due.filter(function(p) { return prayedOn(p, t); }).length;
+    var groupPotd = prayerOfDay(t);
+    var groupPrayerKey = 'group_pray_' + t;
+    var isGroupDone = cfg()[groupPrayerKey] === '1';
+    var gRec = gratitudeOn(t)[0] || null;
+
+    h += '<div class="grid g2" style="gap:16px;">';
+    h += '  <div class="card">';
+    h += '    <div class="hd"><h3>Pray on ' + fmtD(t) + '</h3><span class="mu sm">' + doneCount + ' of ' + due.length + '</span><button class="link" onclick="go(\'prayers\')">My list</button></div>';
+    h += '    <div class="prompt" style="background:var(--gold2); border-color:var(--gold); margin-bottom:12px; padding:12px;">';
+    h += '      <small style="color:var(--rose-d); font-weight:700;">🙏 SHARED PRAYER OF THE DAY</small>';
+    h += '      <div style="font-weight:600; font-size:17px; margin:4px 0;">' + esc(groupPotd.title) + '</div>';
+    h += '      <p style="font-size:14.5px; margin:4px 0 10px; font-family:var(--serif);">' + esc(groupPotd.details) + '</p>';
+    h += '      <button class="' + (isGroupDone ? 'btn sm sage' : 'btn sm pri') + '" onclick="clickGroupAmenButton(\'' + groupPrayerKey + '\')">' + (isGroupDone ? 'AMEN ' + ic('check') : 'AMEN') + '</button>';
+    h += '    </div>';
+    h += due.map(function(p) {
+      var cArr = cat(p.cat).slice(), cColor = cArr.pop() || '#BDAFA8', cName = cArr.pop() || 'Other';
+      return '<div class="mini"><span class="dot" style="background:' + cColor + '"></span><div class="t"><b>' + esc(p.title) + '</b><span>' + esc(p.who ? 'For ' + p.who : cName) + '</span></div>' + prayBtn(p) + '</div>';
+    }).join('') || '<p class="mu sm">Tap My list to add personal prayer requests.</p>';
+    h += '  </div>';
+
+    h += '  <div class="card">';
+    h += '    <div class="hd"><h3>Daily Gratitude</h3><button class="link" onclick="go(\'gratitude\')">31-Day Vault</button></div>';
+    h += '    <p class="mu sm" style="margin-top:0;">What blessings or mercies are you thanking God for on ' + fmtD(t) + '?</p>';
+    h += '    <textarea class="lined" rows="7" placeholder="Write your gratitude for this day..." onchange="var val=this.value.trim();if(val)put(\'gratitude\',{id:\'' + (gRec ? gRec.id : '') + '\',date:\'' + t + '\',text:val,created:Date.now()},true);toast(\'Gratitude saved.\');">' + esc(gRec ? gRec.text : '') + '</textarea>';
+    h += '  </div>';
+    h += '</div>';
+    return h;
+  }
+
+  // PAGE 4: Daily Study Journal Entry for Selected Date
+  if (page === 'journal') {
+    var dayEntries = entries().filter(function(e) { return e.date === t; });
+    var e = dayEntries[0] || null;
+    h += '<div class="card">';
+    h += '  <div class="hd"><h3>Study Journal · ' + fmtD(t) + '</h3><button class="link" onclick="go(\'journal\')">All entries</button></div>';
+    if (e) {
+      h += '  <div class="tag sage">' + ic('check') + ' ' + esc((METHODS[e.type] || METHODS.free).name) + ' entry</div>';
+      h += '  <h2 style="margin:10px 0 6px;">' + esc(entryTitle(e)) + '</h2>';
+      h += '  <p style="font-family:var(--serif); font-size:17px; line-height:1.6;">' + nl(entryText(e)) + '</p>';
+      h += '  <button class="btn sm pri" style="margin-top:12px;" onclick="editEntry(\'' + e.id + '\')">' + ic('edit') + 'Edit Entry</button>';
+    } else {
+      h += '  <div class="prompt" style="margin-bottom:14px;"><small>Reflection Prompt</small>' + esc(promptOfDay(t)) + '</div>';
+      h += '  <div class="row" style="flex-wrap:wrap; gap:8px;">';
+      h += '    <button class="btn sm pri" onclick="editEntry(null,\'acts\',{type:\'acts\',date:\'' + t + '\'})">ACTS</button>';
+      h += '    <button class="btn sm" onclick="editEntry(null,\'soap\',{type:\'soap\',date:\'' + t + '\'})">SOAP</button>';
+      h += '    <button class="btn sm pri" onclick="editEntry(null,\'guided\',{type:\'guided\',date:\'' + t + '\'})">Guided Prompt</button>';
+      h += '    <button class="btn sm" onclick="editEntry(null,\'free\',{type:\'free\',date:\'' + t + '\'})">Free Write</button>';
+      h += '  </div>';
+    }
+    h += '</div>';
+    return h;
+  }
   // PAGE 1 (DEFAULT): Devotional, Greeting, Heart Check-In, Reading Plan & Streak
   h += '<div class="card hero">' + heroArt() + '<div class="tx"><div class="hi" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><span>' + greeting() + nm + '</span><button type="button" class="btn sm ghost" style="padding:2px 9px;font-size:11.5px;border:1px solid var(--line);" onclick="openChangeNameModal()">Edit Name</button></div><div class="dt">' + fmtD(t, true) + '</div>' +
     '<div class="verse">“' + esc(v[1]) + '”</div><div class="ref">' + esc(v[0]) + ' · KJV</div>' +
     '<div class="row" style="margin-top:12px; flex-wrap:wrap;"><button class="btn sm" onclick="saveDaily()">' + ic('star') + 'Save verse</button><button class="btn sm" style="border-color:var(--gold); background:var(--gold2);" onclick="drawPromiseJar()">🏺 Promise Jar</button><button class="btn sm ghost" onclick="var v=verseOfDay(\'' + t + '\');openVerseCard(v[0],v[1],\'KJV\')">🌿 Card</button></div></div></div>';
+
+  h += renderContinueReadingBanner_(t);
 
   h += '<div class="card" style="margin-top:16px; padding:16px 20px;">';
   h += '  <div class="ey" style="margin-bottom:8px;">How is your heart today?</div>';
@@ -1503,14 +1619,14 @@ function vToday() {
 
   var progress = getAdminPlanProgress();
   h += '<div class="grid g2" style="margin-top:16px">';
-    h += '  <div class="card"><div class="hd"><h3>Reading Plan Progress</h3><button class="link" onclick="go(\'adminPlan\')">Full Schedule</button></div>' + renderTodayReadingQuickCard(t) +
-
+  h += '  <div class="card"><div class="hd"><h3>Reading Plan Progress</h3><button class="link" onclick="go(\'adminPlan\')">Full Schedule</button></div>' + renderTodayReadingQuickCard(t) +
        '    <div class="prog" style="height:10px; border-radius:10px; background:var(--paper2); overflow:hidden; margin:12px 0 6px;"><i style="display:block; height:100%; width:' + progress.pct + '%; background:linear-gradient(90deg, var(--rose), var(--gold));"></i></div>' +
        '    <div style="display:flex; justify-content:space-between;"><span class="mu sm">' + esc(progress.text) + '</span><span class="tag sage">' + progress.pct + '% Complete</span></div></div>';
   h += '  <div class="card"><div class="streak"><div><div class="big">' + st.cur + '</div></div><div><div class="ey">Day streak</div><div class="mu sm">' + (st.today ? 'You showed up today. Well done.' : 'Spend a few minutes with Him today.') + '</div></div></div><div class="mu sm" style="margin-top:10px">Longest ' + plural(st.best, 'day') + ' · ' + plural(st.total, 'day') + ' with Him</div></div>';
   h += '</div>';
   return h;
 }
+
 
 
 
@@ -4574,22 +4690,11 @@ if (UI.bibleSubMode === 'shelf' && typeof renderBibleBookshelfView === 'function
   var bsbStyle = UI.bibleVersion === 'BSB' ? 'background:var(--rose);color:#fff;font-weight:600;' : 'background:var(--card);color:var(--ink);';
   var audioStyle = window._bibleSpeaking ? 'background:var(--gold);color:#fff;border-color:var(--gold);font-weight:600;' : 'background:var(--gold2);color:var(--ink);border-color:var(--gold);';
   var isEv = cfg().eveningMode === '1';
-  var evStyle = isEv ? 'background:var(--rose-d);color:#fff;border-color:var(--rose-d);font-weight:600;' : 'background:var(--card);color:var(--ink);border-color:var(--line);';
   var fontSize = parseInt(cfg().bibleFontSize, 10) || 18;
   var audioLabel = window._bibleSpeaking ? '⏹ Stop' : '🔊 Listen';
+  var tipCount = (typeof getChapterTipIns_ === 'function') ? getChapterTipIns_(UI.bibleBook, UI.bibleChapter).length : 0;
 
-  h += '<div style="display:flex; gap:8px; margin-bottom:10px; width:100%; flex-wrap:wrap; align-items:center;">';
-  h += '  <button type="button" class="btn sm" style="' + evStyle + '" onclick="toggleEveningTheme()">' + (isEv ? '🕯️ Evening' : '☀️ Day') + '</button>';
-  h += '  <button type="button" class="btn sm" style="border-color:var(--gold);background:var(--gold2);color:var(--ink);" onclick="openBibleHighlightsModal()">✨ Highlights</button>';
-  h += '  <button type="button" class="btn sm" style="border-color:var(--gold);background:' + (UI.bibleNotesOpen ? 'var(--rose);color:#fff;' : 'var(--gold2);color:var(--ink);') + '" onclick="toggleBibleChapterNotes()">📝 Notes</button>';
-  h += '  <button type="button" class="btn sm" style="border-color:var(--rose);background:var(--card);color:var(--rose-d);" onclick="openBibleSearchModal()">🔍 Search</button>';
-  h += '  <div style="display:flex; gap:4px; margin-left:auto;">';
-  h += '    <button type="button" class="btn sm" style="padding:6px 10px;" aria-label="Decrease text size" onclick="stepBibleFont(-2)">A-</button>';
-  h += '    <button type="button" class="btn sm" style="padding:6px 10px;" aria-label="Increase text size" onclick="stepBibleFont(2)">A+</button>';
-  h += '  </div>';
-  h += '</div>';
-
-  h += '<div style="display:flex; gap:8px; margin-bottom:14px; width:100%; flex-wrap:wrap;">';
+  h += '<div style="display:flex; gap:8px; margin-bottom:12px; width:100%; flex-wrap:wrap;">';
   h += '  <button type="button" id="btn_kjv" class="btn sm" style="flex:1; border-color:var(--rose); ' + kjvStyle + '" onclick="stopBibleAudio();changeBibleVersion(\'KJV\')">KJV · Classic</button>';
   h += '  <button type="button" id="btn_bsb" class="btn sm" style="flex:1; border-color:var(--rose); ' + bsbStyle + '" onclick="stopBibleAudio();changeBibleVersion(\'BSB\')">BSB · Modern</button>';
   h += '  <button type="button" id="btn_listen" class="btn sm" style="' + audioStyle + '" onclick="toggleBibleAudio()">' + audioLabel + '</button>';
@@ -4597,8 +4702,8 @@ if (UI.bibleSubMode === 'shelf' && typeof renderBibleBookshelfView === 'function
 
   h += '<div class="bible-reader-layout">';
   h += '  <div class="bible-reader-main">';
-  h += '    <div class="card" style="margin-bottom: 16px; padding: 14px 20px;">';
-  h += '      <div class="bible-cv-grid" style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 12px; margin-bottom: 0;">';
+  h += '    <div class="card" style="margin-bottom: 14px; padding: 12px 16px;">';
+  h += '      <div class="bible-cv-grid" style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; margin-bottom: 0;">';
   h += '        <div class="f bible-book-col" style="margin-bottom: 0;"><span>Book</span><select id="b_book" onchange="changeBibleBook(this.value)">';
   BOOKS.forEach(function(bk) {
     var bName = String(bk.slice(0, 1));
@@ -4624,21 +4729,36 @@ if (UI.bibleSubMode === 'shelf' && typeof renderBibleBookshelfView === 'function
   h += '      </div>';
   h += '    </div>';
 
-   if (typeof renderBibleTipInsStrip_ === 'function') {
-    h += renderBibleTipInsStrip_(UI.bibleBook, UI.bibleChapter);
-  }
-
   var curScope = UI.bibleBook + '|' + UI.bibleChapter;
-  h += '    <div id="bible_reader_card" class="card" style="position:relative; min-height: 300px;">';
+  h += '    <div id="bible_reader_card" class="card" style="position:relative; min-height: 300px; overflow: visible;">';
   if (typeof renderFloatingTipInPins_ === 'function') {
     h += renderFloatingTipInPins_(curScope);
   }
-  h += '      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-bottom:10px; margin-bottom:14px; border-bottom:1.5px solid rgba(198,156,58,0.45);">';
-h += '        <div>';
-h += '          <div class="ey" style="font-size:10px; color:var(--sage);">' + esc(UI.bibleVersion) + ' Translation</div>';
-h += '          <h2 style="font-family:var(--serif); color:var(--rose-d); margin:2px 0 0; font-size:22px;">' + esc(UI.bibleBook) + ' · Chapter ' + esc(UI.bibleChapter) + '</h2>';
-h += '        </div>';
-h += '      </div>';
+  h += '      <div class="tlc-bible-sticky-hdr">';
+  h += '        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">';
+  h += '          <div>';
+  h += '            <div class="ey" style="font-size:10px; color:var(--sage);">' + esc(UI.bibleVersion) + (tipCount ? ' · ' + tipCount + ' Tip-In' + (tipCount === 1 ? '' : 's') : '') + '</div>';
+  h += '            <h2 style="font-family:var(--serif); color:var(--rose-d); margin:2px 0 0; font-size:21px;">' + esc(UI.bibleBook) + ' · Chapter ' + esc(UI.bibleChapter) + '</h2>';
+  h += '          </div>';
+  h += '          <div style="display:flex; gap:6px; align-items:center;">';
+  h += '            <button type="button" class="btn sm pri" style="padding:6px 11px;" onclick="openTipInEditorModal()">📌 + Tip-In</button>';
+  h += '            <button type="button" class="btn sm" style="border-color:var(--gold); background:' + (UI.bibleNotesOpen ? 'var(--rose);color:#fff;' : 'var(--gold2);color:var(--ink);') + ' padding:6px 11px;" onclick="toggleBibleChapterNotes()">📝 Notes</button>';
+  h += '            <button type="button" class="btn sm" style="border-color:var(--line); padding:6px 11px;" onclick="UI.bibleToolsOpen=!UI.bibleToolsOpen;render()">Tools ' + (UI.bibleToolsOpen ? '▲' : '▾') + '</button>';
+  h += '          </div>';
+  h += '        </div>';
+
+  if (UI.bibleToolsOpen) {
+    h += '      <div class="tlc-study-drawer-grid">';
+    h += '        <button type="button" class="btn sm" style="border-color:var(--gold); background:#fffdf8;" onclick="openBookOverviewVellumModal(\'' + esc(UI.bibleBook) + '\')">📜 Book Info</button>';
+    h += '        <button type="button" class="btn sm" style="border-color:var(--rose); background:var(--blush); color:var(--rose-d);" onclick="openStrongsModal()">🔍 Strong\'s</button>';
+    h += '        <button type="button" class="btn sm" style="border-color:var(--gold); background:var(--gold2);" onclick="openBibleHighlightsModal()">✨ Highlights</button>';
+    h += '        <button type="button" class="btn sm" onclick="openBibleSearchModal()">🔎 Search Bible</button>';
+    h += '        <button type="button" class="btn sm" onclick="toggleEveningTheme()">' + (isEv ? '☀️ Day Mode' : '🕯️ Evening') + '</button>';
+    h += '        <div style="display:flex; gap:4px;"><button type="button" class="btn sm" style="flex:1;" onclick="stepBibleFont(-2)">A-</button><button type="button" class="btn sm" style="flex:1;" onclick="stepBibleFont(2)">A+</button></div>';
+    h += '      </div>';
+  }
+  h += '      </div>';
+
 
   h += '      <div id="bible_text_loading" class="mu" style="display:none;">' + ic('today', 'spin') + ' Loading ' + esc(UI.bibleVersion) + ' scripture text...</div>';
   h += '      <div id="bible_text_body" class="read" style="font-family: var(--serif); font-size: ' + fontSize + 'px; line-height: 1.65; color: var(--ink);">';
