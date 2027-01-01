@@ -1,25 +1,71 @@
-/* journal-tabs.js — Floating Header Pills, Corner Wreath & Vertical Side Index Tabs */
+/* journal-tabs.js — 6 Core Hubs, Slim Top Bar & Hub Sub-Navigation */
 const JOURNAL_INDEX_TABS = [
-  { view: "index", label: "INDEX" },
   { view: "today", label: "TODAY" },
   { view: "bible", label: "BIBLE" },
-  { view: "scripture", label: "SCRIPTURE" },
   { view: "journal", label: "JOURNAL" },
-  { view: "prayers", label: "PRAYERS" },
-  { view: "answered", label: "TESTIMONIALS" },
+  { view: "prayers", label: "PRAYER" },
   { view: "prayerWall", label: "COMMUNITY" },
-  { view: "adminPlan", label: "READING" },
-  { view: "gratitude", label: "GRATITUDE" },
-  { view: "calendar", label: "CALENDAR" },
-  { view: "reflect", label: "REVIEW" },
-  { view: "game", label: "GAMES" },
-  { view: "vision", label: "VISION" },
-  { view: "notes", label: "NOTES" }
+  { view: "calendar", label: "MY WALK" }
 ];
 
+const HUB_GROUPS = {
+  today: {
+    hub: "today",
+    items: [] // Today already has its 4 sub-page tabs built in
+  },
+  bible: {
+    hub: "bible",
+    items: [
+      { view: "bible", sub: "reader", label: "📖 Read Bible" },
+      { view: "bible", sub: "shelf", label: "📚 66-Book Shelf" },
+      { view: "adminPlan", sub: "plan", label: "📋 Reading Plans" },
+      { view: "scripture", sub: "", label: "⭐ Saved & Memory" }
+    ]
+  },
+  journal: {
+    hub: "journal",
+    items: [
+      { view: "journal", sub: "", label: "✍️ Study Journal" },
+      { view: "notes", sub: "", label: "📒 Notes & Sketchbook" }
+    ]
+  },
+  prayer: {
+    hub: "prayers",
+    items: [
+      { view: "prayers", sub: "", label: "🙏 My Prayers" },
+      { view: "answered", sub: "", label: "✨ Testimonials" },
+      { view: "gratitude", sub: "", label: "🌸 Gratitude" }
+    ]
+  },
+  community: {
+    hub: "prayerWall",
+    items: [] // Community already has its 4 sub-tabs built in
+  },
+  mywalk: {
+    hub: "calendar",
+    items: [
+      { view: "calendar", sub: "", label: "📅 Calendar & Dates" },
+      { view: "reflect", sub: "", label: "🌿 Focus & Review" },
+      { view: "vision", sub: "", label: "🖼️ Vision Board" },
+      { view: "game", sub: "", label: "🎲 Faith Games" }
+    ]
+  }
+};
 
+function getHubForView(v) {
+  if (["bible", "adminPlan", "scripture"].indexOf(v) >= 0) return HUB_GROUPS.bible;
+  if (["journal", "notes"].indexOf(v) >= 0) return HUB_GROUPS.journal;
+  if (["prayers", "answered", "gratitude"].indexOf(v) >= 0) return HUB_GROUPS.prayer;
+  if (v === "prayerWall") return HUB_GROUPS.community;
+  if (["calendar", "reflect", "vision", "game"].indexOf(v) >= 0) return HUB_GROUPS.mywalk;
+  return HUB_GROUPS.today;
+}
 
-
+window.openHubSubItem = function(view, sub) {
+  if (view === "bible" && sub) UI.bibleSubMode = sub;
+  if (view === "adminPlan" && sub) UI.readingSubTab = sub;
+  go(view);
+};
 
 function stripCheckerboardToDataUrl(src, callback) {
   const img = new Image();
@@ -53,20 +99,9 @@ window.openSettingsModal = function() {
   openModal("Settings &amp; Backups", cleanBody, '<button type="button" class="btn pri" onclick="closeModal()">Done</button>', true);
 };
 
-
-
 function renderSideIndexTabs() {
   const shell = document.querySelector(".journal-book-shell");
   if (!shell) return;
-
-  if (!document.getElementById("hadarahCornerWreath")) {
-    const wreath = document.createElement("img");
-    wreath.id = "hadarahCornerWreath";
-    wreath.className = "hadarah-corner-wreath";
-    wreath.alt = "Academy T.L.C. Emblem";
-    document.body.appendChild(wreath);
-    stripCheckerboardToDataUrl("./assets/header-wreath.png", (cleanUrl) => { wreath.src = cleanUrl; });
-  }
 
   let topbar = document.getElementById("hadarahTopbar");
   if (!topbar) {
@@ -77,32 +112,20 @@ function renderSideIndexTabs() {
   }
 
   const currentView = (typeof UI !== "undefined" && UI.view) ? UI.view : "today";
-       const quickPills = [
-        { view: "index", label: "Index" },
-        { view: "today", label: "Today" },
-        { view: "bible", label: "Bible" },
-        { view: "journal", label: "Journal" },
-        { view: "prayers", label: "Prayers" },
-        { view: "calendar", label: "Calendar" }
-      ];
-
+  const activeGroup = getHubForView(currentView);
 
   topbar.innerHTML = `
     <div>
       <div class="hadarah-brand-title">Academy T.L.C.</div>
-      <div class="hadarah-brand-sub">Where Jesus is the cornerstone · Study Journal &amp; Planner</div>
+      <div class="hadarah-brand-sub">Where Jesus is the cornerstone</div>
     </div>
-       <div class="hadarah-top-pills">
-      ${quickPills.map(p => `<button type="button" class="hadarah-pill ${currentView === p.view ? "active" : ""}" onclick="go('${p.view}')">${p.label}</button>`).join("")}
+    <div class="hadarah-top-pills">
       <button type="button" id="tlcPenToggleBtn" class="hadarah-pill tool-pill" onclick="if(typeof toggleStylusMode==='function')toggleStylusMode()">✒️ Pen</button>
       <button type="button" class="hadarah-pill sticker-pill tool-pill" onclick="if(typeof openStickerDrawer==='function')openStickerDrawer()">✨ Stickers</button>
       <button type="button" class="hadarah-pill tool-pill" onclick="if(typeof openVoiceRecorderModal==='function')openVoiceRecorderModal()" title="Voice Memos">🎙️</button>
-<button type="button" class="hadarah-pill tool-pill" onclick="if(typeof openGlobalAppSearchModal==='function')openGlobalAppSearchModal()" title="Search Whole App">🔍</button>
-
+      <button type="button" class="hadarah-pill tool-pill" onclick="if(typeof openGlobalAppSearchModal==='function')openGlobalAppSearchModal()" title="Search Whole Journal">🔍</button>
       <button type="button" class="hadarah-pill settings-pill tool-pill" onclick="openSettingsModal()" aria-label="Settings" title="Settings &amp; Backups">⚙️</button>
     </div>
-
-
   `;
 
   let rail = document.getElementById("tlcSideTabsRail");
@@ -114,6 +137,24 @@ function renderSideIndexTabs() {
   }
 
   rail.innerHTML = JOURNAL_INDEX_TABS.map(t => `
-    <button type="button" class="side-tab-item ${currentView === t.view ? "active" : ""}" onclick="go('${t.view}')">${t.label}</button>
+    <button type="button" class="side-tab-item ${activeGroup.hub === t.view ? "active" : ""}" onclick="go('${t.view}')">${t.label}</button>
   `).join("");
+
+  const sheet = document.querySelector("#main .hadarah-bright-page") || document.getElementById("main");
+  if (sheet) {
+    let subBar = sheet.querySelector(".tlc-hub-subbar");
+    if (activeGroup.items.length) {
+      if (!subBar) {
+        subBar = document.createElement("div");
+        subBar.className = "tlc-hub-subbar";
+        sheet.insertBefore(subBar, sheet.firstChild);
+      }
+      subBar.innerHTML = activeGroup.items.map(it => {
+        const isOn = currentView === it.view && (!it.sub || (it.view === "bible" && (UI.bibleSubMode || "reader") === it.sub) || (it.view === "adminPlan" && (UI.readingSubTab || "plan") === it.sub));
+        return `<button type="button" class="tlc-hub-pill ${isOn ? "active" : ""}" onclick="openHubSubItem('${it.view}','${it.sub}')">${it.label}</button>`;
+      }).join("");
+    } else if (subBar) {
+      subBar.remove();
+    }
+  }
 }
