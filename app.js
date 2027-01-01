@@ -3513,8 +3513,8 @@ function vSettings() {
   h += '<div class="card"><h3>Your private data</h3><p class="sm mu">Your personal journal entries, notes, and reading progress are saved privately on your own device. Download a backup anytime or print your study booklet as a PDF.</p><div class="row" style="flex-wrap:wrap">' +
     '<button type="button" class="btn sm" onclick="backup()">Download a backup</button><label class="btn sm" style="cursor:pointer;">Restore a backup<input type="file" accept=".json,application/json" hidden onchange="restore(this.files && this.files[0])"></label><button type="button" class="btn sm" style="border-color:var(--gold);background:var(--gold2);color:var(--ink);" onclick="exportStudyBookletPDF()">🖨️ Print / Save PDF Booklet</button></div></div>';
 
-  h += '<div class="card"><h3>Example journal</h3><p class="sm mu">Fill the journal with example prayers and entries to see how everything works. Clear it when you are ready to start.</p><div class="row" style="flex-wrap:wrap"><button type="button" class="btn sm" onclick="openSubModalFromSettings(function(){confirmBox(\'This adds example prayers, entries and verses to your journal.\',\'Add examples\',function(){loadDemo();go(\'today\');});})">See an example journal</button>' +
-    '<button type="button" class="btn sm ghost" onclick="openSubModalFromSettings(function(){confirmBox(\'This permanently erases every prayer, entry, verse and reading plan in this journal. Download a backup first if you want to keep anything.\',\'Erase everything\',eraseAll);})" style="color:#A2453F">Erase everything</button></div></div></div>';
+  h += '<div class="card"><h3>Reset Journal</h3><p class="sm mu">Download a backup first if you want to keep your entries.</p><div class="row" style="flex-wrap:wrap"><button type="button" class="btn sm ghost" onclick="openSubModalFromSettings(function(){confirmBox(\'This permanently erases every prayer, entry, verse and reading plan in this journal. Download a backup first if you want to keep anything.\',\'Erase everything\',eraseAll);})" style="color:#A2453F">Erase everything</button></div></div></div>';
+
   h += divider() + '<p class="mu sm" style="text-align:center">Prayer Journal by T.L.C · Academy of The Lord\'s Children · Daily verses are from the King James Version.<br><a href="https://github.io" target="_blank" rel="noopener" style="color:var(--rose-d);font-weight:600;text-decoration:underline;display:inline-block;margin-top:6px;">Privacy Policy &amp; Terms</a></p>';
 
   return h;
@@ -3707,11 +3707,12 @@ function boot() {
     applyEveningTheme();
     render();
 
-    // Wait one animation frame after render() so decoded images paint cleanly before lifting splash
+        // Wait one animation frame after render() so decoded images paint cleanly before lifting splash
     requestAnimationFrame(function () {
       $('loading').className = 'gone';
-      showDailyWelcomeScreen();
+      checkFirstTimeWelcome();
     });
+
   }).catch(function (e) {
     $('loading').innerHTML = '<div style="padding:20px;text-align:center;font:16px var(--sans)">Could not open your journal: ' + esc(e.message || e) + '<br><br>Please reload the page.</div>';
   });
@@ -3724,66 +3725,41 @@ function boot() {
 
 
 /**
- * Renders the permanent Daily Welcome screen layout that displays on every single login.
+ * Shows the Welcome + First-Name screen only on a user's very first visit.
+ * Returning users go straight to their daily devotional without interruption.
  */
-function showDailyWelcomeScreen() {
-  var content = '<div style="text-align:center; padding:10px 0;">' +
-    '  ' + wreathArt(150) +
-    '  <div style="font-family:var(--sans); font-size:26px; font-weight:700; color:var(--rose-d); margin:16px 0 4px; line-height:1.2;">WELCOME TO </div>' +
-    '  <div style="font-family:var(--serif); font-style:italic; font-size:26px; color:var(--sage); margin-bottom:12px;">Academy of The Lord\'s Children</div>' +
-    '  <p style="font-family:var(--serif); font-size:17px; line-height:1.5; color:var(--ink); margin:0 0 20px;">Where Jesus is the cornerstone. We are so glad you are here!</p>' +
-    '</div>';
-
-  var footer = '<button class="btn pri" style="width:100%; font-weight:600; padding:12px;" onclick="progressFromWelcomeScreen()">Step out in Faith</button>';
-
-  openModal('Academy T.L.C', content, footer, false); // False completely prevents closing by clicking outside the box
-}
-
-
-/**
- * Validates whether the user is a newcomer or a returning member upon progression.
- */
-function progressFromWelcomeScreen() {
-  closeModal();
-  // If the user has never saved a name in their configuration database, trigger the Deuteronomy modal
- if (!cfg().welcomed) {
-    showFirstTimeRegistrationModal();
-  } else {
-    setTimeout(checkDailyCalBanner, 400);
+function checkFirstTimeWelcome() {
+  if (cfg().welcomed || localStorage.getItem('tlc_welcomed_v1') === '1') {
+    return;
   }
-}
+  var content =
+    '<div style="text-align:center; padding:6px 0;">' +
+    '  ' + wreathArt(135) +
+    '  <div style="font-family:var(--sans); font-size:22px; font-weight:700; color:var(--rose-d); margin:10px 0 2px;">WELCOME TO</div>' +
+    '  <div style="font-family:var(--serif); font-style:italic; font-size:24px; color:var(--sage); margin-bottom:10px;">Academy of The Lord\'s Children</div>' +
+    '  <p style="font-family:var(--serif); font-size:15.5px; font-style:italic; line-height:1.45; color:var(--mu); background:var(--paper); padding:12px; border-radius:12px; margin:0 0 14px; border-left:3px solid var(--gold);">“Let my teaching fall like rain and my word settle like dew, like gentle rain on new grass and showers on tender plants.”<br><b style="font-style:normal; font-size:12px; display:block; margin-top:4px; color:var(--sage);">— Deuteronomy 32:2</b></p>' +
+    '</div>' +
+    '<div class="f" style="margin-bottom:0;"><span>The Lord calls you His — what shall we call you?</span>' +
+    '<input type="text" id="w_n" placeholder="Enter your first name..." autofocus style="width:100%;"></div>';
 
-/**
- * Handles the special first-time scripture greeting and saves their profile name.
- */
-function showFirstTimeRegistrationModal() {
-  if (localStorage.getItem('tlc_welcomed_v1') === '1') return;
-  var content = '<div style="text-align:center; margin-bottom:18px;">' +
-                '  <p style="font-family:var(--serif); font-size:16px; font-style:italic; line-height:1.5; color:var(--mu); background:var(--paper); padding:14px; border-radius:12px; margin:0 0 16px; border-left:3px solid var(--gold);">“Let my teaching fall like rain and my word settle like dew, like gentle rain on new grass and showers on tender plants.”<br><b style="font-style:normal; font-size:13px; display:block; margin-top:4px; color:var(--sage);">— Deuteronomy 32:2</b></p>' +
-                '  <h3 style="font-family:var(--sans); font-size:18px; font-weight:600; color:var(--ink); margin:10px 0;">The Lord calls you His; What shall we call you?</h3>' +
-                '</div>' +
-                '<div class="f"><span>First Name</span><input type="text" id="w_n" placeholder="Enter your name..." autofocus style="width:100%;"></div>';
-                
-  var footer = '<button class="btn pri" style="width:100%; font-weight:600;" onclick="saveFirstTimeRegistrationName()">Start My Journal</button>';
-  
-  openModal('Faith Registration', content, footer, false);
+  var footer = '<button class="btn pri" style="width:100%; font-weight:600; padding:12px;" onclick="saveFirstTimeRegistrationName()">Step Out in Faith</button>';
+  openModal('Academy T.L.C.', content, footer, false);
 }
 
 function saveFirstTimeRegistrationName() {
   var nameInput = val('w_n').trim();
   var finalName = nameInput || 'Believer';
-  
+
   localStorage.setItem('tlc_welcomed_v1', '1');
   localStorage.setItem('tlc_user_name_v1', finalName);
   setCfg('name', finalName);
   setCfg('welcomed', 1);
-  if (typeof flushSave === 'function') flushSave();
-  
+
   toast('Welcome to the family, ' + finalName + '!');
   closeModal();
   render();
-  setTimeout(checkDailyCalBanner, 400);
 }
+
 
 
 function openChangeNameModal() {
