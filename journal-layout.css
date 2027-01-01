@@ -1760,3 +1760,40 @@ body.pen-writing-active [contenteditable="true"] {
     grid-template-columns: 1fr 1fr !important;
   }
 }
+
+
+/* =========================================================
+   STICKY BIBLE PASSAGE HEADER & COMPACT STUDY TOOLS DRAWER
+   ========================================================= */
+.tlc-bible-sticky-hdr {
+  position: sticky;
+  top: 0;
+  z-index: 35;
+  background: rgba(255, 253, 248, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  margin: -18px -20px 14px -20px;
+  padding: 12px 18px;
+  border-bottom: 1.5px solid rgba(198, 156, 58, 0.55);
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 4px 12px rgba(15, 74, 83, 0.06);
+}
+
+body.evening .tlc-bible-sticky-hdr {
+  background: rgba(250, 242, 228, 0.96);
+}
+
+@media (max-width: 1366px) {
+  .tlc-bible-sticky-hdr {
+    top: calc(54px + env(safe-area-inset-top));
+  }
+}
+
+.tlc-study-drawer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(198, 156, 58, 0.5);
+}
