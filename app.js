@@ -1375,11 +1375,13 @@ function drawPromiseJar() {
   openModal('🏺 A Promise For You',
     '<div style="text-align:center; padding:10px 6px;">' +
     '  <div id="pjar_verse_box" style="font-family:var(--serif); font-style:italic; font-size:21px; line-height:1.5; color:var(--ink); background:var(--gold2); border:1.5px solid var(--gold); padding:18px; border-radius:16px; margin-bottom:12px;">' + esc(pick) + '</div>' +
-    '  <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">' +
+       '  <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">' +
+    '    <button type="button" class="btn sm pri" onclick="var r=(document.getElementById(\'pjar_verse_box\').textContent.split(\'” — \')[1]||\'\').trim();closeModal();if(r)routeToBiblePassage(r);">📖 Read Chapter</button>' +
     '    <button type="button" class="btn sm" onclick="usePromiseJarVerse_(\'save\')">' + ic('star') + 'Save Verse</button>' +
     '    <button type="button" class="btn sm" onclick="usePromiseJarVerse_(\'journal\')">' + ic('edit') + 'SOAP Journal</button>' +
-    '    <button type="button" class="btn sm" onclick="usePromiseJarVerse_(\'card\')">&#127807; Share Card</button>' +
+    '    <button type="button" class="btn sm" onclick="usePromiseJarVerse_(\'card\')">🌿 Share Card</button>' +
     '  </div>' +
+
     '  <p class="mu sm" style="margin:0;">Hold onto this word today—His promises never fail.</p>' +
     '</div>',
     '<button class="btn" onclick="drawPromiseJar()">Draw Another</button><button class="btn pri" onclick="closeModal()">Amen</button>'
@@ -1610,12 +1612,17 @@ function vToday() {
   if (UI.heartMood && HEART_MOODS[UI.heartMood]) {
     var listItems = HEART_MOODS[UI.heartMood].items || [];
     var activeM = listItems[((UI.heartMoodIdx && UI.heartMoodIdx[UI.heartMood]) || 0) % listItems.length];
+    var mRef = (String(activeM.verse || '').split('” — ')[1] || '').trim();
     h += '  <div style="margin-top:12px; padding:12px 14px; border-radius:12px; background:var(--blush); border-left:3px solid #D96B27;">';
     h += '    <div style="font-family:var(--serif); font-style:italic; font-size:17px; margin-bottom:4px;">' + esc(activeM.verse) + '</div>';
-    h += '    <div class="mu sm">' + esc(activeM.note) + '</div>';
+    h += '    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">';
+    h += '      <span class="mu sm">' + esc(activeM.note) + '</span>';
+    if (mRef) h += '  <button type="button" class="link" style="font-size:12.5px;" onclick="routeToBiblePassage(\'' + esc(mRef) + '\')">Read ' + esc(mRef) + ' &rarr;</button>';
+    h += '    </div>';
     h += '  </div>';
   }
   h += '</div>';
+
 
   var progress = getAdminPlanProgress();
   h += '<div class="grid g2" style="margin-top:16px">';
@@ -3626,10 +3633,12 @@ function vSettings() {
     '<button type="button" class="btn sm" style="border-color:var(--rose);background:var(--rose2);color:var(--rose-d);font-weight:600;" onclick="openSubModalFromSettings(openQuickGuideModal)">📖 Quick Guide</button>' +
     '<button type="button" class="btn sm" style="border-color:var(--gold);" onclick="closeModal();var cm=document.getElementById(\'tlcContactModal\');if(cm)cm.style.display=\'flex\';">✉️ Contact &amp; Support</button></div></div>';
 
-  h += '<div class="card"><h3>Your private data</h3><p class="sm mu">Your personal journal entries, notes, and reading progress are saved privately on your own device. Download a backup anytime or print your study booklet as a PDF.</p><div class="row" style="flex-wrap:wrap">' +
-    '<button type="button" class="btn sm" onclick="backup()">Download a backup</button><label class="btn sm" style="cursor:pointer;">Restore a backup<input type="file" accept=".json,application/json" hidden onchange="restore(this.files && this.files[0])"></label><button type="button" class="btn sm" style="border-color:var(--gold);background:var(--gold2);color:var(--ink);" onclick="exportStudyBookletPDF()">🖨️ Print / Save PDF Booklet</button></div></div>';
+  h += '<div class="card"><h3>Your Private Data &amp; Backups</h3><p class="sm mu">Everything you write, draw, or highlight is saved privately on your device. Save one complete backup file anytime or print your study booklet as a PDF.</p><div class="row" style="flex-wrap:wrap; gap:8px;">' +
+    '<button type="button" class="btn sm pri" onclick="exportFullTlcJournal()">📥 Save Complete Backup</button>' +
+    '<label class="btn sm" style="cursor:pointer;margin:0;">📤 Restore Backup<input type="file" accept=".json,application/json" hidden onchange="importFullTlcJournal(this)"></label>' +
+    '<button type="button" class="btn sm" style="border-color:var(--gold);background:var(--gold2);color:var(--ink);" onclick="exportStudyBookletPDF()">🖨️ Print / Save PDF Booklet</button>' +
+    '<button type="button" class="btn sm ghost" onclick="openSubModalFromSettings(function(){confirmBox(\'This permanently erases every prayer, entry, verse and reading plan in this journal. Save a backup first if you want to keep anything.\',\'Erase everything\',eraseAll);})" style="color:#A2453F">Erase everything</button></div></div></div>';
 
-  h += '<div class="card"><h3>Reset Journal</h3><p class="sm mu">Download a backup first if you want to keep your entries.</p><div class="row" style="flex-wrap:wrap"><button type="button" class="btn sm ghost" onclick="openSubModalFromSettings(function(){confirmBox(\'This permanently erases every prayer, entry, verse and reading plan in this journal. Download a backup first if you want to keep anything.\',\'Erase everything\',eraseAll);})" style="color:#A2453F">Erase everything</button></div></div></div>';
 
   h += divider() + '<p class="mu sm" style="text-align:center">Prayer Journal by T.L.C · Academy of The Lord\'s Children · Daily verses are from the King James Version.<br><a href="https://github.io" target="_blank" rel="noopener" style="color:var(--rose-d);font-weight:600;text-decoration:underline;display:inline-block;margin-top:6px;">Privacy Policy &amp; Terms</a></p>';
 
