@@ -49,20 +49,21 @@ window.vJournal = function() {
 
   var h = ph('My Journal', 'Quiet Time Reflections', 'Write on today’s lined stationery page—your reflections save automatically.');
 
-  // Method Switcher Bar + Date Controls
-  h += '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;position:relative;z-index:6;">';
-  h += '  <div class="journal-method-bar">' +
-    [['guided', '✨ Guided'], ['acts', '🙏 ACTS'], ['soap', '📖 SOAP'], ['sermon', '⛪ Sermon'], ['free', '✍️ Free Write']].map(function(t) {
-      return '<button type="button" class="journal-method-pill ' + (UI.jMode === t[0] ? 'active' : '') + '" onclick="UI.jMode=\'' + t[0] + '\';render()">' + t[1] + '</button>';
-    }).join('') + '</div>';
-  h += '  <div style="display:flex;gap:6px;align-items:center;margin-bottom:18px;">';
-  h += '    <button type="button" class="btn sm" onclick="stepJournalDate(-1)">‹ Prev Day</button>';
+   // Method Dropdown + Date Controls (Single Compact Row)
+  h += '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:14px;position:relative;z-index:6;">';
+  h += '  <select onchange="UI.jMode=this.value;render()" aria-label="Journal Method" style="flex:1;min-width:155px;max-width:220px;font-weight:600;border-color:#c59b48;background:#fffdf8;border-radius:999px;padding:7px 14px;">' +
+    [['guided', '✨ Guided Prompt'], ['acts', '🙏 ACTS Method'], ['soap', '📖 SOAP Study'], ['sermon', '⛪ Sermon Notes'], ['free', '✍️ Free Write']].map(function(t) {
+      return '<option value="' + t[0] + '"' + (UI.jMode === t[0] ? ' selected' : '') + '>' + t[1] + '</option>';
+    }).join('') + '</select>';
+  h += '  <div style="display:flex;gap:6px;align-items:center;">';
+  h += '    <button type="button" class="btn sm" onclick="stepJournalDate(-1)">‹ Prev</button>';
   if (!isToday) {
     h += '  <button type="button" class="btn sm" style="border-color:#c59b48;" onclick="UI.activeDate=today();render()">Today</button>';
   }
-  h += '    <button type="button" class="btn sm" onclick="stepJournalDate(1)">Next Day ›</button>';
+  h += '    <button type="button" class="btn sm" onclick="stepJournalDate(1)">Next ›</button>';
   h += '  </div>';
   h += '</div>';
+
 
   // Full-Width Cohesive Stationery Card
   h += '<div class="journal-sheet-card">';
