@@ -140,21 +140,24 @@ function renderSideIndexTabs() {
     <button type="button" class="side-tab-item ${activeGroup.hub === t.view ? "active" : ""}" onclick="go('${t.view}')">${t.label}</button>
   `).join("");
 
-  const sheet = document.querySelector("#main .hadarah-bright-page") || document.getElementById("main");
+   const sheet = document.querySelector("#main .hadarah-bright-page") || document.getElementById("main");
   if (sheet) {
-    let subBar = sheet.querySelector(".tlc-hub-subbar");
+    let oldBar = sheet.querySelector(".tlc-hub-subbar");
+    if (oldBar) oldBar.remove();
+
     if (activeGroup.items.length) {
-      if (!subBar) {
-        subBar = document.createElement("div");
-        subBar.className = "tlc-hub-subbar";
-        sheet.insertBefore(subBar, sheet.firstChild);
-      }
+      const subBar = document.createElement("div");
+      subBar.className = "tlc-hub-subbar";
       subBar.innerHTML = activeGroup.items.map(it => {
         const isOn = currentView === it.view && (!it.sub || (it.view === "bible" && (UI.bibleSubMode || "reader") === it.sub) || (it.view === "adminPlan" && (UI.readingSubTab || "plan") === it.sub));
         return `<button type="button" class="tlc-hub-pill ${isOn ? "active" : ""}" onclick="openHubSubItem('${it.view}','${it.sub}')">${it.label}</button>`;
       }).join("");
-    } else if (subBar) {
-      subBar.remove();
+
+      const phEl = sheet.querySelector(".ph");
+      if (phEl && phEl.nextSibling) {
+        sheet.insertBefore(subBar, phEl.nextSibling);
+      } else {
+        sheet.insertBefore(subBar, sheet.firstChild);
+      }
     }
   }
-}
