@@ -1377,7 +1377,7 @@ function drawPromiseJar() {
     '<div style="text-align:center; padding:10px 6px;">' +
     '  <div id="pjar_verse_box" style="font-family:var(--serif); font-style:italic; font-size:21px; line-height:1.5; color:var(--ink); background:var(--gold2); border:1.5px solid var(--gold); padding:18px; border-radius:16px; margin-bottom:12px;">' + esc(pick) + '</div>' +
        '  <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">' +
-    '    <button type="button" class="btn sm pri" onclick="var r=(document.getElementById(\'pjar_verse_box\').textContent.split(\'” — \')[1]||\'\').trim();closeModal();if(r)routeToBiblePassage(r);">📖 Read Chapter</button>' +
+    '    <button type="button" class="btn sm pri" onclick="var r=(document.getElementById(\'pjar_verse_box\').textContent.split(\'” — \')[1]||\'\').trim();closeModal();if(r)routeToBiblePassage(r);">📖 </button>' +
     '    <button type="button" class="btn sm" onclick="usePromiseJarVerse_(\'save\')">' + ic('star') + 'Save Verse</button>' +
     '    <button type="button" class="btn sm" onclick="usePromiseJarVerse_(\'journal\')">' + ic('edit') + 'SOAP Journal</button>' +
     '    <button type="button" class="btn sm" onclick="usePromiseJarVerse_(\'card\')">🌿 Share Card</button>' +
@@ -4597,14 +4597,10 @@ function vBible() {
 
   var h = ph('Bible Reader', 'Holy Scripture', 'Select a translation, book, and chapter to read from your database. Choosing a verse from the dropdown menu will automatically scroll to it. Clicking a verse gives you the option to highlight it.');
 UI.bibleSubMode = UI.bibleSubMode || 'reader';
-h += '<div class="seg" style="margin-bottom:14px;">' +
-  [['reader', '📖 Read Chapter'], ['shelf', '📚 Bible Bookshelf']].map(function(t) {
-    return '<button type="button" class="' + (UI.bibleSubMode === t[0] ? 'on' : '') + '" onclick="UI.bibleSubMode=\'' + t[0] + '\';render()">' + t[1] + '</button>';
-  }).join('') +
-  '</div>';
 if (UI.bibleSubMode === 'shelf' && typeof renderBibleBookshelfView === 'function') {
   return h + renderBibleBookshelfView();
 }
+
 
   var kjvStyle = UI.bibleVersion === 'KJV' ? 'background:var(--rose);color:#fff;font-weight:600;' : 'background:var(--card);color:var(--ink);';
   var bsbStyle = UI.bibleVersion === 'BSB' ? 'background:var(--rose);color:#fff;font-weight:600;' : 'background:var(--card);color:var(--ink);';
